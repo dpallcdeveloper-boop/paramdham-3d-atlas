@@ -135,7 +135,7 @@
     {
       id: 'trad-kshar',
       category: 'Traditional Color Plate',
-      title: 'Traditional Plate · क्षरपुरुष (महाविष्णु · अष्ट आवरण · 14+1 लोक)',
+      title: 'Traditional Plate · क्षरपुरुष (महाविष्णु · अष्ट आवरण · लोक ब्रह्माण्ड)',
       file: './plates/plate-trad-kshar-purush.jpg',
       caption: 'Original Ratanpuri Plate 1 (A Kshar Purush-1.jpg): Mahavishnu, Chaturvyuha, Anek Brahmand, Sansar Vriksha, Two-Bird Tree, 7 Voids, Mahatattva, 4 Vedas, Ashta Avaran, all 14 Lokas (incl. Saptadweepa Bhu), and Sheshshayi Narayan.'
     },
@@ -832,7 +832,7 @@
 
     // ── KSHAR PURUSH & 14 + 1 REALMS (17 Zones) ──────────────────────────────
     'ks-all': {
-      title: 'Kshar Purush & 14 + 1 Lok Brahmanda',
+      title: 'Kshar Purush · Brahmanda Realms',
       subtitle: 'Tiers 3 & 4 · Perishable Universe · 5 Coverings, 14 Lokas & Sheshshayi Narayan',
       description: 'The complete perishable cosmic egg (Brahmanda) emanating beneath Apar Pranav: crowned by Moh-tattva, Hiranya Garbha, Mahavishnu / Adi Narayan, and the Chaturvyuha; enclosed in five concentric coverings (including Ashta Avaran and Prakrit Pralay); housing all 14 planetary tiers from tripartite Satya Lok through Saptadweepa Bhu down to jewel-lit Patal; and anchored below by Sheshshayi Narayan.',
       highlights: [

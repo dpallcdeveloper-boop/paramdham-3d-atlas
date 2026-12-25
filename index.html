@@ -18,7 +18,7 @@
   <script src="./brahma-vani-data.js?v=4"></script>
   <script src="./cosmos-realms-3d.js?v=5"></script>
   <script src="./realm-akshar-3d.js?v=29"></script>
-  <script src="./realm-kshar-3d.js?v=29"></script>
+  <script src="./realm-kshar-3d.js?v=39"></script>
   <script>
     tailwind.config = {
       darkMode: 'class',
@@ -4064,9 +4064,49 @@
         hk.add(lake);
         animatedWaters.push(lake);
 
-        // Floating Lotus Pads & Blossoms across the 4 quadrants of Hauz Kausar
-        [[-14, -14], [14, -14], [-14, 14], [14, 14]].forEach(([qx, qz]) => {
+        // Floating Lotus Pads & Blossoms + Gliding Photorealistic White Swans (Hamsa) across the 4 quadrants of Hauz Kausar
+        if (!window._pdFaunaCache) window._pdFaunaCache = {};
+        function getPdFaunaTex(url) {
+          if (window._pdFaunaCache[url]) return window._pdFaunaCache[url];
+          const cv = document.createElement('canvas'); cv.width = 512; cv.height = 512;
+          const tx = new THREE.CanvasTexture(cv); tx.anisotropy = 4;
+          const im = new Image(); im.crossOrigin = 'anonymous';
+          im.onload = () => {
+            const c = cv.getContext('2d'); c.clearRect(0, 0, 512, 512);
+            const sc = Math.min(512 / im.width, 512 / im.height);
+            const dw = im.width * sc, dh = im.height * sc;
+            c.drawImage(im, (512 - dw) * 0.5, 512 - dh, dw, dh);
+            const id = c.getImageData(0, 0, 512, 512); const d = id.data;
+            for (let i = 0; i < d.length; i += 4) {
+              const s = d[i] + d[i + 1] + d[i + 2], mx = Math.max(d[i], d[i + 1], d[i + 2]);
+              if (s < 42 && mx < 22) d[i + 3] = 0;
+              else if (s < 82 && mx < 40) d[i + 3] = Math.round(((s - 42) / 40) * 255);
+            }
+            c.putImageData(id, 0, 0); tx.needsUpdate = true;
+          };
+          im.src = url;
+          window._pdFaunaCache[url] = tx;
+          return tx;
+        }
+        window._pdAnimatedSwans = window._pdAnimatedSwans || [];
+        const hamsaTex = getPdFaunaTex('./fauna-flora/hamsa_swan.jpg');
+        [[-14, -14], [14, -14], [-14, 14], [14, 14]].forEach(([qx, qz], qi) => {
           addLotusCluster(hk, qx, qz, 2.84, 7, 7.5);
+          const swGrp = new THREE.Group();
+          const swMesh = new THREE.Mesh(
+            new THREE.PlaneGeometry(3.4, 3.4),
+            new THREE.MeshStandardMaterial({ map: hamsaTex, roughness: 0.4, metalness: 0.08, transparent: true, alphaTest: 0.42, side: THREE.DoubleSide })
+          );
+          swMesh.position.y = 1.55;
+          const swRip = new THREE.Mesh(
+            new THREE.RingGeometry(1.0, 1.55, 20),
+            new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.36, side: THREE.DoubleSide, depthWrite: false })
+          );
+          swRip.rotation.x = -Math.PI / 2; swRip.position.y = 0.05;
+          swGrp.add(swMesh, swRip);
+          swGrp.position.set(qx, 2.84, qz);
+          hk.add(swGrp);
+          window._pdAnimatedSwans.push({ grp: swGrp, rip: swRip, cx: qx, cz: qz, rad: 4.2, spd: 0.28 + qi * 0.05, ph: qi * 1.6 });
         });
 
         // 4 Marble Causeways with slender golden railing posts connecting Pal to Tapu Mahal
@@ -5131,6 +5171,20 @@
         }
         // Keep oceans rock-steady without dizzying emissive strobing
 
+        // Animate Photorealistic Hamsa Swans gliding smoothly across Paramdham's Hauz Kausar
+        if (window._pdAnimatedSwans && window._pdAnimatedSwans.length) {
+          window._pdAnimatedSwans.forEach((s) => {
+            const ang = t * s.spd + s.ph;
+            s.grp.position.x = s.cx + Math.cos(ang) * s.rad;
+            s.grp.position.z = s.cz + Math.sin(ang) * s.rad;
+            s.grp.position.y = 2.84 + Math.sin(t * 2.1 + s.ph) * 0.06;
+            s.grp.rotation.y = -ang + Math.PI / 2;
+            const rp = 0.85 + 0.35 * ((t * 0.55 + s.ph) % 1);
+            s.rip.scale.set(rp, rp, 1);
+            s.rip.material.opacity = 0.42 * (1 - ((t * 0.55 + s.ph) % 1));
+          });
+        }
+
         // Smoothly swing Dham Darwaza & Mool Milava golden double doors open/closed
         if (rangmahalDoors.length) {
           rangmahalDoors.forEach((d) => {
@@ -5606,7 +5660,7 @@
           : null;
         const enterRealmBtnHtml = enterRealmTarget
           ? `<button id="btnCardEnterRealm" type="button" class="w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-bold bg-coolblue-600/20 text-coolblue-600 dark:text-coolblue-300 border border-coolblue-500/40 hover:bg-coolblue-600 hover:text-white transition">
-               <i data-lucide="sparkles" class="w-3.5 h-3.5"></i><span>Enter Ultra-Detailed ${enterRealmTarget === 'akshar' ? 'Akshar Brahma' : 'Kshar 14+1'} PBR Realm →</span>
+               <i data-lucide="sparkles" class="w-3.5 h-3.5"></i><span>Enter Ultra-Detailed ${enterRealmTarget === 'akshar' ? 'Akshar Purush' : 'Kshar Purush'} PBR Realm →</span>
              </button>`
           : '';
 
@@ -6370,7 +6424,7 @@
           showToast('Full Akshar Purush — Click any 3D layer or pick from Layers to enter');
         } else if (realm === 'kshar') {
           ensureKsharDetailScene();
-          realmPanelTitle.textContent = 'Kshar Purush (14+1 Realms · PBR)';
+          realmPanelTitle.textContent = 'Kshar Purush (PBR Realms)';
           realmPanelControls.classList.remove('hidden');
           if (ksharDetailController) {
             rebuildRealmLabels(ksharDetailController);

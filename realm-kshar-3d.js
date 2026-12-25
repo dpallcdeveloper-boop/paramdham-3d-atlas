@@ -21,7 +21,7 @@
   'use strict';
 
   const KSHAR_ZONES = [
-    { id: 'ks-all',        sliceIdx: 99, hi: 'क्षरपुरुष — संपूर्ण 14+1 ब्रह्माण्ड (Full Stack)', en: 'Full Kshar Purush + 14+1 Brahmanda', cam: { tx: 0, ty: -10, tz: 0, r: 365, theta: 0.30, phi: 1.06 } },
+    { id: 'ks-all',        sliceIdx: 99, hi: 'क्षरपुरुष — संपूर्ण ब्रह्माण्ड (Full Stack)', en: 'Full Kshar Purush Brahmanda', cam: { tx: 0, ty: -10, tz: 0, r: 365, theta: 0.30, phi: 1.06 } },
     { id: 'ks-apex',       sliceIdx: 0,  hi: '0. क्षरपुरुष शीर्ष — महाविष्णु, चतुर्व्यूह व संसार वृक्ष', en: 'Apex: Mahavishnu, 4-Arch Chaturvyuha & Sansar Vriksha', cam: { tx: 0, ty: 110, tz: 4, r: 128, theta: 0.18, phi: 0.80 } },
     { id: 'ks-1-satya',    sliceIdx: 1,  hi: '1. सत्य लोक — ब्रह्मा-सरस्वती · विष्णु-लक्ष्मी · शिव-पार्वती (त्रिविध धाम)', en: '1. Satya Lok (3 Unified Trimurti Sanctuaries · 3D Sculpted Couples)', cam: { tx: 0, ty: 56, tz: 0, r: 120, theta: 0.14, phi: 0.82 } },
     { id: 'ks-2-tap',      sliceIdx: 2,  hi: '2. तप लोक — तपस्वी आश्रम व प्रज्वलित यज्ञवेदी', en: '2. Tap Lok (Himalayan Hermitages & Sacred Yajna Fires)', cam: { tx: 0, ty: 37, tz: 0, r: 102, theta: 0.26, phi: 0.76 } },
@@ -798,8 +798,8 @@
 
     const mahaArch = new THREE.Mesh(new THREE.TorusGeometry(11.5, 0.9, 12, 36, Math.PI), brightGoldMat);
     mahaArch.position.set(0, 8.0, -15.5);
-    const mahaDeity3D = makeSculpted3DCADStatue('./avatars/vishnu.jpg', 15.6, 19.2, { haloColor: 0xfef08a, backColor: 0x1e3a8a, withArch: false });
-    mahaDeity3D.grp.position.set(0, 5.2, -13.5);
+    const mahaDeity3D = makeSculpted3DCADStatue('./avatars/mahavishnu.jpg', 15.6, 19.2, { volumetric: true, reliefDepth: 1.85, haloColor: 0xfef08a, backColor: 0xd4a437, withArch: false });
+    mahaDeity3D.grp.position.set(0, 5.0, -13.5);
     const mahaAuraMat = new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.14, depthWrite: false });
     const mahaAura = new THREE.Mesh(new THREE.SphereGeometry(12.2, 24, 18), mahaAuraMat);
     mahaAura.position.set(0, 13.5, -14);
@@ -1038,25 +1038,33 @@
 
     function makeSculpted3DCADStatue(url, width, height, opts) {
       const o = opts || {};
-      // Gentle museum bas-relief depth (0.42u) — zero facial warping at 45°-60° angles!
-      const reliefDepth = 0.42;
+      const isVol = !!o.volumetric;
+      // Volumetric 3D temple murti mode: deeper anatomical body/lotus volume with gentle head-taper to prevent facial warping!
+      const reliefDepth = isVol ? (o.reliefDepth || 1.65) : 0.42;
       const haloColor = o.haloColor || 0xfde047;
       const tintColor = o.tintColor != null ? o.tintColor : 0xffffff;
-      const backColor = o.backColor != null ? o.backColor : 0xb48a3e;
-      const segW = o.segW || 44;
-      const segH = o.segH || 54;
+      const backColor = o.backColor != null ? o.backColor : (isVol ? 0xd4a437 : 0xb48a3e);
+      const segW = o.segW || (isVol ? 56 : 44);
+      const segH = o.segH || (isVol ? 68 : 54);
+      const cw = isVol ? 768 : 512;
+      const ch = isVol ? 960 : 640;
 
       const grp = new THREE.Group();
-      // Tilt slightly upward (~11°) toward the natural 45° elevated camera for distortion-free angled viewing!
+      // Gentle upright temple murti posture (less tilt in volumetric mode so it reads as a true seated 3D statue)
       const steleTilt = new THREE.Group();
-      steleTilt.rotation.x = -0.19;
+      steleTilt.rotation.x = isVol ? -0.07 : -0.19;
       grp.add(steleTilt);
 
       // Color & Normal canvases populated asynchronously on image load
       const colorCanvas = document.createElement('canvas');
-      colorCanvas.width = 512; colorCanvas.height = 640;
+      colorCanvas.width = cw; colorCanvas.height = ch;
       const colorTex = new THREE.CanvasTexture(colorCanvas);
       colorTex.anisotropy = 4;
+
+      const backCanvas = isVol ? document.createElement('canvas') : null;
+      if (backCanvas) { backCanvas.width = cw; backCanvas.height = ch; }
+      const backTex = backCanvas ? new THREE.CanvasTexture(backCanvas) : colorTex;
+      if (backCanvas) backTex.anisotropy = 4;
 
       const normCanvas = document.createElement('canvas');
       normCanvas.width = 256; normCanvas.height = 320;
@@ -1065,29 +1073,29 @@
       normCtx.fillRect(0, 0, 256, 320);
       const normTex = new THREE.CanvasTexture(normCanvas);
 
-      // Subdivided gentle bas-relief front mesh & solid contoured bronze-gold back-shell
+      // Subdivided sculpted front mesh & contoured ornate bronze-gold back-shell
       const frontGeo = new THREE.PlaneGeometry(width, height, segW, segH);
       const backGeo = new THREE.PlaneGeometry(width, height, segW, segH);
 
       const frontMat = new THREE.MeshStandardMaterial({
         map: colorTex,
         normalMap: normTex,
-        normalScale: new THREE.Vector2(0.42, 0.42),
+        normalScale: new THREE.Vector2(isVol ? 0.62 : 0.42, isVol ? 0.62 : 0.42),
         color: tintColor,
-        roughness: 0.48,
-        metalness: 0.14,
+        roughness: isVol ? 0.42 : 0.48,
+        metalness: isVol ? 0.18 : 0.14,
         transparent: true,
         alphaTest: 0.46,
         side: THREE.FrontSide
       });
 
       const backMat = new THREE.MeshStandardMaterial({
-        map: colorTex,
+        map: backTex,
         normalMap: normTex,
-        normalScale: new THREE.Vector2(0.35, 0.35),
-        color: backColor,
-        roughness: 0.50,
-        metalness: 0.42,
+        normalScale: new THREE.Vector2(isVol ? 0.55 : 0.35, isVol ? 0.55 : 0.35),
+        color: isVol ? 0xeab308 : backColor,
+        roughness: isVol ? 0.34 : 0.50,
+        metalness: isVol ? 0.66 : 0.42,
         transparent: true,
         alphaTest: 0.46,
         side: THREE.BackSide
@@ -1129,16 +1137,16 @@
       const img = new Image();
       img.crossOrigin = 'anonymous';
       img.onload = () => {
-        // 1. Draw full-res 512x640 color image & run BFS edge flood-fill alpha-keying
+        // 1. Draw full-res color image & run BFS edge flood-fill alpha-keying
         const cctx = colorCanvas.getContext('2d');
-        cctx.clearRect(0, 0, 512, 640);
-        const sc = Math.min(512 / img.width, 640 / img.height);
+        cctx.clearRect(0, 0, cw, ch);
+        const sc = Math.min(cw / img.width, ch / img.height);
         const dw = img.width * sc, dh = img.height * sc;
-        const dx = (512 - dw) * 0.5, dy = 640 - dh;
+        const dx = (cw - dw) * 0.5, dy = ch - dh;
         cctx.drawImage(img, dx, dy, dw, dh);
-        const id = cctx.getImageData(0, 0, 512, 640);
+        const id = cctx.getImageData(0, 0, cw, ch);
         const d = id.data;
-        const W = 512, H = 640, N = W * H;
+        const W = cw, H = ch, N = W * H;
         const visited = new Uint8Array(N);
         const queue = new Int32Array(N);
         let qh = 0, qt = 0;
@@ -1185,15 +1193,40 @@
         cctx.putImageData(id, 0, 0);
         colorTex.needsUpdate = true;
 
+        // If volumetric mode, build an ornate brushed bronze-gold silhouette back-shell (no mirrored front face!)
+        if (backCanvas) {
+          const bctx = backCanvas.getContext('2d');
+          const bid = bctx.createImageData(W, H);
+          const bd = bid.data;
+          for (let y = 0; y < H; y++) {
+            const shade = 0.72 + 0.28 * Math.sin((y / H) * Math.PI);
+            for (let x = 0; x < W; x++) {
+              const idx = (y * W + x) * 4;
+              const a = d[idx + 3];
+              if (a === 0) { bd[idx + 3] = 0; continue; }
+              const rib = 0.92 + 0.08 * Math.sin(x * 0.08 + y * 0.04);
+              const luma = (0.299 * d[idx] + 0.587 * d[idx + 1] + 0.114 * d[idx + 2]) / 255;
+              const v = shade * rib * (0.55 + 0.45 * luma);
+              bd[idx]     = Math.min(255, Math.round(212 * v));
+              bd[idx + 1] = Math.min(255, Math.round(168 * v));
+              bd[idx + 2] = Math.min(255, Math.round(78 * v));
+              bd[idx + 3] = a;
+            }
+          }
+          bctx.putImageData(bid, 0, 0);
+          backTex.needsUpdate = true;
+        }
+
         // 2. Compute 2-Pass Chamfer Distance Transform (SDF) on 128x160 grid for Volumetric 3D CAD Inflation
         const GW = 128, GH = 160, GN = GW * GH;
         const dist = new Float32Array(GN);
         const lumGrid = new Float32Array(GN);
         const INF = 1e6;
+        const stepX = W / GW, stepY = H / GH;
         for (let gy = 0; gy < GH; gy++) {
-          const sy = Math.min(H - 1, gy * 4 + 2);
+          const sy = Math.min(H - 1, Math.floor((gy + 0.5) * stepY));
           for (let gx = 0; gx < GW; gx++) {
-            const sx = Math.min(W - 1, gx * 4 + 2);
+            const sx = Math.min(W - 1, Math.floor((gx + 0.5) * stepX));
             const si = (sy * W + sx) * 4;
             const gi = gy * GW + gx;
             if (d[si + 3] > 35) {
@@ -1272,8 +1305,10 @@
           const gx = Math.max(0, Math.min(GW - 1, Math.round(u * (GW - 1))));
           const gy = Math.max(0, Math.min(GH - 1, Math.round(v * (GH - 1))));
           const hVal = domeField[gy * GW + gx];
-          fPos.setZ(vi, hVal * reliefDepth);
-          bPos.setZ(vi, -hVal * reliefDepth * 0.75);
+          // In volumetric mode, gently taper relief near the head/faces (v < 0.38) so faces never distort at 45°–60° angles while torso & lotus have rich 3D depth!
+          const headTaper = isVol ? (v < 0.34 ? 0.45 : (v < 0.46 ? 0.45 + ((v - 0.34) / 0.12) * 0.55 : 1.0)) : 1.0;
+          fPos.setZ(vi, hVal * reliefDepth * headTaper);
+          bPos.setZ(vi, -hVal * reliefDepth * (isVol ? 0.92 : 0.75) * headTaper);
         }
         fPos.needsUpdate = true;
         bPos.needsUpdate = true;
@@ -1462,39 +1497,68 @@
     const sLotus = makeLotusPedestal(5.6, 12, goldLotusMat, marbleMat);
     sLotus.position.set(5.8, 1.6, 0.8);
 
-    const brahma3D = makeSculpted3DCADStatue('./avatars/brahma.jpg', 12.2, 15.2, { depthScale: 2.7, haloColor: 0xfde047, backColor: 0x92400e });
-    brahma3D.grp.position.set(-5.8, 3.6, 1.2);
-    const saras3D = makeSculpted3DCADStatue('./avatars/saraswati.jpg', 10.6, 13.4, { depthScale: 2.4, haloColor: 0xfef08a, backColor: 0xb45309 });
-    saras3D.grp.position.set(5.8, 3.4, 1.2);
+    const brahma3D = makeSculpted3DCADStatue('./avatars/brahma.jpg', 12.6, 15.6, { volumetric: true, reliefDepth: 1.75, haloColor: 0xfde047, backColor: 0xd4a437 });
+    brahma3D.grp.position.set(-5.8, 3.3, 1.2);
+    const saras3D = makeSculpted3DCADStatue('./avatars/saraswati.jpg', 11.2, 14.0, { volumetric: true, reliefDepth: 1.65, haloColor: 0xfef08a, backColor: 0xd4a437 });
+    saras3D.grp.position.set(5.8, 3.2, 1.2);
 
-    // Sculpted Graceful White Hamsa Swan (Teardrop Body, Folded White Wings, S-Curved Neck, Orange-Gold Beak & Fanned Tail!)
+    // Photorealistic Animated 3D Fauna Helper (Pure-black alpha-keying + subtle 3D curved volume, zero blob primitives!)
+    function makePhotorealisticFauna(url, width, height) {
+      const g = new THREE.Group();
+      const canvas = document.createElement('canvas');
+      canvas.width = 512; canvas.height = 512;
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.anisotropy = 4;
+      const geo = new THREE.PlaneGeometry(width, height, 12, 12);
+      const pos = geo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const u = pos.getX(i) / (width * 0.5);
+        const v = pos.getY(i) / (height * 0.5);
+        pos.setZ(i, Math.max(0, 1 - (u * u * 0.65 + v * v * 0.55)) * 0.35);
+      }
+      geo.computeVertexNormals();
+      const mat = new THREE.MeshStandardMaterial({
+        map: tex, roughness: 0.42, metalness: 0.08, transparent: true, alphaTest: 0.42, side: THREE.DoubleSide
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.y = height * 0.48;
+      g.add(mesh);
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, 512, 512);
+        const sc = Math.min(512 / img.width, 512 / img.height);
+        const dw = img.width * sc, dh = img.height * sc;
+        ctx.drawImage(img, (512 - dw) * 0.5, 512 - dh, dw, dh);
+        const id = ctx.getImageData(0, 0, 512, 512);
+        const d = id.data;
+        for (let i = 0; i < d.length; i += 4) {
+          const sum = d[i] + d[i + 1] + d[i + 2];
+          const mx = Math.max(d[i], d[i + 1], d[i + 2]);
+          if (sum < 42 && mx < 22) d[i + 3] = 0;
+          else if (sum < 82 && mx < 40) d[i + 3] = Math.round(((sum - 42) / 40) * 255);
+        }
+        ctx.putImageData(id, 0, 0);
+        tex.needsUpdate = true;
+      };
+      img.src = url;
+      return g;
+    }
+
+    // Photorealistic Nano Banana White Hamsa Swan gliding gracefully on Brahmapuri's sacred pond with water ripple!
     const hamsaPond = new THREE.Mesh(new THREE.CylinderGeometry(8.5, 8.8, 0.35, 28), ksheeraMat);
     hamsaPond.position.set(0, 0.25, 11.5);
     const hamsaGlide = new THREE.Group();
-    const hBody = new THREE.Mesh(new THREE.SphereGeometry(1.15, 16, 12), snowMat);
-    hBody.scale.set(0.86, 0.68, 1.52);
-    [-1, 1].forEach((side) => {
-      const wing = new THREE.Mesh(new THREE.SphereGeometry(0.95, 12, 10), snowMat);
-      wing.scale.set(0.28, 0.56, 1.38);
-      wing.position.set(side * 0.85, 0.32, -0.15);
-      wing.rotation.z = side * -0.22;
-      hamsaGlide.add(wing);
-    });
-    const hTail = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.25, 8), snowMat);
-    hTail.rotation.x = -Math.PI * 0.42; hTail.position.set(0, 0.42, -1.75);
-    const hNeckCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0, 0.35, 1.25),
-      new THREE.Vector3(0, 1.05, 1.62),
-      new THREE.Vector3(0, 1.85, 1.32),
-      new THREE.Vector3(0, 2.25, 1.62)
-    ]);
-    const hNeck = new THREE.Mesh(new THREE.TubeGeometry(hNeckCurve, 16, 0.20, 10, false), snowMat);
-    const hHead = new THREE.Mesh(new THREE.SphereGeometry(0.34, 12, 10), snowMat);
-    hHead.scale.set(0.88, 0.88, 1.18); hHead.position.set(0, 2.28, 1.72);
-    const hBeak = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.48, 8), new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.35 }));
-    hBeak.rotation.x = Math.PI * 0.54; hBeak.position.set(0, 2.22, 2.18);
-    hamsaGlide.add(hBody, hTail, hNeck, hHead, hBeak);
-    hamsaGlide.position.set(0, 0.85, 11.5);
+    const hamsaBird = makePhotorealisticFauna('./fauna-flora/hamsa_swan.jpg', 4.6, 4.6);
+    const hamsaRipple = new THREE.Mesh(
+      new THREE.RingGeometry(1.6, 2.35, 24),
+      new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false })
+    );
+    hamsaRipple.rotation.x = -Math.PI / 2;
+    hamsaRipple.position.y = 0.08;
+    hamsaGlide.add(hamsaBird, hamsaRipple);
+    hamsaGlide.position.set(0, 0.42, 11.5);
 
     brahmaSec.add(
       bDais, bTempleBack, bDomeCenter, bShikhara, bLotus, sLotus, brahma3D.grp, saras3D.grp,
@@ -1528,10 +1592,10 @@
     const lLotus = makeLotusPedestal(5.6, 12, pinkLotusMat, sapphireMat);
     lLotus.position.set(5.8, 1.6, 0.8);
 
-    const vishnu3D = makeSculpted3DCADStatue('./avatars/vishnu.jpg', 12.6, 15.6, { depthScale: 2.8, haloColor: 0x38bdf8, backColor: 0x1e3a8a });
-    vishnu3D.grp.position.set(-5.8, 3.6, 1.2);
-    const lakshmi3D = makeSculpted3DCADStatue('./avatars/lakshmi.jpg', 10.6, 13.4, { depthScale: 2.4, haloColor: 0x7dd3fc, backColor: 0x1d4ed8 });
-    lakshmi3D.grp.position.set(5.8, 3.4, 1.2);
+    const vishnu3D = makeSculpted3DCADStatue('./avatars/vishnu.jpg', 12.8, 15.8, { volumetric: true, reliefDepth: 1.75, haloColor: 0x38bdf8, backColor: 0xd4a437 });
+    vishnu3D.grp.position.set(-5.8, 3.3, 1.2);
+    const lakshmi3D = makeSculpted3DCADStatue('./avatars/lakshmi.jpg', 11.2, 14.0, { volumetric: true, reliefDepth: 1.65, haloColor: 0x7dd3fc, backColor: 0xd4a437 });
+    lakshmi3D.grp.position.set(5.8, 3.2, 1.2);
 
     const sudarshanaGrp = new THREE.Group();
     sudarshanaGrp.position.set(-12.2, 14.2, 1.8);
@@ -1580,10 +1644,10 @@
     const pLotus = makeLotusPedestal(5.4, 12, snowMat, kailashCliffMat);
     pLotus.position.set(5.8, 1.9, 1.0);
 
-    const shiva3D = makeSculpted3DCADStatue('./avatars/shiva.jpg', 12.8, 15.8, { depthScale: 2.8, haloColor: 0x93c5fd, backColor: 0x334155 });
-    shiva3D.grp.position.set(-5.6, 2.2, 1.2);
-    const parvati3D = makeSculpted3DCADStatue('./avatars/parvati.jpg', 10.6, 13.4, { depthScale: 2.4, haloColor: 0xcbd5e1, backColor: 0x475569 });
-    parvati3D.grp.position.set(5.8, 3.6, 1.2);
+    const shiva3D = makeSculpted3DCADStatue('./avatars/shiva.jpg', 12.8, 15.8, { volumetric: true, reliefDepth: 1.75, haloColor: 0x93c5fd, backColor: 0x94a3b8 });
+    shiva3D.grp.position.set(-5.6, 2.0, 1.2);
+    const parvati3D = makeSculpted3DCADStatue('./avatars/parvati.jpg', 11.2, 14.0, { volumetric: true, reliefDepth: 1.65, haloColor: 0xcbd5e1, backColor: 0xd4a437 });
+    parvati3D.grp.position.set(5.8, 3.3, 1.2);
 
     const trishulGrp = new THREE.Group();
     trishulGrp.position.set(-13.2, 0.5, 3.6);
@@ -1717,8 +1781,8 @@
     // 3D Sculpted CAD Tapasvi Rishi enthroned behind the Central Yajna Altar
     const tapLotus = makeLotusPedestal(6.8, 12, goldLotusMat, tapMat);
     tapLotus.position.set(0, 3.8, -4.5);
-    const tapRishi3D = makeSculpted3DCADStatue('./avatars/tap_rishis.jpg', 13.0, 16.0, { depthScale: 2.8, haloColor: 0xfb923c, backColor: 0x92400e });
-    tapRishi3D.grp.position.set(0, 5.8, -4.5);
+    const tapRishi3D = makeSculpted3DCADStatue('./avatars/tap_rishis.jpg', 13.4, 15.6, { volumetric: true, reliefDepth: 1.7, haloColor: 0xfb923c, backColor: 0xd4a437 });
+    tapRishi3D.grp.position.set(0, 5.4, -4.5);
     tapGrp.add(tapLotus, tapRishi3D.grp);
 
     // 6 Terraced Himalayan Stone Hermitages (Kutiyas) + Pine Groves
@@ -1811,8 +1875,8 @@
     // Central Grand Sanakadi Knowledge Dais + 3D Sculpted Four Kumars (Sanaka, Sanandana, Sanatana, Sanatkumara)
     const janDais = makeLotusPedestal(8.8, 14, snowMat, marbleMat);
     janDais.position.set(0, 1.4, -2);
-    const sanakadi3D = makeSculpted3DCADStatue('./avatars/sanakadi.jpg', 15.6, 15.2, { depthScale: 2.6, haloColor: 0x7dd3fc, backColor: 0x475569 });
-    sanakadi3D.grp.position.set(0, 3.8, -2);
+    const sanakadi3D = makeSculpted3DCADStatue('./avatars/sanakadi.jpg', 18.0, 13.6, { volumetric: true, reliefDepth: 1.55, haloColor: 0x7dd3fc, backColor: 0xd4a437 });
+    sanakadi3D.grp.position.set(0, 3.6, -2);
     janGrp.add(janDais, sanakadi3D.grp);
     for (let p = 0; p < 4; p++) {
       const a = (p * Math.PI) / 2 + Math.PI / 4;
@@ -1910,8 +1974,8 @@
     // 3D Sculpted Maharshi Bhrigu & Dharmaraj presiding behind the Scales of Dharma
     const maharLotus = makeLotusPedestal(7.6, 12, goldLotusMat, marbleMat);
     maharLotus.position.set(0, 3.0, -7.2);
-    const dharmaraj3D = makeSculpted3DCADStatue('./avatars/dharmaraj_bhrigu.jpg', 14.4, 15.6, { depthScale: 2.7, haloColor: 0xfde047, backColor: 0x78350f });
-    dharmaraj3D.grp.position.set(0, 5.2, -7.2);
+    const dharmaraj3D = makeSculpted3DCADStatue('./avatars/dharmaraj_bhrigu.jpg', 14.2, 16.4, { volumetric: true, reliefDepth: 1.7, haloColor: 0xfde047, backColor: 0xd4a437 });
+    dharmaraj3D.grp.position.set(0, 4.8, -7.2);
     maharGrp.add(maharLotus, dharmaraj3D.grp);
 
     // Glowing Scales of Dharma Beacon at Front Center
@@ -2018,8 +2082,8 @@
     indraWingR.position.set(18, 1.4, -10);
     const indraLotus = makeLotusPedestal(8.2, 12, goldLotusMat, marbleMat);
     indraLotus.position.set(-2, 1.4, 3);
-    const indra3D = makeSculpted3DCADStatue('./avatars/indra_airavata.jpg', 14.8, 17.2, { depthScale: 2.9, haloColor: 0xfbbf24, backColor: 0x92400e });
-    indra3D.grp.position.set(-2, 3.8, 3);
+    const indra3D = makeSculpted3DCADStatue('./avatars/indra_airavata.jpg', 14.6, 17.4, { volumetric: true, reliefDepth: 1.75, haloColor: 0xfbbf24, backColor: 0xd4a437 });
+    indra3D.grp.position.set(-2, 3.5, 3);
     svarGrp.add(indraMain, indraWingL, indraWingR, indraLotus, indra3D.grp);
 
     // Glowing Kalpavriksha Wish-Fulfilling Celestial Tree!
@@ -2166,8 +2230,8 @@
     // Pitru-Loka Crescent Memorial Sanctuaries + 3D Sculpted Surya Narayana & Pitr-Devatas
     const bhuvarLotus = makeLotusPedestal(8.0, 12, goldLotusMat, silverMat);
     bhuvarLotus.position.set(0, 1.4, 0);
-    const pitrSurya3D = makeSculpted3DCADStatue('./avatars/pitr_surya.jpg', 14.2, 17.0, { depthScale: 2.8, haloColor: 0xfde68a, backColor: 0x64748b });
-    pitrSurya3D.grp.position.set(0, 3.6, 0);
+    const pitrSurya3D = makeSculpted3DCADStatue('./avatars/pitr_surya.jpg', 15.0, 16.0, { volumetric: true, reliefDepth: 1.75, haloColor: 0xfde68a, backColor: 0xd4a437 });
+    pitrSurya3D.grp.position.set(0, 3.4, 0);
     bhuvarGrp.add(bhuvarLotus, pitrSurya3D.grp);
     for (let m = 0; m < 6; m++) {
       const a = (m / 6) * Math.PI * 2;
@@ -2701,8 +2765,8 @@
     balaRing.position.set(0, 16.5, -8.5); balaRing.rotation.x = Math.PI / 3;
     const balasuraLotus = makeLotusPedestal(7.6, 12, goldLotusMat, basaltMat);
     balasuraLotus.position.set(0, 1.6, 9.5);
-    const balasuraShrine = makeFramedSacredPainting('./avatars/atal_asura_king.jpg', 13.4, 10.6);
-    balasuraShrine.grp.position.set(0, 3.8, 9.5);
+    const balasuraShrine = makeSculpted3DCADStatue('./avatars/atal_asura_king.jpg', 13.8, 16.8, { volumetric: true, reliefDepth: 1.75, haloColor: 0xf97316, backColor: 0xd4a437 });
+    balasuraShrine.grp.position.set(0, 3.4, 9.5);
     atalGrp.add(balaKeep, balaSpire, balaOrb, balaRing, balasuraLotus, balasuraShrine.grp);
 
     // Pulsing Radial Lava Fissures + 6 Volcanic Calderas
@@ -2794,10 +2858,10 @@
     vitalGrp.add(vSanctumPlinth, yoniBase, shivLingBody, shivLingTop, lingAura);
 
     // Gold-Tinted 3D Sculpted Hatakeshwar Mahadev & Goddess Bhavani presiding behind the Golden Shivling
-    const hataShiva3D = makeSculpted3DCADStatue('./avatars/shiva.jpg', 11.2, 13.8, { depthScale: 2.5, haloColor: 0xfde047, tintColor: 0xfef08a, backColor: 0x92400e });
-    hataShiva3D.grp.position.set(-5.2, 2.9, -4.8);
-    const hataBhavani3D = makeSculpted3DCADStatue('./avatars/parvati.jpg', 9.8, 12.2, { depthScale: 2.2, haloColor: 0xfbbf24, tintColor: 0xfef3c7, backColor: 0xb45309 });
-    hataBhavani3D.grp.position.set(5.2, 2.9, -4.8);
+    const hataShiva3D = makeSculpted3DCADStatue('./avatars/shiva.jpg', 11.4, 14.0, { volumetric: true, reliefDepth: 1.65, haloColor: 0xfde047, tintColor: 0xfef08a, backColor: 0xd4a437 });
+    hataShiva3D.grp.position.set(-5.2, 2.7, -4.8);
+    const hataBhavani3D = makeSculpted3DCADStatue('./avatars/parvati.jpg', 10.2, 12.6, { volumetric: true, reliefDepth: 1.55, haloColor: 0xfbbf24, tintColor: 0xfef3c7, backColor: 0xd4a437 });
+    hataBhavani3D.grp.position.set(5.2, 2.7, -4.8);
     vitalGrp.add(hataShiva3D.grp, hataBhavani3D.grp);
 
     // 4 Flanking Hatakeshwar Temple Shikharas (placed at r=35, completely clear of the golden Hataki River!)
@@ -2885,8 +2949,8 @@
     // Verified Raja Ravi Varma Classical Painting of King Mahabali & Lord Vamana cleanly in front with ZERO occlusion!
     const baliLotus = makeLotusPedestal(7.6, 12, goldLotusMat, marbleMat);
     baliLotus.position.set(0, 1.5, 9.6);
-    const baliShrine3D = makeFramedSacredPainting('./avatars/king_bali_vamana.jpg', 10.6, 14.2);
-    baliShrine3D.grp.position.set(0, 3.6, 9.6);
+    const baliShrine3D = makeSculpted3DCADStatue('./avatars/king_bali_vamana.jpg', 15.6, 15.6, { volumetric: true, reliefDepth: 1.7, haloColor: 0xfde047, backColor: 0xd4a437 });
+    baliShrine3D.grp.position.set(0, 3.2, 9.6);
     sutalGrp.add(baliMain, baliHallL, baliHallR, vamanaGate, vamanaChatra, vamanaPole, baliLotus, baliShrine3D.grp);
 
     // 4 Animated Pulsing Garden Fountain Jets + Expanding Ripples
@@ -3079,8 +3143,8 @@
     // Authentic Carved Golden Meru Sri-Yantra Pedestal + LACMA Temple Relief of Lord Shiva Tripurantaka & Mayasura's Three Cities!
     const mayasuraEntity = makeDharmicEmblemShrine('sriyantra', 1.12);
     mayasuraEntity.position.set(0, 1.6, 17.5);
-    const talatalStele = makeFramedSacredPainting('./avatars/talatal_tripurantaka_maya.jpg', 10.2, 12.6);
-    talatalStele.grp.position.set(0, 3.6, 11.2);
+    const talatalStele = makeSculpted3DCADStatue('./avatars/talatal_tripurantaka_maya.jpg', 14.8, 15.6, { volumetric: true, reliefDepth: 1.7, haloColor: 0x38bdf8, backColor: 0xd4a437 });
+    talatalStele.grp.position.set(0, 3.2, 11.2);
     talatalGrp.add(mayaCitadel, mayaCore, mayasuraEntity, talatalStele.grp);
 
     // 6 Carved Octagonal Copper-and-Obsidian Chhatri Watchtower Pavilions (ZERO 1990s blocky boxes!)
@@ -3341,7 +3405,9 @@
     nagaPool.position.y = 1.7;
     const nagaThrone = makeLotusPedestal(7.6, 12, brightGoldMat, emeraldMat);
     nagaThrone.position.y = 2.0;
-    mahatalGrp.add(nagaPool, nagaThrone);
+    const mahatalNagaKing3D = makeSculpted3DCADStatue('./avatars/mahatal_naga_king.jpg', 13.6, 16.8, { volumetric: true, reliefDepth: 1.75, haloColor: 0x2dd4bf, backColor: 0xd4a437 });
+    mahatalNagaKing3D.grp.position.set(0, 3.6, 9.2);
+    mahatalGrp.add(nagaPool, nagaThrone, mahatalNagaKing3D.grp);
 
     // Massive coiled emerald serpent base for the 5-Hooded Naga King
     const kingCoil1 = new THREE.Mesh(new THREE.TorusGeometry(6.8, 1.55, 14, 42), emeraldNagaMat);
@@ -3458,8 +3524,8 @@
     daityaCrown.position.set(0, 9.4, -6);
     const daityaLotus = makeLotusPedestal(7.2, 12, goldLotusMat, sandMat);
     daityaLotus.position.set(0, 1.6, 8.8);
-    const daityaShrine = makeFramedSacredPainting('./avatars/rasatal_daitya_warriors.jpg', 13.0, 10.2);
-    daityaShrine.grp.position.set(0, 3.6, 8.8);
+    const daityaShrine = makeSculpted3DCADStatue('./avatars/rasatal_daitya_warriors.jpg', 13.8, 16.8, { volumetric: true, reliefDepth: 1.75, haloColor: 0xea580c, backColor: 0xd4a437 });
+    daityaShrine.grp.position.set(0, 3.2, 8.8);
     rasatalGrp.add(daityaKeep, daityaCrown, daityaLotus, daityaShrine.grp);
 
     // 5 Craggy Sandstone Bastions & Flickering Cavern Torch Flames (cleanly outside war-chariot patrol road!)
@@ -3604,6 +3670,9 @@
       pil.position.set(Math.cos(a) * 10.2, 6.8, Math.sin(a) * 10.2);
       patalGrp.add(pil);
     }
+    const vasuki3D = makeSculpted3DCADStatue('./avatars/patal_vasuki.jpg', 13.8, 16.8, { volumetric: true, reliefDepth: 1.75, haloColor: 0x38bdf8, backColor: 0xd4a437 });
+    vasuki3D.grp.position.set(0, 3.6, 9.4);
+    patalGrp.add(vasuki3D.grp);
 
     // 4 Glowing Subterranean Jewel Pools
     for (let q = 0; q < 4; q++) {
@@ -3738,8 +3807,8 @@
     narAura.userData.noHit = true;
 
     // Authentic Ravi Varma Press Classical Painting of Sheshshayi Narayan (शेषशाई) enthroned on Sheshnag — ZERO primitive cylinder-man!
-    const sheshStele = makeFramedSacredPainting('./avatars/sheshshayi_narayan.jpg', 12.6, 16.2);
-    sheshStele.grp.position.set(0, 8.2, -1.2);
+    const sheshStele = makeSculpted3DCADStatue('./avatars/sheshshayi_narayan.jpg', 21.0, 14.2, { volumetric: true, reliefDepth: 1.85, haloColor: 0x38bdf8, backColor: 0xd4a437, withArch: false });
+    sheshStele.grp.position.set(0, 5.4, 3.2);
     sheshBedGrp.add(narAura, sheshStele.grp);
     narGrp.add(sheshBedGrp);
 

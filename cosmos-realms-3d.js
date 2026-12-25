@@ -142,9 +142,9 @@
     },
     {
       id: 'kshar-14-lok',
-      hi: 'क्षर — 14 + 1 लोक ब्रह्माण्ड व शेषशायी नारायण',
-      en: 'Kshar · 14 + 1 Realms (Satya → Bhu → Patal + Narayan)',
-      naksha: 'Plates 1–2 · 14+1 Lok',
+      hi: 'क्षर पुरुष — लोक ब्रह्माण्ड व शेषशायी नारायण',
+      en: 'Kshar Purush · Realms (Satya → Bhu → Patal + Narayan)',
+      naksha: 'Plates 1–2 · Kshar Purush',
       category: 'Akshar & Kshar',
       parikrama: 0,
       bestView: '3d-world',
@@ -209,7 +209,7 @@
       cam: { tx: 0, ty: l.y, tz: 0, r: 205, theta: 0.42, phi: 1.12 },
       pinColor: l.num <= 7 ? '#38bdf8' : '#64748b',
       major: l.num === 1 || l.num === 5 || l.num === 14,
-      summary: `${l.en} — ${l.note}. Part of the 14 + 1 Kshar Brahmanda stack beneath Kshar Purush.`,
+      summary: `${l.en} — ${l.note}. Part of the Kshar Purush Brahmanda stack.`,
       metrics: [
         ['Plane', l.num <= 7 ? `Upper 7 Lokas (Urdhva · #${l.num})` : `Lower 7 Lokas (Adho · #${l.num})`],
         ['Annotation', l.note],
@@ -435,7 +435,7 @@
     }
 
     makeCosmicDivider(-48, 0xfbbf24, 'AKSHARATEET · PARAMDHAM (PERFECTION / NOOR)', 'AKSHAR PURUSH · CHATUSHPAD VIBHUTI (4 PADS)');
-    makeCosmicDivider(-298, 0x38bdf8, 'AKSHAR PURUSH · IMPERISHABLE REALMS', 'KSHAR PURUSH · PERISHABLE BRAHMANDA (14+1 LOK)');
+    makeCosmicDivider(-298, 0x38bdf8, 'AKSHAR PURUSH · IMPERISHABLE REALMS', 'KSHAR PURUSH · PERISHABLE BRAHMANDA');
 
     // ------------------------------------------------------------------
     // 2. TIER 2: AKSHAR BRAHMA · CHATUSHPAD VIBHUTI (Y = -88..-268)

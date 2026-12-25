@@ -114,7 +114,7 @@
     ksharAll: {
       ref: 'Shri Tartam · Gita 15/1 · Kuljam Swaroop (Maya & Khel)',
       hi: 'अंग उत्कण्ठा उपजी, मेरे करना एह विचार ।\nए सत वानी मथ के, लेऊँ जो इन को सार ॥४॥',
-      en: 'Kshar Purush encompasses the perishable 14+1 Brahmanda enclosed by Ashta Avaran and Prakrit Pralay — churned and transcended through Tartam Brahmgyan.'
+      en: 'Kshar Purush encompasses the perishable Brahmanda enclosed by Ashta Avaran and Prakrit Pralay — churned and transcended through Tartam Brahmgyan.'
     },
     ksharBhu: {
       ref: 'Shri Tartam Mantra · Verses 5–6 · Jagni (Awakening in Pruthvi Lok)',
