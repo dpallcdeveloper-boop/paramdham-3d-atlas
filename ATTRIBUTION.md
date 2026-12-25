@@ -3,10 +3,10 @@
 This file documents all visual reference plates, sacred artworks, scriptural references, and third-party libraries bundled in this repository.
 
 ## 1. Traditional Virat Pat Darshan Reference Plates (`plates/`)
-- **Source Gallery:** [Ratanpuri.in — Virat Pat Map Gallery](https://ratanpuri.in/category/gallery/66/virat-pat-map) (Nijanand / Shri Krishna Pranami Sampradaya educational heritage plates)
+- **Source Galleries:** [Ratanpuri.in — Virat Pat Map Gallery](https://ratanpuri.in/category/gallery/66/virat-pat-map) and **Nijanand App** (Nijanand / Shri Krishna Pranami Sampradaya educational heritage plates; B&W scans retain their original `Nijanand App` watermark)
 - **Files:** `plate-trad-paramdham.jpg`, `plate-bw-paramdham.jpg`, `plate-bw-satswaroop.jpg`, `plate-trad-keval-sabalik.jpg`, `plate-bw-keval-sabalik.jpg`, `plate-trad-avyakrit.jpg`, `plate-trad-kshar-purush.jpg`
 - **Companion Schematic Plates:** `00-paramdham-kshar-overview-diagram.jpg`, `01-aksharateet-paramdham-25-paksha.jpg`, `02-akshar-brahma-chatushpad.jpg`, `03-kshar-purush-14-lok.jpg`
-- **License / Permission Status:** `Unknown / Traditional Religious Heritage (Non-Commercial Educational Reference)` — Sir to confirm keep/remove for public distribution.
+- **License / Permission Status:** Traditional Religious Heritage (Non-Commercial Educational Reference). All rights remain with their respective original publishers/stewards.
 
 ## 2. Public-Domain Museum Artworks (`avatars/`)
 | File | Subject & Realm | Source / Artist | License Status |
@@ -28,7 +28,11 @@ This file documents all visual reference plates, sacred artworks, scriptural ref
 - **Mahamati Prannath — 400 Suktis**: Compiled by Shri Mohan Priyacharya Ji Maharaj (Shri Prannath Mission, Delhi).
 - **Virat Pat Ratanpuri Cross-Check**: `virat-pat-ratanpuri-crosscheck-2026-12-23.md` (all 6 documented citation/label divergences preserved side-by-side).
 
-## 5. Open-Source Libraries
+## 5. Open-Source Libraries & Fonts
 - **Three.js `r128`** — MIT License (`cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js`)
 - **Lucide Icons `0.460.0`** — ISC License (`unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js`)
 - **Tailwind CSS `3.4.17`** — MIT License
+- **Google Fonts (`Inter`, `Noto Sans Devanagari`)** — SIL Open Font License 1.1 (`fonts.googleapis.com`)
+
+## 6. Non-Commercial Educational & Good-Faith Takedown Notice
+This 3D Cosmology Atlas is a strictly **non-commercial, devotional, and educational** project created to help learners explore Shri Kuljam Swaroop Sahib and the traditional Virat Pat cosmology. All third-party reference plates, public-domain museum artworks, and scriptural compilations are attributed in good faith to their respective stewards and authors. If any rights holder believes a reference image or excerpt should be updated, re-attributed, or removed, please open an issue on this repository and it will be addressed promptly.
