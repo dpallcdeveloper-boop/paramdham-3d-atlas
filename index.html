@@ -5581,7 +5581,7 @@
       function flyToCamera(cfg) {
         Object.assign(camState.target, cfg);
         if (prefersReducedMotionQuery && prefersReducedMotionQuery.matches) {
-          Object.assign(camState.current, camState.target);
+          Object.assign(camState, camState.target);
         }
         state.is2DTop = cfg.phi < 0.15;
         document.getElementById('btnTiltToggle').textContent = state.is2DTop ? '3D Orbit' : '2D Top';
@@ -7403,7 +7403,7 @@
       function updateCompassRose() {
         const dial = document.getElementById('compassRoseDial');
         if (!dial) return;
-        const deg = -(camState.current.theta * 180) / Math.PI;
+        const deg = -((camState.theta || 0) * 180) / Math.PI;
         dial.style.transform = `rotate(${deg.toFixed(1)}deg)`;
       }
 
