@@ -324,6 +324,23 @@
     return RATANPURI_DIVERGENCES.filter((d) => d.matchPrefix.some((p) => id.startsWith(p)));
   }
 
+  // 12 Chronological Story Arcs of Mahamati Prannathji & Shri Devchandraji (Episodes 1–59 <-> Kuljam Swaroop)
+  // Sourced from verified Drive cross-references.md & serial-kuljam-links.md (zero unverified raw OCR!)
+  const BEETAK_SERIAL_ARCS = [
+    { arc: 1, eps: 'Ep. 1–4', title: 'Cosmos & The Soul’s Seeking', granths: 'Tartam (p. 2) · Prakash · Sagar', pages: 'pp. 2; 87–348; 1148–1244', summary: 'The four eternal questions awaken: Who am I, where did I come from, what is my true form, and where is Sachchidanand Parabrahma found?' },
+    { arc: 2, eps: 'Ep. 5–7', title: 'Haridas & Shri Bhagwat Contemplation', granths: 'Granth Raas', pages: 'pp. 2–86', summary: 'Shri Devchandraji’s deep longing through the Shrimad Bhagwat opens the door to the Akhand Raas revelation.' },
+    { arc: 3, eps: 'Ep. 8–11', title: 'Tartam Mantra & Jagni (Awakening)', granths: 'Tartam · Prakash · Kirantan', pages: 'pp. 2; 87–348; 565–753', summary: 'Shri Raj Ji bestows the Tartam Mantra — the supreme key distinguishing Kshar, Akshar, and Aksharateet Paramdham.' },
+    { arc: 4, eps: 'Ep. 12–15', title: 'Meheraj Thakur (Mahamati) & Arabia Voyage', granths: 'Granth Shatritu', pages: 'pp. 178–201', summary: 'Young Meheraj Thakur’s devotion and trials across the seas deepen viraha (divine longing) for the Beloved.' },
+    { arc: 5, eps: 'Ep. 16–18', title: 'Prison Vani Revelation', granths: 'Raas · Prakash · Shatritu', pages: 'pp. 2–348', summary: 'In Jamnagar prison, divine Brahma Vani pours forth directly through Mahamati Prannathji.' },
+    { arc: 6, eps: 'Ep. 19–28', title: 'Jagni Travels Across Gujarat & Diu', granths: 'Kalash (Guj/Hin) · Khulasa', pages: 'pp. 202–247; 349–415; 754–841', summary: 'Mahamati awakens Sundarsath souls across Surat, Diu, and Gujarat, revealing the unity of Hindu and Islamic scriptures.' },
+    { arc: 7, eps: 'Ep. 29–32', title: 'Haridwar Kumbh Mela Discourse', granths: 'Kirantan · Sanandh · Khulasa', pages: 'pp. 416–841', summary: 'At the Haridwar Kumbh Mela, Mahamati establishes the truth of Aksharateet Parabrahma before assembled scholars.' },
+    { arc: 8, eps: 'Ep. 33–37', title: 'Delhi & Emperor Aurangzeb Dialogue', granths: 'Sanandh · Khulasa · Marfat Sagar', pages: 'pp. 416–563; 754–841; 1488–1579', summary: 'Mahamati delivers the message of Haqiqat and scriptural harmony in Delhi through Granth Sanandh.' },
+    { arc: 9, eps: 'Ep. 38–44', title: 'Seeking a Dharmic Protector King', granths: 'Sagar (Nisbat & Meher) · Khilvat', pages: 'pp. 842–933; 1148–1244', summary: 'Journeying through Bundelkhand in search of a righteous sovereign who will uphold Dharma and Jagni.' },
+    { arc: 10, eps: 'Ep. 44–48', title: 'Maharaja Chhatrasal of Bundelkhand', granths: 'Beetak Historical Chronicle', pages: 'Bundelkhand Meeting', summary: 'Maharaja Chhatrasal meets Mahamati Prannathji, receives divine blessings, and becomes the devoted protector of Panna.' },
+    { arc: 11, eps: 'Ep. 49–56', title: 'Panna Dham & Final Granths Revealed', granths: 'Parikarma · Sagar · Singar · Sindhi · Marfat · Qyamatnama', pages: 'pp. 754–1644', summary: 'In sacred Panna (Padmavati Puri), the complete map of Paramdham (Parikarma, Sagar, Singar) and Qyamatnama are revealed.' },
+    { arc: 12, eps: 'Ep. 57–59', title: 'Compilation of Shri Kuljam Swaroop Sahib', granths: 'All 14 Granths (18,758 Verses)', pages: 'pp. 2–1644', summary: 'All 14 Granths of Brahma Vani are enshrined together as Shri Kuljam Swaroop Sahib — the eternal living guide to Paramdham.' }
+  ];
+
   global.BrahmaVaniData = {
     TARTAM_VERSES,
     KULJAM_GLOSSARY,
@@ -331,6 +348,7 @@
     MAHAMATI_SUKTIS,
     EIGHT_SAGARS,
     RATANPURI_DIVERGENCES,
+    BEETAK_SERIAL_ARCS,
     getChaupaiForId,
     getDivergencesForId
   };
