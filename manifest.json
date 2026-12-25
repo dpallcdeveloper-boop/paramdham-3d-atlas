@@ -1,0 +1,18 @@
+{
+  "name": "Paramdham · Akshar · Kshar 3D Atlas",
+  "short_name": "Paramdham 3D",
+  "description": "Interactive 3D Virat Pat Darshan Cosmology Atlas (Aksharateet Paramdham, Akshar Purush Chatushpad Vibhuti & Kshar Purush 14+1 Realms) with Brahma Vani & Tartam Guide.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#070B14",
+  "theme_color": "#070B14",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
