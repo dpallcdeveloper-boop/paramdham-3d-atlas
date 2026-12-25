@@ -17,7 +17,7 @@
   <script src="./virat-pat-data.js?v=4"></script>
   <script src="./brahma-vani-data.js?v=4"></script>
   <script src="./cosmos-realms-3d.js?v=5"></script>
-  <script src="./realm-akshar-3d.js?v=28"></script>
+  <script src="./realm-akshar-3d.js?v=29"></script>
   <script src="./realm-kshar-3d.js?v=29"></script>
   <script>
     tailwind.config = {
@@ -339,8 +339,11 @@
               <button id="btnToggleLabels" type="button" class="flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-100 dark:bg-[#131d31] text-coolblue-600 dark:text-coolblue-300 transition">
                 <i data-lucide="tag" class="w-3.5 h-3.5"></i><span>Toggle Labels</span>
               </button>
-              <button id="btnTogglePlate" type="button" class="flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-100 dark:bg-[#131d31] text-slate-700 dark:text-slate-200 transition">
-                <i data-lucide="file-image" class="w-3.5 h-3.5"></i><span>Load Plate</span>
+              <button id="btnLabelDensity" type="button" title="Switch between Sparse (decluttered) and Full 3D labels" class="flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-coolblue-600/15 text-coolblue-600 dark:text-coolblue-300 border border-coolblue-500/35 transition">
+                <i data-lucide="filter" class="w-3.5 h-3.5"></i><span id="labelDensityText">Labels: Sparse</span>
+              </button>
+              <button id="btnTogglePlate" type="button" class="col-span-2 flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-100 dark:bg-[#131d31] text-slate-700 dark:text-slate-200 transition">
+                <i data-lucide="file-image" class="w-3.5 h-3.5"></i><span>Load Plate Overlay</span>
               </button>
             </div>
             <div class="flex items-center gap-1.5 pt-1">
@@ -4903,6 +4906,8 @@
         const placed = [];
         const padX = 8, padY = 6;
         const targetOpacity = state.isDragging ? '0.18' : '0.92';
+        const maxSparse = window.innerWidth < 768 ? 4 : 6;
+        const maxAllowed = (state.labelDensity || 'sparse') === 'sparse' ? maxSparse : 99;
 
         function overlapsAny(x0, y0, x1, y1) {
           for (let i = 0; i < placed.length; i++) {
@@ -4915,6 +4920,10 @@
         for (let i = 0; i < candidates.length; i++) {
           const c = candidates[i];
           const el = c.el;
+          if (placed.length >= maxAllowed) {
+            el.style.display = 'none';
+            continue;
+          }
           el.style.display = 'flex';
           const bw = el.offsetWidth || 150;
           const bh = el.offsetHeight || 24;
@@ -5142,6 +5151,7 @@
 
         renderer.render(activeScene, camera);
         updateProjectedPins();
+        updateCompassRose();
       }
 
       function resizeStage() {
@@ -6651,6 +6661,14 @@
         document.getElementById('btnToggleLabels').classList.toggle('text-slate-400', !state.showLabels);
         updateProjectedPins();
       });
+      state.labelDensity = 'sparse';
+      document.getElementById('btnLabelDensity')?.addEventListener('click', () => {
+        state.labelDensity = state.labelDensity === 'sparse' ? 'full' : 'sparse';
+        const el = document.getElementById('labelDensityText');
+        if (el) el.textContent = state.labelDensity === 'sparse' ? 'Labels: Sparse' : 'Labels: Full';
+        updateProjectedPins();
+        showToast(`3D Labels: ${state.labelDensity === 'sparse' ? 'Sparse (Clean View)' : 'Full Detail'}`);
+      });
 
       document.getElementById('btnTogglePlate').addEventListener('click', () => setPlateMode(!state.plateMode));
       document.getElementById('btnExitPlate').addEventListener('click', () => setPlateMode(false));
@@ -7382,6 +7400,13 @@
         }
       });
 
+      function updateCompassRose() {
+        const dial = document.getElementById('compassRoseDial');
+        if (!dial) return;
+        const deg = -(camState.current.theta * 180) / Math.PI;
+        dial.style.transform = `rotate(${deg.toFixed(1)}deg)`;
+      }
+
       // Init
       window.addEventListener('load', () => {
         applyTheme();
@@ -7454,6 +7479,21 @@
       <button id="btnNoorDrone" type="button" title="Toggle 136.1 Hz sacred Om ambient harmonic drone"
         class="hidden sm:inline-flex px-2 py-1 rounded-full bg-slate-800/90 hover:bg-slate-700 text-slate-300 text-[10px] font-semibold transition">Om: On</button>
     </div>
+  </div>
+
+  <!-- Locked Canonical Paramdham Compass Rose (Naksha 1 / Parikrama Canon: N=Pukhraj, E=Akshardham, S=Hauz Kausar, W=Rangmahal) -->
+  <div id="compassRoseWidget" title="Canonical Compass (Locked to Virat Pat Plate &amp; Parikrama: N=Pukhraj, E=Akshardham, S=Hauz Kausar, W=Rangmahal)"
+    class="hud-overlay hidden sm:flex fixed right-3 top-[60px] z-20 flex-col items-center pointer-events-none select-none">
+    <div class="w-12 h-12 rounded-full bg-[#0a101c]/82 glass-panel border border-slate-700/80 shadow-xl flex items-center justify-center relative">
+      <div id="compassRoseDial" class="w-full h-full relative transition-transform duration-75">
+        <span class="absolute top-0.5 left-1/2 -translate-x-1/2 text-[9px] font-bold text-amber-300">N</span>
+        <span class="absolute bottom-0.5 left-1/2 -translate-x-1/2 text-[8px] font-semibold text-slate-400">S</span>
+        <span class="absolute right-1 top-1/2 -translate-y-1/2 text-[8px] font-semibold text-coolblue-300">E</span>
+        <span class="absolute left-1 top-1/2 -translate-y-1/2 text-[8px] font-semibold text-slate-400">W</span>
+        <div class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-0.5 h-5 bg-gradient-to-t from-slate-500 via-coolblue-400 to-amber-300 rounded-full"></div>
+      </div>
+    </div>
+    <span class="mt-0.5 text-[8px] font-mono text-slate-400 bg-[#0a101c]/70 px-1.5 rounded">N:Pukhraj · E:Akshar</span>
   </div>
 
   <!-- Karma Journey from Pruthvi Lok Interactive Bar (Pinned cleanly below top capsule — zero overlap!) -->
