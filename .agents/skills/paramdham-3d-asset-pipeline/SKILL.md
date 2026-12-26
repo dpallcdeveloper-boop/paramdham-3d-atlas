@@ -34,7 +34,7 @@ Work continuously through unchecked `[ ]` items in `NANO-BANANA-MASTER-PLAN.md` 
 - Keep `image-generator` calls **1 at a time** (sequentially) to avoid burst `HTTP 503` errors and wasted quota, **while batching all non-image work in parallel** (archiving HQ + `ffmpeg` mobile copy + `search_web` iconography check + Three.js wiring + tracker update for the finished asset in the exact same turn that launches the next `image-generator` call!).
 - Keep going continuously through the queue until `image-generator` returns `HTTP 429` (quota exceeded) or `HTTP 503` (capacity unavailable), then **stop immediately without retrying** and run `build-standalone.ps1` once to bundle every asset completed in the run.
 - **Prompting standards by asset type:**
-  - **Murtis / Animals (`avatars/`, `fauna-flora/`):** Museum-grade 3D polychrome temple sculpture realism, isolated on a **pure solid `#000000` pitch-black background**, zero floor shadows, zero text/watermarks.
+  - **Deities / Animals (`avatars/`, `fauna-flora/`):** Cinematic **lifelike living divine presence** (natural radiant skin, expressive living eyes, flowing real silk & gold jewelry — NOT stiff stone/rock statues), isolated on a **pure solid `#000000` pitch-black background**, zero floor shadows, zero text/watermarks.
   - **Cosmic Discs (`cosmic-tex/`):** Strictly flat 90° top-down orthographic circular mandala centered in a 1:1 square over deep obsidian-indigo, zero text, zero figures.
   - **Architecture / Cliffs / Domes / Water (`kshar-tex/`, `akshar-tex/`, `paramdham-tex/`, `shared-arch/`):** Strictly flat 90° orthographic surface texture, horizontally tileable, even diffused shadowless studio lighting, zero sky/horizon/text/figures.
 

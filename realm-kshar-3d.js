@@ -96,6 +96,7 @@
     const orderedLayers = [];
     const layerAnimators = []; // { idx, fn(time, step) }
     const sculptedHalos = [];
+    const glbMixers = [];
 
     function tag(obj, landmarkId) {
       obj.traverse((c) => {
@@ -1226,6 +1227,11 @@
             const s = (height * 0.96) / maxDim;
             model.scale.setScalar(s);
             model.position.set(-center.x * s, -box.min.y * s, -center.z * s);
+            if (gltf.animations && gltf.animations.length && typeof THREE.AnimationMixer === 'function') {
+              const mixer = new THREE.AnimationMixer(model);
+              mixer.clipAction(gltf.animations[0]).play();
+              glbMixers.push(mixer);
+            }
             grp.add(model);
             steleTilt.visible = false;
           }, undefined, () => {});
@@ -1977,9 +1983,9 @@
     const gangaMist = makeRisingParticles(26, 3.2, 4.6, 0xe0f2fe, 1.15, 101);
     gangaMist.pts.position.set(-10.0, 0.6, 12.2);
 
-    // Anatomical 3D Sculpted Nandi Bull (Curved Horns, Ears, Hump, Folded Legs, Golden Bell Garland & Crimson Saddlecloth!)
+    // Anatomical 3D Sculpted Nandi Bull resting cleanly ON TOP of Kailash medDais (y = 2.0, zero rock clipping!)
     const nandi = new THREE.Group();
-    nandi.position.set(8.5, 0.9, 10.5); nandi.rotation.y = Math.PI * 0.82;
+    nandi.position.set(5.4, 2.85, 9.4); nandi.rotation.y = Math.PI * 0.85;
     const nandiBody = new THREE.Mesh(new THREE.SphereGeometry(1.75, 16, 12), snowMat);
     nandiBody.scale.set(0.86, 0.76, 1.52);
     const nandiHump = new THREE.Mesh(new THREE.SphereGeometry(0.92, 12, 10), snowMat);
@@ -4282,6 +4288,10 @@
             arr[i * 3 + 2] = Math.sin(ang) * rad;
           }
           trailGeo.attributes.position.needsUpdate = true;
+        }
+        // Advance any skeletal AnimationMixers on loaded rigged 3D .glb characters/animals
+        for (let m = 0; m < glbMixers.length; m++) {
+          glbMixers[m].update(step);
         }
         // Living Prana breath, warm Tejas inner glow & rising divine aura motes across ALL Kshar deities!
         for (let i = 0; i < sculptedHalos.length; i++) {
