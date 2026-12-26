@@ -33,7 +33,7 @@
 - [x] `SH-03` — **Kalpa-Vriksha / Kadamba Sacred Tree** (`fauna-flora/kalpa_kadamba_tree.jpg`) → *Satya Lok, Svar Lok, Akshar Raas/Braj, Paramdham groves*
 - [x] `SH-04` — **Spotted Forest Deer (*Mriga*)** (`fauna-flora/spotted_deer.jpg`) → *Tap/Mahar Lok hermitages, Akshar Braj, Paramdham Kunjvan*
 - [x] `SH-05` — **Bat-Pipal Sacred Banyan & Peepal** (`fauna-flora/bat_pipal_trees.jpg`) → *Tap/Mahar Lok ashrams, Paramdham Bat-Pipal (75 gardens)*
-- [ ] `SH-06` — **Indian Peacock (Fanned Plumes)** (`fauna-flora/peacock.jpg`) → *Svar Lok, Sutal Lok, Akshar Pad III Raas/Braj, Paramdham Vans*
+- [x] `SH-06` — **Indian Peacock (Fanned Plumes)** (`fauna-flora/peacock.jpg`) → *Svar Lok, Sutal Lok, Akshar Pad III Raas/Braj, Paramdham Vans*
 - [ ] `SH-07` — **White Elephant (*Airavata*)** (`fauna-flora/airavata_elephant.jpg`) → *Svar Lok Indrapuri, Akshar ceremonial groves*
 - [ ] `SH-08` — **Celestial Songbirds (Parrot & Maina)** (`fauna-flora/songbirds.jpg`) → *Svar Lok, Akshar groves, Paramdham 7 Vans*
 - [ ] `SH-09` — **Lush Celestial Meadow Grass** (`fauna-flora/celestial_grass.jpg`) → *Svar Nandana-Vana, Sutal gardens, Akshar Braj, Paramdham Doob-Dulicha*

@@ -2455,6 +2455,22 @@
     kalpaGrp.add(kalpaTree, kalpaAura);
     svarGrp.add(kalpaGrp);
 
+    // 2 Royal Lifelike Indian Peacocks (Fanned Plumes) grounded cleanly on Svar Lok Nandana-Vana floor (y = 1.42)
+    [[26, 22, -0.55], [-23, 19, 0.6]].forEach(([px, pz, rotY]) => {
+      const pGrp = new THREE.Group();
+      pGrp.position.set(px, 1.42, pz);
+      pGrp.rotation.y = rotY;
+      const peacock = makePhotorealisticFauna('./fauna-flora/peacock.jpg', 6.2, 6.2);
+      const pShadow = new THREE.Mesh(
+        new THREE.CircleGeometry(2.1, 20),
+        new THREE.MeshBasicMaterial({ color: 0x1c1917, transparent: true, opacity: 0.36, depthWrite: false })
+      );
+      pShadow.rotation.x = -Math.PI / 2;
+      pShadow.position.y = 0.03;
+      pGrp.add(peacock, pShadow);
+      svarGrp.add(pGrp);
+    });
+
     // Outer Heavenly Pavilions
     for (let k = 0; k < 6; k++) {
       const a = (k / 6) * Math.PI * 2 + 0.5;
