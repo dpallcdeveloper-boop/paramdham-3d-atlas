@@ -1706,6 +1706,63 @@
       return g;
     }
 
+    // 360° Volumetric 3-Plane Star-Crossed Photorealistic Sacred Tree (full lush canopy from every angle, zero flat card!)
+    const crossTreeCache = new Map();
+    function getCrossTreeTex(url) {
+      if (crossTreeCache.has(url)) return crossTreeCache.get(url);
+      const canvas = document.createElement('canvas');
+      canvas.width = 512; canvas.height = 682;
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.encoding = THREE.sRGBEncoding;
+      tex.anisotropy = 4;
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        const sc = Math.min(canvas.width / img.width, canvas.height / img.height);
+        const dw = img.width * sc, dh = img.height * sc;
+        ctx.drawImage(img, (canvas.width - dw) * 0.5, canvas.height - dh, dw, dh);
+        const id = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const d = id.data;
+        for (let i = 0; i < d.length; i += 4) {
+          const sum = d[i] + d[i + 1] + d[i + 2];
+          const mx = Math.max(d[i], d[i + 1], d[i + 2]);
+          if (sum < 36 && mx < 18) d[i + 3] = 0;
+          else if (sum < 72 && mx < 34) d[i + 3] = Math.round(((sum - 36) / 36) * 255);
+        }
+        ctx.putImageData(id, 0, 0);
+        tex.needsUpdate = true;
+      };
+      img.src = url;
+      crossTreeCache.set(url, tex);
+      return tex;
+    }
+
+    function makePhotorealisticCrossTree(url, width, height) {
+      const g = new THREE.Group();
+      const tex = getCrossTreeTex(url);
+      const mat = new THREE.MeshStandardMaterial({
+        map: tex,
+        emissive: 0xd9f99d,
+        emissiveMap: tex,
+        emissiveIntensity: 0.16,
+        roughness: 0.55,
+        metalness: 0.04,
+        transparent: true,
+        alphaTest: 0.42,
+        side: THREE.DoubleSide
+      });
+      const geo = new THREE.PlaneGeometry(width, height);
+      [0, Math.PI / 3, (2 * Math.PI) / 3].forEach((ang) => {
+        const p = new THREE.Mesh(geo, mat);
+        p.position.y = height * 0.47;
+        p.rotation.y = ang;
+        g.add(p);
+      });
+      return g;
+    }
+
     // True 360° 3D Sculpted Ivory-Pearl Hamsa Swan (graceful S-curved TubeGeometry neck, layered folded wings, pearl necklace & auto .glb override!)
     function makeSculpted3DSwan(scale) {
       const sc = scale || 1.0;
@@ -1913,10 +1970,10 @@
       sudarshanaGrp.add(spoke, tooth);
     }
 
-    // Matching Sapphire-Gold Kalpa-Vrikshas flanking Vaikunth
+    // Matching Lush 360° Kalpa-Vriksha / Kadamba Sacred Trees flanking Vaikunth
     [[-14.5, 4.0], [14.5, 4.0]].forEach(([tx, tz]) => {
-      const tr = makeFineTree(1.25, goldMat, leafMat1, 0x7dd3fc);
-      tr.position.set(tx, 0, tz);
+      const tr = makePhotorealisticCrossTree('./fauna-flora/kalpa_kadamba_tree.jpg', 8.6, 11.4);
+      tr.position.set(tx, 0.2, tz);
       vishnuSec.add(tr);
     });
     vishnuSec.add(vDais, vPalaceBack, vCenterDome, vCenterFinial, garudaArch, vLotus, lLotus, vishnu3D.grp, lakshmi3D.grp, sudarshanaGrp);
@@ -2375,7 +2432,7 @@
     // Glowing Kalpavriksha Wish-Fulfilling Celestial Tree!
     const kalpaGrp = new THREE.Group();
     kalpaGrp.position.set(18, 1.4, 16);
-    const kalpaTree = makeFineTree(2.05, brightGoldMat, new THREE.MeshStandardMaterial({ color: 0x34d399, emissive: 0x059669, emissiveIntensity: 0.42, roughness: 0.45 }), 0xfef08a);
+    const kalpaTree = makePhotorealisticCrossTree('./fauna-flora/kalpa_kadamba_tree.jpg', 12.6, 16.5);
     const kalpaAuraMat = new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.16, depthWrite: false });
     const kalpaAura = new THREE.Mesh(new THREE.SphereGeometry(6.8, 18, 14), kalpaAuraMat);
     kalpaAura.position.y = 7.6;

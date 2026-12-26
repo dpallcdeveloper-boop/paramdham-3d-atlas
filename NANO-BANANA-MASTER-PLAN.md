@@ -30,7 +30,7 @@
 ## Shared Cross-Realm Fauna, Flora & Architectural Primitives (`fauna-flora/` & `shared-arch/` · 15 Assets — Generate FIRST, Reuse Everywhere)
 - [x] `SH-01` — **White Swan (*Hamsa*)** (`fauna-flora/hamsa_swan.jpg`) → *Satya Lok Brahmapuri, Akshar lakes, Paramdham Yamuna & Hauz Kausar* *(Audit note: upgrade water reflection / optional `.glb` for 360° realism)*
 - [x] `SH-02` — **Sacred Nandi Bull** (`fauna-flora/nandi_bull.jpg`) → *Replaces primitive white sphere-placeholder on Satya Lok Kailash & Vital Lok Hatakeshwar*
-- [ ] `SH-03` — **Kalpa-Vriksha / Kadamba Sacred Tree** (`fauna-flora/kalpa_kadamba_tree.jpg`) → *Satya Lok, Svar Lok, Akshar Raas/Braj, Paramdham groves*
+- [x] `SH-03` — **Kalpa-Vriksha / Kadamba Sacred Tree** (`fauna-flora/kalpa_kadamba_tree.jpg`) → *Satya Lok, Svar Lok, Akshar Raas/Braj, Paramdham groves*
 - [ ] `SH-04` — **Spotted Forest Deer (*Mriga*)** (`fauna-flora/spotted_deer.jpg`) → *Tap/Mahar Lok hermitages, Akshar Braj, Paramdham Kunjvan*
 - [ ] `SH-05` — **Bat-Pipal Sacred Banyan & Peepal** (`fauna-flora/bat_pipal_trees.jpg`) → *Tap/Mahar Lok ashrams, Paramdham Bat-Pipal (75 gardens)*
 - [ ] `SH-06` — **Indian Peacock (Fanned Plumes)** (`fauna-flora/peacock.jpg`) → *Svar Lok, Sutal Lok, Akshar Pad III Raas/Braj, Paramdham Vans*
