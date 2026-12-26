@@ -778,9 +778,22 @@
     apexGrp.position.y = 104;
 
     const apexPlatform = new THREE.Mesh(new THREE.CylinderGeometry(58, 62, 3.0, 64), marbleMat);
+    const apexDiscTex = new THREE.TextureLoader().load('./cosmic-tex/cos_kshar_apex.jpg');
+    apexDiscTex.encoding = THREE.sRGBEncoding;
+    const apexDiscMat = new THREE.MeshStandardMaterial({
+      map: apexDiscTex,
+      roughness: 0.34,
+      metalness: 0.22,
+      emissive: 0x1e3a8a,
+      emissiveMap: apexDiscTex,
+      emissiveIntensity: 0.22
+    });
+    const apexCosmicDisc = new THREE.Mesh(new THREE.CircleGeometry(57.8, 64), apexDiscMat);
+    apexCosmicDisc.rotation.x = -Math.PI / 2;
+    apexCosmicDisc.position.y = 1.54;
     const apexGoldRim = new THREE.Mesh(new THREE.TorusGeometry(59.2, 1.15, 12, 64), goldMat);
     apexGoldRim.rotation.x = Math.PI / 2; apexGoldRim.position.y = 1.5;
-    apexGrp.add(apexPlatform, apexGoldRim);
+    apexGrp.add(apexPlatform, apexCosmicDisc, apexGoldRim);
 
     // 16 Gilded Lotus Balustrade Pillars around Apex Rim
     const apexBalGeo = new THREE.CylinderGeometry(0.45, 0.55, 3.4, 8);
@@ -807,6 +820,9 @@
     apexGrp.add(mahaArch, mahaDeity3D.grp, mahaAura);
 
     // 4-Arched Golden Chaturvyuha Temple Gallery (Vasudev, Sankarshan, Pradyumna, Aniruddha · भा. 12/11/21)
+    const chaturTex = new THREE.TextureLoader().load('./kshar-tex/k0_chaturvyuha.jpg');
+    chaturTex.encoding = THREE.sRGBEncoding;
+    const chaturWallMat = new THREE.MeshStandardMaterial({ map: chaturTex, roughness: 0.36, metalness: 0.24 });
     const chaturOrbs = [];
     const chaturCols = [0x38bdf8, 0xfbbf24, 0xf472b6, 0x93c5fd];
     [-21, -7, 7, 21].forEach((cx, i) => {
@@ -816,6 +832,8 @@
       base.position.y = 0.75;
       const trim = new THREE.Mesh(new THREE.BoxGeometry(11.8, 0.35, 9.6), goldMat);
       trim.position.y = 1.6;
+      const backWall = new THREE.Mesh(new THREE.BoxGeometry(9.6, 8.4, 0.55), chaturWallMat);
+      backWall.position.set(0, 5.8, -3.55);
       const pGeo = new THREE.CylinderGeometry(0.42, 0.52, 8.6, 8);
       [[-4.6, 3.6], [4.6, 3.6], [-4.6, -3.6], [4.6, -3.6]].forEach(([px, pz]) => {
         const pil = new THREE.Mesh(pGeo, goldMat);
@@ -839,7 +857,7 @@
       const orbRing = new THREE.Mesh(new THREE.TorusGeometry(2.8, 0.14, 8, 24), brightGoldMat);
       orbRing.position.set(0, 5.4, 0);
       chaturOrbs.push({ orb, ring: orbRing, phase: i * 1.4 });
-      archGrp.add(base, trim, frontArch, cornice, roof, kalash, orb, orbRing);
+      archGrp.add(base, trim, backWall, frontArch, cornice, roof, kalash, orb, orbRing);
       apexGrp.add(archGrp);
     });
 
@@ -1107,22 +1125,51 @@
       backMesh.position.y = height * 0.5;
       steleTilt.add(frontMesh, backMesh);
 
-      // 3D Carved Golden Prabhavali Arch + Luminous Halo behind the sculpted bas-relief
+      // Solid 3D Carved Temple Prabhavali Stele (real front, bevelled sides & ornate back — no floating thin card!)
       if (o.withArch !== false) {
         const archR = width * 0.48;
+        const baseH = height * 0.56;
+        const steleShape = new THREE.Shape();
+        steleShape.moveTo(-archR, 0);
+        steleShape.lineTo(archR, 0);
+        steleShape.lineTo(archR, baseH);
+        steleShape.absarc(0, baseH, archR, 0, Math.PI, false);
+        steleShape.lineTo(-archR, 0);
+        const steleGeo = new THREE.ExtrudeGeometry(steleShape, {
+          depth: 1.5,
+          bevelEnabled: true,
+          bevelThickness: 0.24,
+          bevelSize: 0.22,
+          bevelSegments: 3,
+          curveSegments: 28
+        });
+        const steleMat = new THREE.MeshStandardMaterial({
+          color: backColor,
+          roughness: 0.42,
+          metalness: 0.52
+        });
+        const steleSlab = new THREE.Mesh(steleGeo, steleMat);
+        steleSlab.position.set(0, 0.05, -1.85);
+        // Ornate carved golden mandala medallion on the rear face of the stele
+        const backMedallion = new THREE.Mesh(new THREE.TorusGeometry(archR * 0.52, 0.22, 10, 28), brightGoldMat);
+        backMedallion.position.set(0, baseH * 0.92, -2.08);
+        const backLotusCore = new THREE.Mesh(new THREE.CylinderGeometry(archR * 0.26, archR * 0.34, 0.26, 16), brightGoldMat);
+        backLotusCore.rotation.x = Math.PI / 2;
+        backLotusCore.position.set(0, baseH * 0.92, -2.08);
+
         const prabhavali = new THREE.Mesh(
-          new THREE.TorusGeometry(archR, 0.28, 10, 32, Math.PI),
+          new THREE.TorusGeometry(archR, 0.32, 10, 32, Math.PI),
           brightGoldMat
         );
-        prabhavali.position.set(0, height * 0.56, -0.45);
-        const kalashTop = new THREE.Mesh(new THREE.ConeGeometry(0.42, 1.35, 8), brightGoldMat);
-        kalashTop.position.set(0, height * 0.56 + archR + 0.65, -0.45);
+        prabhavali.position.set(0, baseH, -0.22);
+        const kalashTop = new THREE.Mesh(new THREE.ConeGeometry(0.45, 1.4, 8), brightGoldMat);
+        kalashTop.position.set(0, baseH + archR + 0.65, -0.55);
         [-archR, archR].forEach((px) => {
-          const sidePillar = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.30, height * 0.58, 8), goldMat);
-          sidePillar.position.set(px, height * 0.29, -0.45);
+          const sidePillar = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, baseH + 0.15, 10), goldMat);
+          sidePillar.position.set(px, baseH * 0.5, -0.22);
           steleTilt.add(sidePillar);
         });
-        steleTilt.add(prabhavali, kalashTop);
+        steleTilt.add(steleSlab, backMedallion, backLotusCore, prabhavali, kalashTop);
       }
 
       const haloMat = new THREE.MeshBasicMaterial({
@@ -1133,6 +1180,36 @@
       halo.userData.noHit = true;
       steleTilt.add(halo);
       sculptedHalos.push({ halo, haloMat });
+
+      // True 360° 3D .glb statue auto-upgrade: drop ./models/<name>.glb to replace the 2.5D relief stele automatically!
+      if (typeof THREE.GLTFLoader === 'function' && typeof url === 'string' && /\.jpe?g$|\.png$/i.test(url)) {
+        const baseName = url.split('/').pop().replace(/\.[^.]+$/, '');
+        const glbKey = `./models/${baseName}.glb`;
+        const glbSrc = (window.__ATLAS_ASSETS__ && window.__ATLAS_ASSETS__[glbKey]) || glbKey;
+        const loadGlbMesh = () => {
+          const loader = new THREE.GLTFLoader();
+          loader.load(glbSrc, (gltf) => {
+            if (!gltf || !gltf.scene) return;
+            const model = gltf.scene;
+            const box = new THREE.Box3().setFromObject(model);
+            const size = new THREE.Vector3();
+            const center = new THREE.Vector3();
+            box.getSize(size);
+            box.getCenter(center);
+            const maxDim = Math.max(0.001, size.y || size.x || size.z);
+            const s = (height * 0.96) / maxDim;
+            model.scale.setScalar(s);
+            model.position.set(-center.x * s, -box.min.y * s, -center.z * s);
+            grp.add(model);
+            steleTilt.visible = false;
+          }, undefined, () => {});
+        };
+        if (glbSrc.startsWith('data:')) {
+          loadGlbMesh();
+        } else if (typeof fetch === 'function') {
+          fetch(glbSrc, { method: 'HEAD' }).then((r) => { if (r.ok) loadGlbMesh(); }).catch(() => {});
+        }
+      }
 
       const img = new Image();
       img.crossOrigin = 'anonymous';
@@ -1414,9 +1491,23 @@
       color: 0x111827, emissive: 0x0b1120, emissiveIntensity: 0.24, roughness: 0.44, metalness: 0.34
     });
     const satyaBase = new THREE.Mesh(new THREE.CylinderGeometry(SATYA_R, SATYA_R - 1.5, 3.0, 72), [goldMat, satyaFloorMat, satyaFloorMat]);
+    const satyaDiscTex = new THREE.TextureLoader().load('./cosmic-tex/cos_lok01_satya.jpg');
+    satyaDiscTex.encoding = THREE.sRGBEncoding;
+    const satyaDiscMat = new THREE.MeshStandardMaterial({
+      map: satyaDiscTex,
+      roughness: 0.36,
+      metalness: 0.22,
+      emissive: 0x1e293b,
+      emissiveMap: satyaDiscTex,
+      emissiveIntensity: 0.2
+    });
+    const satyaCosmicDisc = new THREE.Mesh(new THREE.CircleGeometry(SATYA_R - 0.4, 72), satyaDiscMat);
+    satyaCosmicDisc.rotation.x = -Math.PI / 2;
+    satyaCosmicDisc.rotation.z = -Math.PI / 6;
+    satyaCosmicDisc.position.y = 1.64;
     const satyaRim = new THREE.Mesh(new THREE.TorusGeometry(SATYA_R + 0.6, 1.05, 12, 72), goldMat);
     satyaRim.rotation.x = Math.PI / 2; satyaRim.position.y = 1.5;
-    satyaGrp.add(satyaBase, satyaRim);
+    satyaGrp.add(satyaBase, satyaCosmicDisc, satyaRim);
 
     // 3 UNIFIED 120° Trimurti Sectors (Lord & Consort share the exact same sector & color palette!)
     const unifiedWedges = [
@@ -1484,7 +1575,10 @@
 
     const bDais = new THREE.Mesh(new THREE.CylinderGeometry(14.5, 16.0, 1.6, 32), goldMat);
     bDais.position.y = 0.8;
-    const bTempleBack = new THREE.Mesh(new THREE.BoxGeometry(26.0, 12.5, 3.2), new THREE.MeshStandardMaterial({ map: marbleTex, color: 0xfde68a, roughness: 0.42, metalness: 0.18 }));
+    const bPalaceTex = new THREE.TextureLoader().load('./kshar-tex/k1_brahmapuri.jpg');
+    bPalaceTex.encoding = THREE.sRGBEncoding;
+    bPalaceTex.wrapS = THREE.RepeatWrapping; bPalaceTex.repeat.set(2, 1);
+    const bTempleBack = new THREE.Mesh(new THREE.BoxGeometry(26.0, 12.5, 3.2), new THREE.MeshStandardMaterial({ map: bPalaceTex, roughness: 0.4, metalness: 0.18 }));
     bTempleBack.position.set(0, 7.6, -6.4);
     const bDomeCenter = new THREE.Mesh(new THREE.SphereGeometry(6.4, 22, 14, 0, Math.PI * 2, 0, Math.PI / 2), brightGoldMat);
     bDomeCenter.position.set(0, 13.8, -6.4);
@@ -1508,21 +1602,56 @@
       const canvas = document.createElement('canvas');
       canvas.width = 512; canvas.height = 512;
       const tex = new THREE.CanvasTexture(canvas);
+      tex.encoding = THREE.sRGBEncoding;
       tex.anisotropy = 4;
-      const geo = new THREE.PlaneGeometry(width, height, 12, 12);
-      const pos = geo.attributes.position;
-      for (let i = 0; i < pos.count; i++) {
-        const u = pos.getX(i) / (width * 0.5);
-        const v = pos.getY(i) / (height * 0.5);
-        pos.setZ(i, Math.max(0, 1 - (u * u * 0.65 + v * v * 0.55)) * 0.35);
-      }
-      geo.computeVertexNormals();
-      const mat = new THREE.MeshStandardMaterial({
-        map: tex, roughness: 0.42, metalness: 0.08, transparent: true, alphaTest: 0.42, side: THREE.DoubleSide
+      const buildShellGeo = (signZ) => {
+        const geo = new THREE.PlaneGeometry(width, height, 14, 14);
+        const pos = geo.attributes.position;
+        for (let i = 0; i < pos.count; i++) {
+          const u = pos.getX(i) / (width * 0.5);
+          const v = pos.getY(i) / (height * 0.5);
+          pos.setZ(i, signZ * Math.max(0, 1 - (u * u * 0.65 + v * v * 0.55)) * 0.55);
+        }
+        geo.computeVertexNormals();
+        return geo;
+      };
+      const frontMat = new THREE.MeshStandardMaterial({
+        map: tex, roughness: 0.40, metalness: 0.08, transparent: true, alphaTest: 0.42, side: THREE.FrontSide
       });
-      const mesh = new THREE.Mesh(geo, mat);
-      mesh.position.y = height * 0.48;
-      g.add(mesh);
+      const backMat = new THREE.MeshStandardMaterial({
+        map: tex, roughness: 0.44, metalness: 0.08, transparent: true, alphaTest: 0.42, side: THREE.BackSide
+      });
+      const shellGrp = new THREE.Group();
+      const frontMesh = new THREE.Mesh(buildShellGeo(1), frontMat);
+      frontMesh.position.y = height * 0.48;
+      const backMesh = new THREE.Mesh(buildShellGeo(-1), backMat);
+      backMesh.position.y = height * 0.48;
+      shellGrp.add(frontMesh, backMesh);
+      g.add(shellGrp);
+
+      // Auto-upgrade to true 360° .glb animal mesh if ./models/<name>.glb is present
+      if (typeof THREE.GLTFLoader === 'function' && typeof url === 'string') {
+        const baseName = url.split('/').pop().replace(/\.[^.]+$/, '');
+        const glbKey = `./models/${baseName}.glb`;
+        const glbSrc = (window.__ATLAS_ASSETS__ && window.__ATLAS_ASSETS__[glbKey]) || glbKey;
+        const loadGlbFauna = () => {
+          new THREE.GLTFLoader().load(glbSrc, (gltf) => {
+            if (!gltf || !gltf.scene) return;
+            const model = gltf.scene;
+            const box = new THREE.Box3().setFromObject(model);
+            const size = new THREE.Vector3(), center = new THREE.Vector3();
+            box.getSize(size); box.getCenter(center);
+            const s = (height * 0.85) / Math.max(0.001, size.y || size.x || size.z);
+            model.scale.setScalar(s);
+            model.position.set(-center.x * s, -box.min.y * s, -center.z * s);
+            g.add(model);
+            shellGrp.visible = false;
+          }, undefined, () => {});
+        };
+        if (glbSrc.startsWith('data:')) loadGlbFauna();
+        else if (typeof fetch === 'function') fetch(glbSrc, { method: 'HEAD' }).then((r) => { if (r.ok) loadGlbFauna(); }).catch(() => {});
+      }
+
       const img = new Image();
       img.crossOrigin = 'anonymous';
       img.onload = () => {
@@ -1546,19 +1675,41 @@
       return g;
     }
 
-    // Photorealistic Nano Banana White Hamsa Swan gliding gracefully on Brahmapuri's sacred pond with water ripple!
-    const hamsaPond = new THREE.Mesh(new THREE.CylinderGeometry(8.5, 8.8, 0.35, 28), ksheeraMat);
+    // Photorealistic Nano Banana White Hamsa Swan grounded in Brahmapuri's sacred pond with golden rim, contact shadow & ripples!
+    const hamsaPond = new THREE.Group();
     hamsaPond.position.set(0, 0.25, 11.5);
+    const pondWater = new THREE.Mesh(
+      new THREE.CylinderGeometry(8.5, 8.8, 0.35, 36),
+      new THREE.MeshStandardMaterial({ color: 0x0ea5e9, emissive: 0x0369a1, emissiveIntensity: 0.28, roughness: 0.14, metalness: 0.32 })
+    );
+    const pondRim = new THREE.Mesh(new THREE.TorusGeometry(8.65, 0.34, 10, 48), goldMat);
+    pondRim.rotation.x = Math.PI / 2;
+    pondRim.position.y = 0.22;
+    hamsaPond.add(pondWater, pondRim);
+
     const hamsaGlide = new THREE.Group();
-    const hamsaBird = makePhotorealisticFauna('./fauna-flora/hamsa_swan.jpg', 4.6, 4.6);
+    const hamsaBird = makePhotorealisticFauna('./fauna-flora/hamsa_swan.jpg', 4.4, 4.4);
+    hamsaBird.position.y = -0.22; // Ground swan keel cleanly into the water surface
+    const hamsaShadow = new THREE.Mesh(
+      new THREE.CircleGeometry(1.75, 24),
+      new THREE.MeshBasicMaterial({ color: 0x0c4a6e, transparent: true, opacity: 0.42, depthWrite: false })
+    );
+    hamsaShadow.rotation.x = -Math.PI / 2;
+    hamsaShadow.position.y = 0.04;
     const hamsaRipple = new THREE.Mesh(
-      new THREE.RingGeometry(1.6, 2.35, 24),
-      new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false })
+      new THREE.RingGeometry(1.65, 2.35, 28),
+      new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.46, side: THREE.DoubleSide, depthWrite: false })
     );
     hamsaRipple.rotation.x = -Math.PI / 2;
-    hamsaRipple.position.y = 0.08;
-    hamsaGlide.add(hamsaBird, hamsaRipple);
-    hamsaGlide.position.set(0, 0.42, 11.5);
+    hamsaRipple.position.y = 0.07;
+    const hamsaOuterRipple = new THREE.Mesh(
+      new THREE.RingGeometry(2.6, 2.95, 28),
+      new THREE.MeshBasicMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.26, side: THREE.DoubleSide, depthWrite: false })
+    );
+    hamsaOuterRipple.rotation.x = -Math.PI / 2;
+    hamsaOuterRipple.position.y = 0.06;
+    hamsaGlide.add(hamsaBird, hamsaShadow, hamsaRipple, hamsaOuterRipple);
+    hamsaGlide.position.set(0, 0.43, 11.5);
 
     brahmaSec.add(
       bDais, bTempleBack, bDomeCenter, bShikhara, bLotus, sLotus, brahma3D.grp, saras3D.grp,
@@ -1578,7 +1729,10 @@
 
     const vDais = new THREE.Mesh(new THREE.CylinderGeometry(14.5, 16.0, 1.6, 32), sapphireMat);
     vDais.position.y = 0.8;
-    const vPalaceBack = new THREE.Mesh(new THREE.BoxGeometry(26.5, 12.2, 3.6), sapphireMat);
+    const vPalaceTex = new THREE.TextureLoader().load('./kshar-tex/k1_vaikunth.jpg');
+    vPalaceTex.encoding = THREE.sRGBEncoding;
+    vPalaceTex.wrapS = THREE.RepeatWrapping; vPalaceTex.repeat.set(2, 1);
+    const vPalaceBack = new THREE.Mesh(new THREE.BoxGeometry(26.5, 12.2, 3.6), new THREE.MeshStandardMaterial({ map: vPalaceTex, roughness: 0.34, metalness: 0.24 }));
     vPalaceBack.position.set(0, 7.4, -6.8);
     const vCenterDome = new THREE.Mesh(new THREE.SphereGeometry(6.4, 22, 14, 0, Math.PI * 2, 0, Math.PI / 2), goldMat);
     vCenterDome.position.set(0, 13.5, -6.8);
@@ -1629,7 +1783,10 @@
     shivaSec.position.set(kx, 1.6, kz);
     shivaSec.rotation.y = -Math.PI / 5; // Mount Kailash rises cleanly behind Shiva & Parvati with zero foreground occlusion!
 
-    const kailashCliffMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.76, metalness: 0.14 });
+    const kailashTex = new THREE.TextureLoader().load('./kshar-tex/k1_kailash.jpg');
+    kailashTex.encoding = THREE.sRGBEncoding;
+    kailashTex.wrapS = THREE.RepeatWrapping; kailashTex.wrapT = THREE.RepeatWrapping; kailashTex.repeat.set(2, 1.5);
+    const kailashCliffMat = new THREE.MeshStandardMaterial({ map: kailashTex, color: 0xcbd5e1, roughness: 0.72, metalness: 0.14 });
     const kailashPeak = new THREE.Mesh(new THREE.ConeGeometry(12.5, 22.0, 8), kailashCliffMat);
     kailashPeak.position.set(0, 11.0, -7.8);
     const kailashSnowCap = new THREE.Mesh(new THREE.ConeGeometry(6.0, 9.5, 8), snowMat);

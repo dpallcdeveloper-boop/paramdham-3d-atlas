@@ -1,19 +1,19 @@
 $ErrorActionPreference = 'Stop'
-$srcDir = 'c:\Users\patel.000\AndroidStudioProjects\Layman AI\paramdham-3d-atlas'
-$outFile = 'c:\Users\patel.000\AndroidStudioProjects\Layman AI\Paramdham_Akshar_Kshar_3D_Atlas.html'
+$srcDir = $PSScriptRoot
+$outFile = Join-Path (Split-Path $PSScriptRoot -Parent) 'Paramdham_Akshar_Kshar_3D_Atlas.html'
 
 $html = [System.IO.File]::ReadAllText((Join-Path $srcDir 'index.html'), [System.Text.Encoding]::UTF8)
 
 # 1. Build single-instance base64 data-URI asset dictionary (ZERO duplication, keeps full single-file delivery!)
 $assetDict = [ordered]@{}
-foreach ($sub in @('avatars', 'plates', 'fauna-flora', 'kshar-tex', 'akshar-tex', 'paramdham-tex', 'cosmic-tex')) {
+foreach ($sub in @('avatars', 'plates', 'fauna-flora', 'shared-arch', 'kshar-tex', 'akshar-tex', 'paramdham-tex', 'cosmic-tex', 'models')) {
   $subDir = Join-Path $srcDir $sub
   if (Test-Path $subDir) {
-    Get-ChildItem $subDir -File | Sort-Object Name | ForEach-Object {
+    Get-ChildItem $subDir -File | Where-Object { $_.Extension -notin @('.md', '.txt') } | Sort-Object Name | ForEach-Object {
       $bytes = [System.IO.File]::ReadAllBytes($_.FullName)
       $b64 = [Convert]::ToBase64String($bytes)
       $ext = $_.Extension.ToLowerInvariant()
-      $mime = if ($ext -eq '.png') { 'image/png' } elseif ($ext -eq '.webp') { 'image/webp' } else { 'image/jpeg' }
+      $mime = if ($ext -eq '.png') { 'image/png' } elseif ($ext -eq '.webp') { 'image/webp' } elseif ($ext -eq '.glb') { 'model/gltf-binary' } elseif ($ext -eq '.gltf') { 'model/gltf+json' } else { 'image/jpeg' }
       $assetDict["./$sub/$($_.Name)"] = "data:$mime;base64,$b64"
     }
   }

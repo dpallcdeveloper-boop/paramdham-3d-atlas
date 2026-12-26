@@ -1,7 +1,7 @@
 # Nano Banana 3D Cosmology — Master Production Plan & Progress Tracker
 
-**Execution Order (Locked by Sir):**
-> **1. FINISH KSHAR PURUSH** → **2. FINISH AKSHAR PURUSH** → **3. FINISH PARAMDHAM (Rangmahal 10 Bhoms + All 25 Pakshas)**
+**Execution Order (Updated by Sir — Common Assets First):**
+> **0. FINISH ALL SHARED COMMON ASSETS (`SH-02`..`SH-15`: Animals, Trees, Grass, Flowers, Domes, Pedestals, Water)** → **1. FINISH KSHAR PURUSH** → **2. FINISH AKSHAR PURUSH** → **3. FINISH PARAMDHAM (Rangmahal 10 Bhoms + All 25 Pakshas)**
 
 ---
 
@@ -18,9 +18,16 @@
 
 ---
 
-## Shared Cross-Realm Fauna & Flora (`fauna-flora/` · 12 Assets — Generate ONCE, Reuse Everywhere)
-- [x] `SH-01` — **White Swan (*Hamsa*)** (`fauna-flora/hamsa_swan.jpg`) → *Satya Lok Brahmapuri, Akshar lakes, Paramdham Yamuna & Hauz Kausar*
-- [ ] `SH-02` — **Sacred Nandi Bull** (`fauna-flora/nandi_bull.jpg`) → *Satya Lok Kailash, Vital Lok Hatakeshwar*
+## Priority Iconography Refinements (Top of Queue — From Scriptural Audit)
+- [x] `REV-01` — **Differentiate Kshar Apex Mahavishnu** (`avatars/mahavishnu.jpg`) → *Give Kshar Apex Mahavishnu a distinct cosmic Chaturvyuha / Karanodakashayi radiant aura & majestic composition so it doesn't duplicate Satya Lok Vaikunth `vishnu.jpg`*
+- [x] `REV-02` — **Refine Balasura Tilak (Atal Lok)** (`avatars/atal_asura_king.jpg`) → *Replace Vaishnava Urdhva-Pundra tilak with traditional Shaiva Tripundra or plain crimson/gold royal tilak*
+- [x] `REV-03` — **Refine Daitya War-Sovereign Tilak (Rasatal Lok)** (`avatars/rasatal_daitya_warriors.jpg`) → *Replace Vaishnava Urdhva-Pundra tilak with traditional Shaiva Tripundra or plain crimson/gold warrior tilak*
+
+---
+
+## Shared Cross-Realm Fauna, Flora & Architectural Primitives (`fauna-flora/` & `shared-arch/` · 15 Assets — Generate FIRST, Reuse Everywhere)
+- [x] `SH-01` — **White Swan (*Hamsa*)** (`fauna-flora/hamsa_swan.jpg`) → *Satya Lok Brahmapuri, Akshar lakes, Paramdham Yamuna & Hauz Kausar* *(Audit note: upgrade water reflection / optional `.glb` for 360° realism)*
+- [ ] `SH-02` — **Sacred Nandi Bull** (`fauna-flora/nandi_bull.jpg`) → *Replaces primitive white sphere-placeholder on Satya Lok Kailash & Vital Lok Hatakeshwar*
 - [ ] `SH-03` — **Kalpa-Vriksha / Kadamba Sacred Tree** (`fauna-flora/kalpa_kadamba_tree.jpg`) → *Satya Lok, Svar Lok, Akshar Raas/Braj, Paramdham groves*
 - [ ] `SH-04` — **Spotted Forest Deer (*Mriga*)** (`fauna-flora/spotted_deer.jpg`) → *Tap/Mahar Lok hermitages, Akshar Braj, Paramdham Kunjvan*
 - [ ] `SH-05` — **Bat-Pipal Sacred Banyan & Peepal** (`fauna-flora/bat_pipal_trees.jpg`) → *Tap/Mahar Lok ashrams, Paramdham Bat-Pipal (75 gardens)*
@@ -31,6 +38,9 @@
 - [ ] `SH-10` — **Sacred Lotus & Floral Cluster** (`fauna-flora/sacred_flowers.jpg`) → *All sacred ponds, rivers & gardens*
 - [ ] `SH-11` — **Sacred Cow (*Kamdhenu*)** (`fauna-flora/kamdhenu_cow.jpg`) → *Pruthvi Lok, Svar Lok, Akshar Pad III Braj Lila*
 - [ ] `SH-12` — **Jeweled King Cobra / Naga** (`fauna-flora/naga_serpent.jpg`) → *Mahatal, Patal & +1 Sheshshayi Base*
+- [ ] `SH-13` — **Carved Golden Temple Dome (*Shikhara & Kalash*)** (`shared-arch/golden_dome.jpg`) → *Replaces smooth untextured metallic sphere domes across Kshar, Akshar & Paramdham*
+- [ ] `SH-14` — **Carved Ivory-Gold Lotus Pedestal & Pillar Relief** (`shared-arch/lotus_pedestal.jpg`) → *Replaces blocky triangular cone-petals on all deity lotus bases*
+- [ ] `SH-15` — **Sacred Celestial Water & Ripples** (`shared-arch/sacred_water.jpg`) → *Replaces flat blue pond circles on Brahmapuri, Yamuna, Hauz Kausar & Akshar lakes*
 
 ---
 
@@ -39,8 +49,8 @@
 
 ### 0. Kshar Apex — Mahavishnu & Chaturvyuha
 - [x] `K0-HEAD` — **Head Entity:** Cosmic Mahavishnu 3D Murti (`avatars/mahavishnu.jpg`)
-- [ ] `K0-COS` — **Cosmic Disc:** Apex Chaturvyuha & Sansar Vriksha Disc (`cosmic-tex/cos_kshar_apex.jpg`)
-- [ ] `K0-BLDG` — **Palace/Landmark:** 4-Arch Chaturvyuha Pavilion & Inverted Cosmic *Sansar Vriksha* (`kshar-tex/k0_chaturvyuha.jpg`)
+- [x] `K0-COS` — **Cosmic Disc:** Apex Chaturvyuha & Sansar Vriksha Disc (`cosmic-tex/cos_kshar_apex.jpg`)
+- [x] `K0-BLDG` — **Palace/Landmark:** 4-Arch Chaturvyuha Pavilion & Inverted Cosmic *Sansar Vriksha* (`kshar-tex/k0_chaturvyuha.jpg`)
 
 ### 1. Satya Lok — Tripartite Crown (Brahmapuri · Vaikunth · Kailash)
 - [x] `K1-HEAD-1` — **Head Entity:** Lord Brahma (`avatars/brahma.jpg`)
@@ -49,10 +59,10 @@
 - [x] `K1-HEAD-4` — **Head Entity:** Goddess Lakshmi (`avatars/lakshmi.jpg`)
 - [x] `K1-HEAD-5` — **Head Entity:** Lord Shiva / Mahesh (`avatars/shiva.jpg`)
 - [x] `K1-HEAD-6` — **Head Entity:** Goddess Parvati (`avatars/parvati.jpg`)
-- [ ] `K1-COS` — **Cosmic Disc:** 3-Sector Satya Lok Disc (`cosmic-tex/cos_lok01_satya.jpg`)
-- [ ] `K1-BLDG-1` — **Palace:** Brahmapuri Golden-Amber Lotus Palace (`kshar-tex/k1_brahmapuri.jpg`)
-- [ ] `K1-BLDG-2` — **Palace:** Vaikunth Sapphire-Gold Sanctuary (`kshar-tex/k1_vaikunth.jpg`)
-- [ ] `K1-BLDG-3` — **Mountain:** Mount Kailash Snow-Slate Cliff & Sacred Ganga Fall (`kshar-tex/k1_kailash.jpg`)
+- [x] `K1-COS` — **Cosmic Disc:** 3-Sector Satya Lok Disc (`cosmic-tex/cos_lok01_satya.jpg`)
+- [x] `K1-BLDG-1` — **Palace:** Brahmapuri Golden-Amber Lotus Palace (`kshar-tex/k1_brahmapuri.jpg`)
+- [x] `K1-BLDG-2` — **Palace:** Vaikunth Sapphire-Gold Sanctuary (`kshar-tex/k1_vaikunth.jpg`)
+- [x] `K1-BLDG-3` — **Mountain:** Mount Kailash Snow-Slate Cliff & Sacred Ganga Fall (`kshar-tex/k1_kailash.jpg`)
 - *(Shared Fauna/Flora: `SH-01` Hamsa, `SH-02` Nandi, `SH-03` Kalpa-Vriksha)*
 
 ### 2. Tap Lok — Perfected Tapasvis

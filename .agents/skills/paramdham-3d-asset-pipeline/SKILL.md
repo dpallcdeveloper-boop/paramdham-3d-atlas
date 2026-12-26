@@ -1,0 +1,70 @@
+---
+name: paramdham-3d-asset-pipeline
+description: >-
+  End-to-end Nano Banana asset generation, scriptural/iconographic web verification,
+  3D temple-idol transformation, and Three.js wiring workflow for the Paramdham 3D Atlas.
+  Use when generating, auditing, refining, or wiring 3D cosmology textures, murtis,
+  fauna, flora, domes, or .glb models in paramdham-3d-atlas.
+---
+
+# Paramdham 3D Atlas — Asset Production & 3D Wiring Pipeline
+
+Use this workflow whenever generating, auditing, refining, or wiring visual assets for `paramdham-3d-atlas`.
+
+---
+
+## 1. Execution Priority Order (Common First → Special Elements)
+
+Work continuously through unchecked `[ ]` items in `NANO-BANANA-MASTER-PLAN.md` following this locked order **until the Nano Banana quota (`HTTP 429`) or server capacity (`HTTP 503`) is reached** — utilize the full available quota on every run:
+
+1. **Priority Refinements (`REV-*`)** — Any flagged scriptural/visual reworks at the top of the plan.
+2. **Phase 0 — Shared Common Elements (`SH-02`–`SH-15`) FIRST:**
+   - Reusable animals (`fauna-flora/`: Nandi Bull, Deer, Peacock, Airavata, Songbirds, Kamdhenu Cow, Jeweled Naga)
+   - Reusable trees, grass & flowers (`fauna-flora/`: Kalpa/Kadamba Tree, Bat-Pipal, Celestial Meadow Grass, Sacred Lotuses)
+   - Reusable temple architecture (`shared-arch/`: Carved Golden Dome, Carved Lotus Pedestal & Pillar Relief, Sacred Celestial Water)
+3. **Phase 1 — Kshar Purush** (remaining Loks 2–14 + Sheshshayi Base)
+4. **Phase 2 — Akshar Purush** (Pads I–IV)
+5. **Phase 3 — Paramdham** (Rangmahal 10 Bhoms + 25 Pakshas)
+
+---
+
+## 2. Full-Quota 6-Step Per-Asset Loop (Pipelined Throughput)
+
+### Step 1 — Generate 1 Image at a Time, Pipelined Continuously Until Limit
+- Keep `image-generator` calls **1 at a time** (sequentially) to avoid burst `HTTP 503` errors and wasted quota, **while batching all non-image work in parallel** (archiving HQ + `ffmpeg` mobile copy + `search_web` iconography check + Three.js wiring + tracker update for the finished asset in the exact same turn that launches the next `image-generator` call!).
+- Keep going continuously through the queue until `image-generator` returns `HTTP 429` (quota exceeded) or `HTTP 503` (capacity unavailable), then **stop immediately without retrying** and run `build-standalone.ps1` once to bundle every asset completed in the run.
+- **Prompting standards by asset type:**
+  - **Murtis / Animals (`avatars/`, `fauna-flora/`):** Museum-grade 3D polychrome temple sculpture realism, isolated on a **pure solid `#000000` pitch-black background**, zero floor shadows, zero text/watermarks.
+  - **Cosmic Discs (`cosmic-tex/`):** Strictly flat 90° top-down orthographic circular mandala centered in a 1:1 square over deep obsidian-indigo, zero text, zero figures.
+  - **Architecture / Cliffs / Domes / Water (`kshar-tex/`, `akshar-tex/`, `paramdham-tex/`, `shared-arch/`):** Strictly flat 90° orthographic surface texture, horizontally tileable, even diffused shadowless studio lighting, zero sky/horizon/text/figures.
+
+### Step 2 — Verify Against Scriptures & Traditional Practice (`read_file` + `search_web`)
+- Inspect every generated image visually via `read_file`.
+- Cross-check iconography against *Bhagavata Purana*, *Shilpa Shastras*, and Pranami *Kuljam Swaroop* / *Tartam Sagar* via `search_web` when needed:
+  - Exact head count, arm count, 5 fingers per hand, and canonical attributes (*Shankha, Chakra, Gada, Padma, Trishula, Veena, Vajra, Kamandalu*, etc.).
+  - Authentic tilak/sectarian marks: **Vaishnava *Urdhva-Pundra*** for Vishnu, Mahavishnu, Bali, Sanakadi, Bhrigu; **Shaiva *Tripundra*** for Shiva, Mayasura, Vasuki, Balasura, and Rasatal Daityas.
+  - Visual distinctiveness between realms (e.g., Kshar Apex Mahavishnu standing vs. Satya Lok Vaikunth Vishnu seated).
+  - Clean pure `#000000` background for cutouts; no stray text, watermarks, or harsh baked directional shadows on textures.
+
+### Step 3 — Refine Through Nano Banana If Not Acceptable
+- If an asset fails Step 2, resend a targeted edit through `image-generator` (referencing the saved file path) until acceptable.
+- If Nano Banana hits a quota/capacity limit before the rework finishes, log it at the **top of `NANO-BANANA-MASTER-PLAN.md`** under Priority Refinements (`REV-*`) and do **not** wire the flawed image.
+
+### Step 4 — Dual-Version Archive (`assets-hq/` + Mobile Copy)
+- Copy the untouched native-resolution master to `assets-hq/<relative-target-path>`.
+- Create a crisp mobile-optimized JPG at `<relative-target-path>` using `ffmpeg`:
+  - Murtis & fauna: `-vf "scale='min(768,iw)':-2" -q:v 3`
+  - Cosmic discs, architecture, domes & water: `-vf "scale='min(1024,iw)':-2" -q:v 3`
+
+### Step 5 — Transform to Temple-Idol-Grade 3D & Wire into the Atlas
+- **Three.js r128 Color Space:** Always set `tex.encoding = THREE.sRGBEncoding` on every color `TextureLoader().load(...)` texture.
+- **Temple-Idol 3D Murtis (No Floating Thin Cards):**
+  - Mount murtis via `makeSculpted3DCADStatue()` in `realm-kshar-3d.js`, which pairs volumetric bas-relief with a **solid, bevel-edged 3D carved *Prabhavali* temple stele** (real side thickness + carved golden back medallion) and automatically upgrades to a **true 360° `.glb` mesh** via `THREE.GLTFLoader` whenever `./models/<basename>.glb` exists.
+- **Cosmic Discs:** Overlay a `CircleGeometry` textured with `./cosmic-tex/<name>.jpg` cleanly onto the realm cylinder top (`y` offset ~`+0.04` above top face), aligned with sector angles.
+- **Palaces, Domes, Pedestals & Cliffs:** Apply tileable textures (`THREE.RepeatWrapping`) to `MeshStandardMaterial` so primitive untextured boxes, spheres, and cones are replaced across all realms.
+- **Fauna & Flora:** Replace primitive procedural sphere/cone placeholders (e.g., Nandi Bull, trees, grass, peacocks) with photorealistic assets and subtle living animations (swaying, gliding, breathing, water ripples).
+
+### Step 6 — Track & Rebuild Offline Standalone HTML
+- Mark the completed item `[x]` in `NANO-BANANA-MASTER-PLAN.md`.
+- Run `powershell -ExecutionPolicy Bypass -File .\build-standalone.ps1` (outside sandbox so it can write `..\Paramdham_Akshar_Kshar_3D_Atlas.html`) to embed all folders (`avatars`, `plates`, `fauna-flora`, `shared-arch`, `kshar-tex`, `akshar-tex`, `paramdham-tex`, `cosmic-tex`, `models`).
+- **Do NOT push to GitHub Pages or Google Drive** unless explicitly approved by the user.
