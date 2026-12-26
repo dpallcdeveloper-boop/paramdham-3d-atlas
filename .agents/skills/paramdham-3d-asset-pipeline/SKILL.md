@@ -64,7 +64,11 @@ Work continuously through unchecked `[ ]` items in `NANO-BANANA-MASTER-PLAN.md` 
 - **Palaces, Domes, Pedestals & Cliffs:** Apply tileable textures (`THREE.RepeatWrapping`) to `MeshStandardMaterial` so primitive untextured boxes, spheres, and cones are replaced across all realms.
 - **Fauna & Flora:** Replace primitive procedural sphere/cone placeholders (e.g., Nandi Bull, trees, grass, peacocks) with photorealistic assets and subtle living animations (swaying, gliding, breathing, water ripples).
 
-### Step 6 — Track & Rebuild Offline Standalone HTML
-- Mark the completed item `[x]` in `NANO-BANANA-MASTER-PLAN.md`.
-- Run `powershell -ExecutionPolicy Bypass -File .\build-standalone.ps1` (outside sandbox so it can write `..\Paramdham_Akshar_Kshar_3D_Atlas.html`) to embed all folders (`avatars`, `plates`, `fauna-flora`, `shared-arch`, `kshar-tex`, `akshar-tex`, `paramdham-tex`, `cosmic-tex`, `models`).
-- **Do NOT push to GitHub Pages or Google Drive** unless explicitly approved by the user.
+### Step 6 — Mandatory Self-Audit Visual QA Gate (NEVER Skip Before Reporting Done)
+Before declaring any asset or realm change complete, proactively audit **every one of these 6 failure modes** yourself (inspecting the live 3D view from front, 3/4 side, and close-up angles — never wait for the user to spot them):
+1. **Zero Clipping, Burying, or Hovering:** Verify exact `y` placement against the supporting platform's top surface and exact `(x, z)` clearances against neighboring daises, ponds, and rims (e.g., animals/pedestals must never sink into stone or float in mid-air; water creatures must stay strictly inside open water bounds).
+2. **Zero Flat 2D Card Exposure:** Check 3/4 side and rear camera angles (Yaw/Pitch). Never leave a thin 2D cutout floating in a hollow arch or a flat 2D animal sprite spinning sideways.
+3. **Organic, Grounded Motion Only:** Animated wildlife and elements must move organically within valid physical bounds — no rigid mechanical circles and no tilting water ripples out of the water plane.
+4. **Lifelike Presence, Never Cold Rock or Cartoon Primitives:** Verify `THREE.sRGBEncoding` on all color textures, warm inner *Tejas* radiance, subtle living *Prana* animation, and lifelike art direction (flag and replace any primitive sphere/cone animal or tree placeholders first).
+5. **Scriptural & Traditional Accuracy:** Confirm exact attributes, head/arm/finger counts, sectarian tilaks, and realm-distinct compositions before wiring.
+6. **Clean Build & Track:** Mark `[x]` in `NANO-BANANA-MASTER-PLAN.md` and run `powershell -ExecutionPolicy Bypass -File .\build-standalone.ps1` (outside sandbox) to rebuild `..\Paramdham_Akshar_Kshar_3D_Atlas.html`. Never push to GitHub Pages or Google Drive without explicit user approval.
