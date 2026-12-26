@@ -810,15 +810,13 @@
     mahaBase.position.set(0, 1.5, -14);
     apexGrp.add(mahaBase);
 
-    const mahaArch = new THREE.Mesh(new THREE.TorusGeometry(11.5, 0.9, 12, 36, Math.PI), brightGoldMat);
-    mahaArch.position.set(0, 8.0, -15.5);
-    const mahaDeity3D = makeSculpted3DCADStatue('./avatars/mahavishnu.jpg', 15.6, 19.2, { volumetric: true, reliefDepth: 1.85, haloColor: 0xfef08a, backColor: 0xd4a437, withArch: false });
+    const mahaDeity3D = makeSculpted3DCADStatue('./avatars/mahavishnu.jpg', 15.6, 19.2, { volumetric: true, reliefDepth: 1.85, haloColor: 0xfef08a, backColor: 0xd4a437 });
     mahaDeity3D.grp.position.set(0, 5.0, -13.5);
     const mahaAuraMat = new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.14, depthWrite: false });
     const mahaAura = new THREE.Mesh(new THREE.SphereGeometry(12.2, 24, 18), mahaAuraMat);
     mahaAura.position.set(0, 13.5, -14);
     mahaAura.userData.noHit = true;
-    apexGrp.add(mahaArch, mahaDeity3D.grp, mahaAura);
+    apexGrp.add(mahaDeity3D.grp, mahaAura);
 
     // 4-Arched Golden Chaturvyuha Temple Gallery (Vasudev, Sankarshan, Pradyumna, Aniruddha · भा. 12/11/21)
     const chaturTex = new THREE.TextureLoader().load('./kshar-tex/k0_chaturvyuha.jpg');
@@ -1461,6 +1459,7 @@
       grp.add(tilt);
 
       const tex = new THREE.TextureLoader().load(url);
+      tex.encoding = THREE.sRGBEncoding;
       tex.anisotropy = 4;
 
       // Solid sculpted golden-bronze stele backing slab
@@ -1983,9 +1982,9 @@
     const gangaMist = makeRisingParticles(26, 3.2, 4.6, 0xe0f2fe, 1.15, 101);
     gangaMist.pts.position.set(-10.0, 0.6, 12.2);
 
-    // Anatomical 3D Sculpted Nandi Bull resting cleanly ON TOP of Kailash medDais (y = 2.0, zero rock clipping!)
+    // Anatomical 3D Sculpted Nandi Bull resting cleanly ON TOP of Kailash medDais (y = 2.0, folded legs at y = 2.02, zero rock clipping!)
     const nandi = new THREE.Group();
-    nandi.position.set(5.4, 2.85, 9.4); nandi.rotation.y = Math.PI * 0.85;
+    nandi.position.set(5.4, 3.28, 9.4); nandi.rotation.y = Math.PI * 0.85;
     const nandiBody = new THREE.Mesh(new THREE.SphereGeometry(1.75, 16, 12), snowMat);
     nandiBody.scale.set(0.86, 0.76, 1.52);
     const nandiHump = new THREE.Mesh(new THREE.SphereGeometry(0.92, 12, 10), snowMat);
