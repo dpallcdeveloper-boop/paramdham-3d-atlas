@@ -2142,9 +2142,9 @@
       hut.add(wall, roof);
       tapGrp.add(hut);
 
-      const pine = makeFineTree(1.25, barkMat, leafMat1);
-      pine.position.set(Math.cos(a + 0.45) * 41, 1.4, Math.sin(a + 0.45) * 41);
-      tapGrp.add(pine);
+      const batPipal = makePhotorealisticCrossTree('./fauna-flora/bat_pipal_trees.jpg', 9.2, 12.2);
+      batPipal.position.set(Math.cos(a + 0.45) * 41, 1.45, Math.sin(a + 0.45) * 41);
+      tapGrp.add(batPipal);
     }
     // 2 Serene Lifelike Spotted Forest Deer (Mriga) on Tap Lok hermitage terrace (grounded at y = 2.62, clear of huts & pillars!)
     [[26, 20, -0.6], [-24, 22, 0.7]].forEach(([dx, dz, rotY]) => {
