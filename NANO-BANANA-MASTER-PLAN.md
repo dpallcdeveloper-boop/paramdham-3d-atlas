@@ -22,6 +22,8 @@
 - [x] `REV-01` — **Differentiate Kshar Apex Mahavishnu** (`avatars/mahavishnu.jpg`) → *Give Kshar Apex Mahavishnu a distinct cosmic Chaturvyuha / Karanodakashayi radiant aura & majestic composition so it doesn't duplicate Satya Lok Vaikunth `vishnu.jpg`*
 - [x] `REV-02` — **Refine Balasura Tilak (Atal Lok)** (`avatars/atal_asura_king.jpg`) → *Replace Vaishnava Urdhva-Pundra tilak with traditional Shaiva Tripundra or plain crimson/gold royal tilak*
 - [x] `REV-03` — **Refine Daitya War-Sovereign Tilak (Rasatal Lok)** (`avatars/rasatal_daitya_warriors.jpg`) → *Replace Vaishnava Urdhva-Pundra tilak with traditional Shaiva Tripundra or plain crimson/gold warrior tilak*
+- [ ] `REV-04` — **Upgrade Sheshshayi Narayan + Realistic Multi-Hooded Sheshnag & Brahma on Navel Lotus** (`avatars/sheshshayi_narayan.jpg`) → *Cinematic lifelike Narayan reclining in Yoganidra on massive realistic coiled multi-hooded Ananta Sheshnag, with blooming pink lotus rising from his navel and realistic 4-headed Lord Brahma Ji seated atop holding Vedas & lotus (ref: user-uploaded Sheshnag/Brahma reference)*
+- [ ] `REV-05` — **Upgrade Lord Brahma Ji to More Lifelike / Realistic Presence** (`avatars/brahma.jpg`) → *More realistic, lifelike celestial sage-creator Brahma Ji with natural skin texture, flowing white beard, serene living eyes, and realistic lotus/Vedas (less stiff plastic/statue look)*
 
 ---
 

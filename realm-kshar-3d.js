@@ -4092,22 +4092,25 @@
     coilCushion.position.y = 6.6;
     sheshBedGrp.add(coil1, coil2, coil3, coilCushion);
 
-    // Sculpted 5-Hooded Real King Cobra Sheshnag Canopy arching majestically BEHIND and ABOVE Sheshshayi Narayan!
-    for (let h = -2; h <= 2; h++) {
+    // Sculpted 7-Hooded Real King Cobra Sheshnag Canopy arching & gently swaying around Sheshshayi Narayan!
+    const sheshHoods = [];
+    for (let h = -3; h <= 3; h++) {
       const hGrp = new THREE.Group();
-      const spreadX = h * 4.8;
-      const spreadZ = -12.6 - Math.abs(h) * 1.1;
+      const spreadX = h * 4.4;
+      const spreadZ = -11.5 - Math.abs(h) * 0.6 + (Math.abs(h) === 3 ? 4.5 : 0);
+      const hoodH = 24.4 - Math.abs(h) * 1.1;
       const neckCurve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(spreadX * 0.55, 6.2, -8.8),
-        new THREE.Vector3(spreadX * 0.85, 14.5, spreadZ - 1.4),
-        new THREE.Vector3(spreadX, 23.2 - Math.abs(h) * 0.85, spreadZ + 2.2)
+        new THREE.Vector3(spreadX * 0.58, 6.2, -7.8 + (Math.abs(h) === 3 ? 3.2 : 0)),
+        new THREE.Vector3(spreadX * 0.88, 14.8, spreadZ - 1.4),
+        new THREE.Vector3(spreadX, hoodH, spreadZ + 2.2)
       ]);
-      const neck = new THREE.Mesh(new THREE.TubeGeometry(neckCurve, 18, 0.92, 10, false), silverNagaMat);
-      const sHead = makeCobraHoodAndHead(1.42 - Math.abs(h) * 0.06, silverNagaMat, 0x38bdf8);
-      sHead.grp.position.set(spreadX, 23.8 - Math.abs(h) * 0.85, spreadZ + 2.6);
-      sHead.grp.rotation.y = h * 0.14;
+      const neck = new THREE.Mesh(new THREE.TubeGeometry(neckCurve, 20, 0.92, 12, false), silverNagaMat);
+      const sHead = makeCobraHoodAndHead(1.46 - Math.abs(h) * 0.06, silverNagaMat, 0x38bdf8);
+      sHead.grp.position.set(spreadX, hoodH + 0.6, spreadZ + 2.6);
+      sHead.grp.rotation.y = -h * 0.16;
       hGrp.add(neck, sHead.grp);
       sheshBedGrp.add(hGrp);
+      sheshHoods.push({ grp: hGrp, head: sHead.grp, idx: h, baseRotY: -h * 0.16 });
     }
 
     const narAuraMat = new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.16, depthWrite: false });
@@ -4116,8 +4119,8 @@
     narAura.position.set(0, 12.2, -1.0);
     narAura.userData.noHit = true;
 
-    // Authentic Ravi Varma Press Classical Painting of Sheshshayi Narayan (शेषशाई) enthroned on Sheshnag — ZERO primitive cylinder-man!
-    const sheshStele = makeSculpted3DCADStatue('./avatars/sheshshayi_narayan.jpg', 21.0, 14.2, { volumetric: true, reliefDepth: 1.85, haloColor: 0x38bdf8, backColor: 0xd4a437, withArch: false });
+    // Classical Volumetric Sheshshayi Narayan (शेषशाई) enthroned on Sheshnag — sized for Narayan + Navel Lotus Brahma!
+    const sheshStele = makeSculpted3DCADStatue('./avatars/sheshshayi_narayan.jpg', 22.4, 16.2, { volumetric: true, reliefDepth: 1.85, haloColor: 0x38bdf8, backColor: 0xd4a437, withArch: false });
     sheshStele.grp.position.set(0, 5.4, 3.2);
     sheshBedGrp.add(narAura, sheshStele.grp);
     narGrp.add(sheshBedGrp);
@@ -4125,6 +4128,10 @@
     registerAnim(15, (time, step) => {
       sheshBedGrp.position.y = 1.6 + Math.sin(time * 1.35) * 0.55;
       coil1.rotation.z += step * 0.12;
+      sheshHoods.forEach((sh) => {
+        sh.grp.rotation.z = Math.sin(time * 1.15 + sh.idx * 0.75) * 0.045;
+        sh.head.rotation.y = sh.baseRotY + Math.sin(time * 0.85 + sh.idx * 0.9) * 0.11;
+      });
       narAura.scale.set(1.45 + Math.sin(time * 1.9) * 0.08, 0.72 + Math.sin(time * 1.9) * 0.05, 0.95);
       narAuraMat.opacity = 0.15 + Math.sin(time * 1.9) * 0.06;
       narRipples.forEach((rp) => {
