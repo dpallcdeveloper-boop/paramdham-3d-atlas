@@ -1077,12 +1077,16 @@
       const colorCanvas = document.createElement('canvas');
       colorCanvas.width = cw; colorCanvas.height = ch;
       const colorTex = new THREE.CanvasTexture(colorCanvas);
+      colorTex.encoding = THREE.sRGBEncoding;
       colorTex.anisotropy = 4;
 
       const backCanvas = isVol ? document.createElement('canvas') : null;
       if (backCanvas) { backCanvas.width = cw; backCanvas.height = ch; }
       const backTex = backCanvas ? new THREE.CanvasTexture(backCanvas) : colorTex;
-      if (backCanvas) backTex.anisotropy = 4;
+      if (backCanvas) {
+        backTex.encoding = THREE.sRGBEncoding;
+        backTex.anisotropy = 4;
+      }
 
       const normCanvas = document.createElement('canvas');
       normCanvas.width = 256; normCanvas.height = 320;
@@ -1097,11 +1101,14 @@
 
       const frontMat = new THREE.MeshStandardMaterial({
         map: colorTex,
+        emissive: 0xfff5dc,
+        emissiveMap: colorTex,
+        emissiveIntensity: isVol ? 0.28 : 0.22,
         normalMap: normTex,
-        normalScale: new THREE.Vector2(isVol ? 0.62 : 0.42, isVol ? 0.62 : 0.42),
+        normalScale: new THREE.Vector2(isVol ? 0.32 : 0.24, isVol ? 0.32 : 0.24),
         color: tintColor,
-        roughness: isVol ? 0.42 : 0.48,
-        metalness: isVol ? 0.18 : 0.14,
+        roughness: isVol ? 0.34 : 0.42,
+        metalness: isVol ? 0.14 : 0.12,
         transparent: true,
         alphaTest: 0.46,
         side: THREE.FrontSide
@@ -1110,7 +1117,7 @@
       const backMat = new THREE.MeshStandardMaterial({
         map: backTex,
         normalMap: normTex,
-        normalScale: new THREE.Vector2(isVol ? 0.55 : 0.35, isVol ? 0.55 : 0.35),
+        normalScale: new THREE.Vector2(isVol ? 0.42 : 0.30, isVol ? 0.42 : 0.30),
         color: isVol ? 0xeab308 : backColor,
         roughness: isVol ? 0.34 : 0.50,
         metalness: isVol ? 0.66 : 0.42,
@@ -1119,11 +1126,13 @@
         side: THREE.BackSide
       });
 
+      const livingBody = new THREE.Group();
       const frontMesh = new THREE.Mesh(frontGeo, frontMat);
       frontMesh.position.y = height * 0.5;
       const backMesh = new THREE.Mesh(backGeo, backMat);
       backMesh.position.y = height * 0.5;
-      steleTilt.add(frontMesh, backMesh);
+      livingBody.add(frontMesh, backMesh);
+      steleTilt.add(livingBody);
 
       // Solid 3D Carved Temple Prabhavali Stele (real front, bevelled sides & ornate back — no floating thin card!)
       if (o.withArch !== false) {
@@ -1179,7 +1188,24 @@
       halo.position.set(0, height * 0.65, -0.38);
       halo.userData.noHit = true;
       steleTilt.add(halo);
-      sculptedHalos.push({ halo, haloMat });
+      // Soft rising divine Tejas aura motes around each deity so they feel alive & radiant
+      const moteGeo = new THREE.BufferGeometry();
+      const moteCount = 8;
+      const motePos = new Float32Array(moteCount * 3);
+      for (let m = 0; m < moteCount; m++) {
+        const ang = (m / moteCount) * Math.PI * 2;
+        motePos[m * 3] = Math.cos(ang) * (width * 0.38);
+        motePos[m * 3 + 1] = (m / moteCount) * height * 0.85 + height * 0.08;
+        motePos[m * 3 + 2] = 0.6 + Math.sin(ang) * 0.65;
+      }
+      moteGeo.setAttribute('position', new THREE.BufferAttribute(motePos, 3));
+      const moteMat = new THREE.PointsMaterial({
+        color: haloColor, size: 0.48, transparent: true, opacity: 0.68, depthWrite: false, blending: THREE.AdditiveBlending
+      });
+      const auraMotes = new THREE.Points(moteGeo, moteMat);
+      auraMotes.userData.noHit = true;
+      steleTilt.add(auraMotes);
+      sculptedHalos.push({ halo, haloMat, livingBody, frontMat, auraMotes, width, height });
 
       // True 360° 3D .glb statue auto-upgrade: drop ./models/<name>.glb to replace the 2.5D relief stele automatically!
       if (typeof THREE.GLTFLoader === 'function' && typeof url === 'string' && /\.jpe?g$|\.png$/i.test(url)) {
@@ -1675,7 +1701,120 @@
       return g;
     }
 
-    // Photorealistic Nano Banana White Hamsa Swan grounded in Brahmapuri's sacred pond with golden rim, contact shadow & ripples!
+    // True 360° 3D Sculpted Ivory-Pearl Hamsa Swan (graceful S-curved TubeGeometry neck, layered folded wings, pearl necklace & auto .glb override!)
+    function makeSculpted3DSwan(scale) {
+      const sc = scale || 1.0;
+      const g = new THREE.Group();
+      const swanMeshGrp = new THREE.Group();
+      const featherMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.34, metalness: 0.06 });
+      const wingMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.38, metalness: 0.08 });
+      const beakMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.32, metalness: 0.1 });
+      const maskMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45 });
+
+      // Smooth teardrop floating body (sits gracefully in water)
+      const bodyPts = [
+        new THREE.Vector2(0.0, -0.05),
+        new THREE.Vector2(0.62, 0.08),
+        new THREE.Vector2(0.86, 0.38),
+        new THREE.Vector2(0.76, 0.72),
+        new THREE.Vector2(0.42, 0.92),
+        new THREE.Vector2(0.0, 0.96)
+      ];
+      const bodyGeo = new THREE.LatheGeometry(bodyPts, 24);
+      const body = new THREE.Mesh(bodyGeo, featherMat);
+      body.scale.set(0.95, 0.95, 1.52);
+      swanMeshGrp.add(body);
+
+      // Sculpted upturned tail plumage (rear = -Z)
+      const tail = new THREE.Mesh(new THREE.ConeGeometry(0.46, 1.25, 12), wingMat);
+      tail.rotation.x = -Math.PI * 0.36;
+      tail.scale.set(0.85, 1.0, 0.45);
+      tail.position.set(0, 0.62, -1.25);
+      swanMeshGrp.add(tail);
+
+      // Layered 3D arched folded wings (left & right)
+      const wings = [];
+      [-1, 1].forEach((side) => {
+        const wingGrp = new THREE.Group();
+        wingGrp.position.set(side * 0.56, 0.64, -0.08);
+        const outerWing = new THREE.Mesh(new THREE.SphereGeometry(0.72, 18, 12), wingMat);
+        outerWing.scale.set(0.32, 0.68, 1.48);
+        outerWing.rotation.set(0.18, side * 0.14, side * -0.22);
+        const upperPlume = new THREE.Mesh(new THREE.SphereGeometry(0.54, 14, 10), featherMat);
+        upperPlume.scale.set(0.28, 0.52, 1.25);
+        upperPlume.position.set(side * 0.08, 0.24, -0.22);
+        upperPlume.rotation.set(0.28, side * 0.12, side * -0.18);
+        wingGrp.add(outerWing, upperPlume);
+        swanMeshGrp.add(wingGrp);
+        wings.push({ grp: wingGrp, side });
+      });
+
+      // Graceful S-curved 3D neck (CatmullRomCurve3 + TubeGeometry) & Head
+      const neckGrp = new THREE.Group();
+      neckGrp.position.set(0, 0.56, 0.88);
+      const neckCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, 0.0, 0.0),
+        new THREE.Vector3(0, 0.45, 0.24),
+        new THREE.Vector3(0, 1.05, 0.12),
+        new THREE.Vector3(0, 1.46, 0.34)
+      ]);
+      const neckGeo = new THREE.TubeGeometry(neckCurve, 22, 0.155, 12, false);
+      const neck = new THREE.Mesh(neckGeo, featherMat);
+      neckGrp.add(neck);
+
+      // Delicate golden-pearl necklace around lower neck
+      const pearlRing = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.032, 8, 18), brightGoldMat);
+      pearlRing.rotation.x = Math.PI * 0.42;
+      pearlRing.position.set(0, 0.22, 0.14);
+      neckGrp.add(pearlRing);
+
+      // Sculpted Head, Eyes & Orange-Black Swan Beak
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 12), featherMat);
+      head.scale.set(0.86, 0.88, 1.18);
+      head.position.set(0, 1.50, 0.44);
+      const lore = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), maskMat);
+      lore.scale.set(0.85, 0.72, 1.1);
+      lore.position.set(0, 1.48, 0.64);
+      const beak = new THREE.Mesh(new THREE.ConeGeometry(0.10, 0.36, 10), beakMat);
+      beak.rotation.x = Math.PI * 0.56;
+      beak.position.set(0, 1.44, 0.80);
+      [-1, 1].forEach((side) => {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.036, 8, 8), maskMat);
+        eye.position.set(side * 0.16, 1.53, 0.56);
+        neckGrp.add(eye);
+      });
+      neckGrp.add(head, lore, beak);
+      swanMeshGrp.add(neckGrp);
+
+      swanMeshGrp.scale.setScalar(sc);
+      g.add(swanMeshGrp);
+
+      // Optional true .glb override if ./models/hamsa_swan.glb is provided
+      if (typeof THREE.GLTFLoader === 'function') {
+        const glbKey = './models/hamsa_swan.glb';
+        const glbSrc = (window.__ATLAS_ASSETS__ && window.__ATLAS_ASSETS__[glbKey]) || glbKey;
+        const loadGlbSwan = () => {
+          new THREE.GLTFLoader().load(glbSrc, (gltf) => {
+            if (!gltf || !gltf.scene) return;
+            const model = gltf.scene;
+            const box = new THREE.Box3().setFromObject(model);
+            const size = new THREE.Vector3(), center = new THREE.Vector3();
+            box.getSize(size); box.getCenter(center);
+            const s = (2.6 * sc) / Math.max(0.001, size.y || size.x || size.z);
+            model.scale.setScalar(s);
+            model.position.set(-center.x * s, -box.min.y * s, -center.z * s);
+            g.add(model);
+            swanMeshGrp.visible = false;
+          }, undefined, () => {});
+        };
+        if (glbSrc.startsWith('data:')) loadGlbSwan();
+        else if (typeof fetch === 'function') fetch(glbSrc, { method: 'HEAD' }).then((r) => { if (r.ok) loadGlbSwan(); }).catch(() => {});
+      }
+
+      return { grp: g, neckGrp, wings };
+    }
+
+    // True 3D Sculpted Ivory-Pearl Hamsa Swan grounded in Brahmapuri's sacred pond with golden rim, contact shadow & ripples!
     const hamsaPond = new THREE.Group();
     hamsaPond.position.set(0, 0.25, 11.5);
     const pondWater = new THREE.Mesh(
@@ -1688,28 +1827,29 @@
     hamsaPond.add(pondWater, pondRim);
 
     const hamsaGlide = new THREE.Group();
-    const hamsaBird = makePhotorealisticFauna('./fauna-flora/hamsa_swan.jpg', 4.4, 4.4);
-    hamsaBird.position.y = -0.22; // Ground swan keel cleanly into the water surface
+    const hamsaSwan3D = makeSculpted3DSwan(1.18);
+    const hamsaBird = hamsaSwan3D.grp;
+    hamsaBird.position.y = -0.06; // Keel sits naturally inside the water surface
     const hamsaShadow = new THREE.Mesh(
-      new THREE.CircleGeometry(1.75, 24),
+      new THREE.CircleGeometry(1.55, 24),
       new THREE.MeshBasicMaterial({ color: 0x0c4a6e, transparent: true, opacity: 0.42, depthWrite: false })
     );
     hamsaShadow.rotation.x = -Math.PI / 2;
-    hamsaShadow.position.y = 0.04;
+    hamsaShadow.position.y = 0.02;
     const hamsaRipple = new THREE.Mesh(
-      new THREE.RingGeometry(1.65, 2.35, 28),
+      new THREE.RingGeometry(1.45, 2.05, 28),
       new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.46, side: THREE.DoubleSide, depthWrite: false })
     );
     hamsaRipple.rotation.x = -Math.PI / 2;
-    hamsaRipple.position.y = 0.07;
+    hamsaRipple.position.y = 0.04;
     const hamsaOuterRipple = new THREE.Mesh(
-      new THREE.RingGeometry(2.6, 2.95, 28),
+      new THREE.RingGeometry(2.35, 2.68, 28),
       new THREE.MeshBasicMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.26, side: THREE.DoubleSide, depthWrite: false })
     );
     hamsaOuterRipple.rotation.x = -Math.PI / 2;
-    hamsaOuterRipple.position.y = 0.06;
+    hamsaOuterRipple.position.y = 0.03;
     hamsaGlide.add(hamsaBird, hamsaShadow, hamsaRipple, hamsaOuterRipple);
-    hamsaGlide.position.set(0, 0.43, 11.5);
+    hamsaGlide.position.set(0, 0.44, 11.5);
 
     brahmaSec.add(
       bDais, bTempleBack, bDomeCenter, bShikhara, bLotus, sLotus, brahma3D.grp, saras3D.grp,
@@ -1887,21 +2027,29 @@
       sudarshanaGrp.rotation.z -= step * 3.8;
       gangaTex.offset.y = -(time * 0.65) % 1;
       gangaMist.update(time);
-      // Natural figure-8 swimming Hamsa swan with gentle water bob & dipping neck!
-      const ha = time * 0.42;
-      const hx = Math.sin(ha) * 5.2, hz = 11.5 + Math.sin(ha * 2) * 2.4;
-      const hdx = Math.cos(ha) * 5.2, hdz = Math.cos(ha * 2) * 4.8;
-      hamsaGlide.position.set(hx, 0.85 + Math.sin(time * 2.6) * 0.14, hz);
-      hamsaGlide.rotation.y = Math.atan2(hdx, hdz);
-      hamsaGlide.rotation.x = Math.max(0, Math.sin(time * 1.1)) * 0.22;
+      // Organic meandering 3D Hamsa swan glide inside Brahmapuri's pond (non-repeating natural drift, gentle bob & head/wing life!)
+      const st = time * 0.22 + Math.sin(time * 0.17) * 0.45;
+      const hx = Math.sin(st * 1.13) * 3.6 + Math.cos(st * 0.57 + 1.1) * 1.65;
+      const hz = 11.5 + Math.cos(st * 0.89) * 3.2 + Math.sin(st * 1.47 + 0.5) * 1.45;
+      const dt = 0.04;
+      const st2 = (time + dt) * 0.22 + Math.sin((time + dt) * 0.17) * 0.45;
+      const hx2 = Math.sin(st2 * 1.13) * 3.6 + Math.cos(st2 * 0.57 + 1.1) * 1.65;
+      const hz2 = 11.5 + Math.cos(st2 * 0.89) * 3.2 + Math.sin(st2 * 1.47 + 0.5) * 1.45;
+      hamsaGlide.position.set(hx, 0.44, hz);
+      hamsaBird.position.y = -0.06 + Math.sin(time * 2.1) * 0.04;
+      hamsaGlide.rotation.y = Math.atan2(hx2 - hx, hz2 - hz);
+      hamsaSwan3D.neckGrp.rotation.x = Math.sin(time * 0.95) * 0.12;
+      hamsaSwan3D.neckGrp.rotation.y = Math.sin(time * 0.55) * 0.18;
+      hamsaSwan3D.wings.forEach((w) => {
+        w.grp.rotation.z = w.side * (-0.04 + Math.sin(time * 1.6) * 0.04);
+      });
+      const rPulse = 1 + ((time * 0.35) % 1) * 0.35;
+      hamsaOuterRipple.scale.setScalar(rPulse);
+      hamsaOuterRipple.material.opacity = 0.28 * (1 - ((time * 0.35) % 1));
       // Living breathing & meditative nodding Nandi bull
       nandiBody.scale.set(0.85 + Math.sin(time * 2.0) * 0.025, 0.75 + Math.sin(time * 2.0) * 0.025, 1.48);
       nandiHead.rotation.x = Math.sin(time * 1.4) * 0.12;
       nandiHead.rotation.y = Math.sin(time * 0.7) * 0.14;
-      sculptedHalos.forEach((av, i) => {
-        av.halo.rotation.z += step * (i % 2 === 0 ? 0.25 : -0.25);
-        av.haloMat.opacity = 0.24 + Math.sin(time * 1.8 + i) * 0.08;
-      });
     });
 
     orderedLayers.push({ idx: 1, grp: satyaGrp });
@@ -4122,6 +4270,32 @@
             arr[i * 3 + 2] = Math.sin(ang) * rad;
           }
           trailGeo.attributes.position.needsUpdate = true;
+        }
+        // Living Prana breath, warm Tejas inner glow & rising divine aura motes across ALL Kshar deities!
+        for (let i = 0; i < sculptedHalos.length; i++) {
+          const av = sculptedHalos[i];
+          av.halo.rotation.z += step * (i % 2 === 0 ? 0.26 : -0.26);
+          av.haloMat.opacity = 0.26 + Math.sin(time * 1.7 + i) * 0.09;
+          if (av.livingBody) {
+            const breath = Math.sin(time * 1.45 + i * 1.1);
+            av.livingBody.scale.set(1 - breath * 0.005, 1 + breath * 0.015, 1);
+            av.livingBody.rotation.z = Math.sin(time * 0.72 + i * 1.3) * 0.014;
+          }
+          if (av.frontMat) {
+            av.frontMat.emissiveIntensity = 0.27 + Math.sin(time * 1.5 + i * 0.9) * 0.06;
+          }
+          if (av.auraMotes) {
+            const arr = av.auraMotes.geometry.attributes.position.array;
+            const cnt = arr.length / 3;
+            for (let m = 0; m < cnt; m++) {
+              const phase = ((time * 0.14 + m / cnt + i * 0.17) % 1);
+              const ang = time * 0.45 + m * 1.1 + i;
+              arr[m * 3] = Math.cos(ang) * (av.width * 0.36);
+              arr[m * 3 + 1] = phase * av.height * 0.92 + av.height * 0.05;
+              arr[m * 3 + 2] = 0.65 + Math.sin(ang) * 0.55;
+            }
+            av.auraMotes.geometry.attributes.position.needsUpdate = true;
+          }
         }
         for (let i = 0; i < layerAnimators.length; i++) {
           const item = layerAnimators[i];
