@@ -1982,46 +1982,18 @@
     const gangaMist = makeRisingParticles(26, 3.2, 4.6, 0xe0f2fe, 1.15, 101);
     gangaMist.pts.position.set(-10.0, 0.6, 12.2);
 
-    // Anatomical 3D Sculpted Nandi Bull resting cleanly ON TOP of Kailash medDais (y = 2.0, folded legs at y = 2.02, zero rock clipping!)
+    // Lifelike Photorealistic Sacred Nandi Bull resting cleanly ON TOP of Kailash medDais (y = 2.02, zero rock clipping, auto .glb override!)
     const nandi = new THREE.Group();
-    nandi.position.set(5.4, 3.28, 9.4); nandi.rotation.y = Math.PI * 0.85;
-    const nandiBody = new THREE.Mesh(new THREE.SphereGeometry(1.75, 16, 12), snowMat);
-    nandiBody.scale.set(0.86, 0.76, 1.52);
-    const nandiHump = new THREE.Mesh(new THREE.SphereGeometry(0.92, 12, 10), snowMat);
-    nandiHump.position.set(0, 1.15, 0.62);
-    const nandiNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.92, 1.35, 12), snowMat);
-    nandiNeck.rotation.x = 0.45; nandiNeck.position.set(0, 0.85, 1.65);
-    const nandiHead = new THREE.Group();
-    nandiHead.position.set(0, 1.25, 2.25);
-    const nSkull = new THREE.Mesh(new THREE.SphereGeometry(0.74, 14, 10), snowMat);
-    nSkull.scale.set(0.88, 0.86, 1.38);
-    const nSnout = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 0.72, 10), snowMat);
-    nSnout.rotation.x = Math.PI / 2; nSnout.position.set(0, -0.15, 0.78);
-    [-1, 1].forEach((side) => {
-      const hornC = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(side * 0.42, 0.45, -0.15),
-        new THREE.Vector3(side * 0.92, 0.82, 0.08),
-        new THREE.Vector3(side * 0.78, 1.35, 0.25)
-      ]);
-      const horn = new THREE.Mesh(new THREE.TubeGeometry(hornC, 12, 0.11, 8, false), brightGoldMat);
-      const ear = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.65, 8), snowMat);
-      ear.rotation.z = side * 1.15; ear.position.set(side * 0.78, 0.20, -0.18);
-      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), new THREE.MeshBasicMaterial({ color: 0x0f172a }));
-      eye.position.set(side * 0.56, 0.12, 0.42);
-      nandiHead.add(horn, ear, eye);
-    });
-    nandiHead.add(nSkull, nSnout);
-    const nandiBell = new THREE.Mesh(new THREE.TorusGeometry(0.86, 0.10, 8, 20), brightGoldMat);
-    nandiBell.rotation.x = Math.PI / 2.4; nandiBell.position.set(0, 0.75, 1.55);
-    const nandiCloth = new THREE.Mesh(new THREE.CylinderGeometry(1.56, 1.62, 2.0, 16, 1, true, -Math.PI * 0.6, Math.PI * 1.2), new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.55, side: THREE.DoubleSide }));
-    nandiCloth.rotation.x = Math.PI / 2; nandiCloth.rotation.z = Math.PI; nandiCloth.position.set(0, 0.25, -0.15);
-    // Folded front & rear legs tucked beneath seated Nandi
-    [[-1.15, 1.25], [1.15, 1.25], [-1.15, -1.15], [1.15, -1.15]].forEach(([lx, lz]) => {
-      const fLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 1.45, 8), snowMat);
-      fLeg.rotation.x = Math.PI / 2; fLeg.position.set(lx, -0.58, lz);
-      nandi.add(fLeg);
-    });
-    nandi.add(nandiBody, nandiHump, nandiNeck, nandiHead, nandiBell, nandiCloth);
+    nandi.position.set(5.4, 2.02, 8.8);
+    nandi.rotation.y = -0.35;
+    const nandiFauna = makePhotorealisticFauna('./fauna-flora/nandi_bull.jpg', 7.2, 7.2);
+    const nandiShadow = new THREE.Mesh(
+      new THREE.CircleGeometry(2.8, 24),
+      new THREE.MeshBasicMaterial({ color: 0x0f172a, transparent: true, opacity: 0.42, depthWrite: false })
+    );
+    nandiShadow.rotation.x = -Math.PI / 2;
+    nandiShadow.position.y = 0.03;
+    nandi.add(nandiFauna, nandiShadow);
 
     shivaSec.add(
       kailashPeak, kailashSnowCap, kailashRidgeL, kailashRidgeR, medDais, pLotus,
@@ -2056,10 +2028,9 @@
       const rPulse = 1 + ((time * 0.35) % 1) * 0.35;
       hamsaOuterRipple.scale.setScalar(rPulse);
       hamsaOuterRipple.material.opacity = 0.28 * (1 - ((time * 0.35) % 1));
-      // Living breathing & meditative nodding Nandi bull
-      nandiBody.scale.set(0.85 + Math.sin(time * 2.0) * 0.025, 0.75 + Math.sin(time * 2.0) * 0.025, 1.48);
-      nandiHead.rotation.x = Math.sin(time * 1.4) * 0.12;
-      nandiHead.rotation.y = Math.sin(time * 0.7) * 0.14;
+      // Gentle living breathing Nandi bull
+      const nb = Math.sin(time * 1.65);
+      nandiFauna.scale.set(1 - nb * 0.006, 1 + nb * 0.016, 1);
     });
 
     orderedLayers.push({ idx: 1, grp: satyaGrp });
