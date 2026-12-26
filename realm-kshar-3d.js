@@ -2146,6 +2146,21 @@
       pine.position.set(Math.cos(a + 0.45) * 41, 1.4, Math.sin(a + 0.45) * 41);
       tapGrp.add(pine);
     }
+    // 2 Serene Lifelike Spotted Forest Deer (Mriga) on Tap Lok hermitage terrace (grounded at y = 2.62, clear of huts & pillars!)
+    [[26, 20, -0.6], [-24, 22, 0.7]].forEach(([dx, dz, rotY]) => {
+      const deerGrp = new THREE.Group();
+      deerGrp.position.set(dx, 2.62, dz);
+      deerGrp.rotation.y = rotY;
+      const deer = makePhotorealisticFauna('./fauna-flora/spotted_deer.jpg', 5.6, 5.6);
+      const dShadow = new THREE.Mesh(
+        new THREE.CircleGeometry(2.1, 20),
+        new THREE.MeshBasicMaterial({ color: 0x1c1917, transparent: true, opacity: 0.38, depthWrite: false })
+      );
+      dShadow.rotation.x = -Math.PI / 2;
+      dShadow.position.y = 0.03;
+      deerGrp.add(deer, dShadow);
+      tapGrp.add(deerGrp);
+    });
     // 10 Traditional Indian Brass Temple Deepa-Stambhas (Carved Tiered Oil-Lamp Pillars) encircling the Yajna Altar
     const tapDeepaCircle = [];
     for (let r = 0; r < 10; r++) {
