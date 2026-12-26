@@ -40,7 +40,25 @@ function Rewrite-JsAssets([string]$js) {
   return $js
 }
 
-# 2. Automatically discover & inline ALL local <script src="./*.js(?v=...)"></script> tags (zero manual ?v= edits!)
+# 2. Inline cached vendor CDN libraries from vendor/ for 100% Airplane-Mode offline standalone HTML!
+$vendorMap = [ordered]@{
+  'https://cdn.tailwindcss.com/3.4.17'                                             = 'vendor\tailwindcss-3.4.17.js'
+  'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'              = 'vendor\three-r128.min.js'
+  'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js'   = 'vendor\GLTFLoader-r128.js'
+  'https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js'                        = 'vendor\lucide-0.460.0.min.js'
+}
+foreach ($url in $vendorMap.Keys) {
+  $vPath = Join-Path $srcDir $vendorMap[$url]
+  if (Test-Path $vPath) {
+    $vJs = [System.IO.File]::ReadAllText($vPath, [System.Text.Encoding]::UTF8).Replace('</script>', '<\/script>')
+    $tag = "<script src=`"$url`"></script>"
+    if ($html.Contains($tag)) {
+      $html = $html.Replace($tag, "<script>`n$vJs`n</script>")
+    }
+  }
+}
+
+# 3. Automatically discover & inline ALL local <script src="./*.js(?v=...)"></script> tags (zero manual ?v= edits!)
 $rx = [regex]'<script\s+src="\./([^"?]+\.js)(?:\?[^"]*)?"\s*></script>'
 $injectedTable = $false
 $html = $rx.Replace($html, {
