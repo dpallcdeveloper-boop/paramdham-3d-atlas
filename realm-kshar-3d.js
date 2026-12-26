@@ -1599,7 +1599,7 @@
     brahmaSec.position.set(bx, 1.6, bz);
     brahmaSec.rotation.y = Math.PI / 4; // Angle toward front-center viewer so both front faces & 3D relief depth shine!
 
-    const bDais = new THREE.Mesh(new THREE.CylinderGeometry(14.5, 16.0, 1.6, 32), goldMat);
+    const bDais = new THREE.Mesh(new THREE.CylinderGeometry(12.4, 13.4, 1.6, 32), goldMat);
     bDais.position.y = 0.8;
     const bPalaceTex = new THREE.TextureLoader().load('./kshar-tex/k1_brahmapuri.jpg');
     bPalaceTex.encoding = THREE.sRGBEncoding;
@@ -1814,42 +1814,44 @@
       return { grp: g, neckGrp, wings };
     }
 
-    // True 3D Sculpted Ivory-Pearl Hamsa Swan grounded in Brahmapuri's sacred pond with golden rim, contact shadow & ripples!
+    // True 3D Sculpted Ivory-Pearl Hamsa Swan grounded in Brahmapuri's open sacred pond (100% clear of bDais!)
+    const POND_Z = 19.2;
+    const POND_R = 5.2;
     const hamsaPond = new THREE.Group();
-    hamsaPond.position.set(0, 0.25, 11.5);
+    hamsaPond.position.set(0, 0.25, POND_Z);
     const pondWater = new THREE.Mesh(
-      new THREE.CylinderGeometry(8.5, 8.8, 0.35, 36),
+      new THREE.CylinderGeometry(POND_R, POND_R + 0.25, 0.35, 36),
       new THREE.MeshStandardMaterial({ color: 0x0ea5e9, emissive: 0x0369a1, emissiveIntensity: 0.28, roughness: 0.14, metalness: 0.32 })
     );
-    const pondRim = new THREE.Mesh(new THREE.TorusGeometry(8.65, 0.34, 10, 48), goldMat);
+    const pondRim = new THREE.Mesh(new THREE.TorusGeometry(POND_R + 0.15, 0.30, 10, 48), goldMat);
     pondRim.rotation.x = Math.PI / 2;
     pondRim.position.y = 0.22;
     hamsaPond.add(pondWater, pondRim);
 
     const hamsaGlide = new THREE.Group();
-    const hamsaSwan3D = makeSculpted3DSwan(1.18);
+    const hamsaSwan3D = makeSculpted3DSwan(0.95);
     const hamsaBird = hamsaSwan3D.grp;
-    hamsaBird.position.y = -0.06; // Keel sits naturally inside the water surface
+    hamsaBird.position.y = -0.05; // Keel sits naturally inside the water surface
     const hamsaShadow = new THREE.Mesh(
-      new THREE.CircleGeometry(1.55, 24),
+      new THREE.CircleGeometry(1.25, 24),
       new THREE.MeshBasicMaterial({ color: 0x0c4a6e, transparent: true, opacity: 0.42, depthWrite: false })
     );
     hamsaShadow.rotation.x = -Math.PI / 2;
     hamsaShadow.position.y = 0.02;
     const hamsaRipple = new THREE.Mesh(
-      new THREE.RingGeometry(1.45, 2.05, 28),
+      new THREE.RingGeometry(1.18, 1.68, 28),
       new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.46, side: THREE.DoubleSide, depthWrite: false })
     );
     hamsaRipple.rotation.x = -Math.PI / 2;
     hamsaRipple.position.y = 0.04;
     const hamsaOuterRipple = new THREE.Mesh(
-      new THREE.RingGeometry(2.35, 2.68, 28),
+      new THREE.RingGeometry(1.85, 2.15, 28),
       new THREE.MeshBasicMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.26, side: THREE.DoubleSide, depthWrite: false })
     );
     hamsaOuterRipple.rotation.x = -Math.PI / 2;
     hamsaOuterRipple.position.y = 0.03;
     hamsaGlide.add(hamsaBird, hamsaShadow, hamsaRipple, hamsaOuterRipple);
-    hamsaGlide.position.set(0, 0.44, 11.5);
+    hamsaGlide.position.set(0, 0.44, POND_Z);
 
     brahmaSec.add(
       bDais, bTempleBack, bDomeCenter, bShikhara, bLotus, sLotus, brahma3D.grp, saras3D.grp,
@@ -2027,16 +2029,19 @@
       sudarshanaGrp.rotation.z -= step * 3.8;
       gangaTex.offset.y = -(time * 0.65) % 1;
       gangaMist.update(time);
-      // Organic meandering 3D Hamsa swan glide inside Brahmapuri's pond (non-repeating natural drift, gentle bob & head/wing life!)
-      const st = time * 0.22 + Math.sin(time * 0.17) * 0.45;
-      const hx = Math.sin(st * 1.13) * 3.6 + Math.cos(st * 0.57 + 1.1) * 1.65;
-      const hz = 11.5 + Math.cos(st * 0.89) * 3.2 + Math.sin(st * 1.47 + 0.5) * 1.45;
-      const dt = 0.04;
-      const st2 = (time + dt) * 0.22 + Math.sin((time + dt) * 0.17) * 0.45;
-      const hx2 = Math.sin(st2 * 1.13) * 3.6 + Math.cos(st2 * 0.57 + 1.1) * 1.65;
-      const hz2 = 11.5 + Math.cos(st2 * 0.89) * 3.2 + Math.sin(st2 * 1.47 + 0.5) * 1.45;
+      // Organic meandering 3D Hamsa swan glide strictly inside Brahmapuri's open pond (radius <= 2.75 << POND_R 5.2, zero dais collision!)
+      const swanPosAt = (tt) => {
+        const st = tt * 0.24 + Math.sin(tt * 0.17) * 0.4;
+        let lx = Math.sin(st * 1.13) * 1.85 + Math.cos(st * 0.57 + 1.1) * 0.85;
+        let lz = Math.cos(st * 0.89) * 1.75 + Math.sin(st * 1.47 + 0.5) * 0.80;
+        const dist = Math.hypot(lx, lz);
+        if (dist > 2.75) { lx *= 2.75 / dist; lz *= 2.75 / dist; }
+        return [lx, POND_Z + lz];
+      };
+      const [hx, hz] = swanPosAt(time);
+      const [hx2, hz2] = swanPosAt(time + 0.04);
       hamsaGlide.position.set(hx, 0.44, hz);
-      hamsaBird.position.y = -0.06 + Math.sin(time * 2.1) * 0.04;
+      hamsaBird.position.y = -0.05 + Math.sin(time * 2.1) * 0.03;
       hamsaGlide.rotation.y = Math.atan2(hx2 - hx, hz2 - hz);
       hamsaSwan3D.neckGrp.rotation.x = Math.sin(time * 0.95) * 0.12;
       hamsaSwan3D.neckGrp.rotation.y = Math.sin(time * 0.55) * 0.18;
