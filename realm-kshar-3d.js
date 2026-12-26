@@ -2336,6 +2336,22 @@
     dharmaraj3D.grp.position.set(0, 4.8, -7.2);
     maharGrp.add(maharLotus, dharmaraj3D.grp);
 
+    // 2 Serene Lifelike Spotted Forest Deer (SH-04) on Mahar Lok outer terrace (grounded y = 1.42, clear of r=26 colonnade)
+    [[34, 16, -0.65], [-34, 18, 0.72]].forEach(([dx, dz, rotY]) => {
+      const dGrp = new THREE.Group();
+      dGrp.position.set(dx, 1.42, dz);
+      dGrp.rotation.y = rotY;
+      const deer = makePhotorealisticFauna('./fauna-flora/spotted_deer.jpg', 5.8, 5.8);
+      const dSh = new THREE.Mesh(
+        new THREE.CircleGeometry(2.1, 20),
+        new THREE.MeshBasicMaterial({ color: 0x1c1917, transparent: true, opacity: 0.36, depthWrite: false })
+      );
+      dSh.rotation.x = -Math.PI / 2;
+      dSh.position.y = 0.03;
+      dGrp.add(deer, dSh);
+      maharGrp.add(dGrp);
+    });
+
     // Glowing Scales of Dharma Beacon at Front Center
     const dharmaPillar = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 1.15, 10.5, 12), brightGoldMat);
     dharmaPillar.position.set(0, 8.2, 7.2);
@@ -3238,6 +3254,20 @@
     hataBhavani3D.grp.position.set(5.2, 2.7, -4.8);
     vitalGrp.add(hataShiva3D.grp, hataBhavani3D.grp);
 
+    // Lifelike Sacred Nandi Bull (SH-02) reverently facing Hatakeshwar Shivling (grounded y = 1.42, clear of plinth r=12.2 & Hataki river z=22)
+    const vitalNandiGrp = new THREE.Group();
+    vitalNandiGrp.position.set(0, 1.42, 15.2);
+    vitalNandiGrp.rotation.y = 0.18;
+    const vitalNandi = makePhotorealisticFauna('./fauna-flora/nandi_bull.jpg', 6.8, 6.8);
+    const vNandiShadow = new THREE.Mesh(
+      new THREE.CircleGeometry(2.6, 22),
+      new THREE.MeshBasicMaterial({ color: 0x1c1917, transparent: true, opacity: 0.38, depthWrite: false })
+    );
+    vNandiShadow.rotation.x = -Math.PI / 2;
+    vNandiShadow.position.y = 0.03;
+    vitalNandiGrp.add(vitalNandi, vNandiShadow);
+    vitalGrp.add(vitalNandiGrp);
+
     // 4 Flanking Hatakeshwar Temple Shikharas (placed at r=35, completely clear of the golden Hataki River!)
     for (let t = 0; t < 4; t++) {
       const a = (t * Math.PI) / 2 + Math.PI / 4;
@@ -3362,10 +3392,28 @@
         tx = Math.cos(a) * rr; tz = Math.sin(a) * rr;
         if (!isClearOf(tx, tz, sutalObstacles)) continue;
       }
-      const tr = makeFineTree(1.22 + (t % 3) * 0.16, barkMat, leafMat1, t % 2 === 0 ? 0xf472b6 : 0xfef08a);
-      tr.position.set(tx, 1.5, tz);
+      const treeUrl = t % 2 === 0 ? './fauna-flora/kalpa_kadamba_tree.jpg' : './fauna-flora/bat_pipal_trees.jpg';
+      const sc = 0.92 + (t % 3) * 0.14;
+      const tr = makePhotorealisticCrossTree(treeUrl, 8.8 * sc, 11.6 * sc);
+      tr.position.set(tx, 1.52, tz);
       sutalGrp.add(tr);
     }
+
+    // 2 Royal Lifelike Indian Peacocks (SH-06) grounded on Sutal Lok emerald garden floor (y = 1.52, clear of fountains & shrine)
+    [[14, 24, -0.45], [-14, 24, 0.45]].forEach(([px, pz, rotY]) => {
+      const pGrp = new THREE.Group();
+      pGrp.position.set(px, 1.52, pz);
+      pGrp.rotation.y = rotY;
+      const peacock = makePhotorealisticFauna('./fauna-flora/peacock.jpg', 6.0, 6.0);
+      const pSh = new THREE.Mesh(
+        new THREE.CircleGeometry(2.0, 20),
+        new THREE.MeshBasicMaterial({ color: 0x052e16, transparent: true, opacity: 0.38, depthWrite: false })
+      );
+      pSh.rotation.x = -Math.PI / 2;
+      pSh.position.y = 0.03;
+      pGrp.add(peacock, pSh);
+      sutalGrp.add(pGrp);
+    });
 
     // Orbiting Golden Butterflies & Protective Sudarshana Halo above King Bali's Gate
     const sutalHalo = new THREE.Mesh(new THREE.TorusGeometry(5.6, 0.28, 8, 32), brightGoldMat);
