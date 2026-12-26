@@ -7,7 +7,7 @@
 
 ## Core Production Rules (Locked)
 1. **Strictly 1 Nano Banana image at a time** — zero parallel image batches.
-2. **Inspect & approve every single rendering** before moving to the next ID.
+2. **Autonomous Self-Audit & Continuous 1-by-1 Loop:** Self-audit every rendering against the 6-Point Visual QA Gate in `.agents/skills/paramdham-3d-asset-pipeline/SKILL.md` (resend if flawed) and **automatically keep going 1-by-1 without pausing for `"next"`** until Nano Banana hits its `HTTP 429` quota or `HTTP 503` capacity limit.
 3. **Zero Blank Realms:** Every single realm/layer has its dedicated **Head Entity**, **Cosmic Level Disc View**, and **Individual Palaces / Rivers / Mountains / Gardens / Landmarks**.
 4. **Deduplicated Shared Fauna & Flora (`fauna-flora/`):** Common animals & plants (Peacock, Swan, Deer, Cow, Songbirds, Nandi, Airavata, Naga, Meadow Grass, Flowers, Kalpa/Kadamba Tree, Bat-Pipal) are generated **ONCE** the first time a realm needs them, then reused & animated across all other realms.
 5. **Living 3D Animations:** Every generated asset is animated in Three.js (swaying trees/grass, UV-scrolling rivers/sagars, swinging Bhom 7–8 *Hindolas*, pulsing divine halos/chakras/yajna fires, and natural habitat paths for all animals).
