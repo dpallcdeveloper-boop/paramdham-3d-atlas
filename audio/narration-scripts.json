@@ -1,0 +1,221 @@
+{
+  "version": "1.0",
+  "description": "Canonical bilingual (EN/HI) Brahma Vani narration scripts for Paramdham, Akshar Purush & Kshar Purush 3D Atlas. Decoupled from TTS engine so voice/provider can be swapped anytime without changing scripts.",
+  "entries": [
+    {
+      "id": "cosmos-overview",
+      "en": "Behold the three cosmic realms revealed in Virat Pat Darshan: perishable Kshar Purush with its fourteen Lokas governed by Lord Brahma’s three hundred eleven point zero four trillion year Mahapralaya cycle, imperishable Akshar Purush with its fourfold Chatushpad Vibhuti, and eternal Aksharateet Paramdham beyond all time and dissolution.",
+      "hi": "विराट पट दर्शन में प्रकट तीन ब्रह्मांडीय धामों के दर्शन कीजिए — ब्रह्मा जी के तीन सौ ग्यारह दशमलव शून्य चार ट्रिलियन वर्ष के महाप्रलय चक्र से बंधा क्षर पुरुष और उसके चौदह लोक, अविनाशी अक्षर पुरुष की चतुष्पाद विभूति, तथा काल और प्रलय से परे नित्य अखंड अक्षरातीत परमधाम।"
+    },
+    {
+      "id": "inner-rangmahal",
+      "en": "Shri Rangmahal, the radiant two hundred one faceted, ten-Bhom divine palace at the heart of Paramdham. From the Mool Milava throne hall on Bhom one through the twelve-thousand-mirror Bhulavani, the swinging Do Tali and Char Tali Hindolas, up to the Akashi Chandni rooftop of twelve thousand golden domes, Rangmahal is the eternal home of Shri Raj Ji, Shri Shyamaji, and the twelve thousand Brahmatmas.",
+      "hi": "श्री रंगमहल — परमधाम के हृदय में स्थित दो सौ एक पहल और दस भोम का दिव्य नूरमयी महल। प्रथम भोम के मूल मिलावा से लेकर बारह हजार दर्पणों की भुलवनी, दो ताली व चार ताली हिंडोले, तथा दसवीं भोम की आकाशी चांदनी तक, यह श्री राजजी, श्री श्यामाजी और ब्रह्मसृष्टियों का अखंड निजघर है।"
+    },
+    {
+      "id": "inner-akshardham",
+      "en": "To the east of Rangmahal rises Shri Akshardham, the luminous white-marble and diamond palace framed by four Chandni Chowks, where Akshar Brahma contemplates the eternal Leela of Paramdham.",
+      "hi": "रंगमहल के पूर्व में स्थित श्री अक्षरधाम — चार चांदनी चौकों से सुशोभित श्वेत हीरामयी महल, जहाँ से अक्षर ब्रह्म परमधाम की नित्य अखंड लीला के दर्शन करते हैं।"
+    },
+    {
+      "id": "inner-pukhraj",
+      "en": "To the north shines Pukhraj Pahad, the golden-topaz sacred mountain crowned by Akashi Mahal and Bangla Ji, with crystal cascades flowing through Adhbeech Kund and Mool Kund.",
+      "hi": "उत्तर दिशा में विराजमान पुखराज पहाड़ — स्वर्णिम पुखराज मणियों का दिव्य पर्वत, जिसके शिखर पर आकाशी महल और बंगला जी शोभायमान हैं तथा अधबीच कुंड और मूल कुंड से अमृत जल प्रवाहित होता है।"
+    },
+    {
+      "id": "inner-yamuna",
+      "en": "To the west flows celestial Shri Yamuna Ji, spanned by the five-Bhom jeweled marble Kel Pul and Bat Pul bridges and lined with seven luminous ghats including Patghat and Bat Ghat.",
+      "hi": "पश्चिम दिशा में प्रवाहित श्री यमुना जी — पांच भोम के रत्नजड़ित केल पुल व बट पुल से सुशोभित, तथा पटघाट और बटघाट सहित सात दिव्य घाटों से अलंकृत।"
+    },
+    {
+      "id": "inner-hauz-kausar",
+      "en": "To the south shimmers Hauz Kausar, the tranquil turquoise-emerald nectar lake enclosing the sixty-four-faceted Tapu Mahal pavilion and jeweled descending steps.",
+      "hi": "दक्षिण दिशा में शोभायमान हौज कौसर तालाब — नीलमणि और पन्ने की आभा वाला अमृत सरोवर, जिसके मध्य चौंसठ पहल का टापू महल विराजमान है।"
+    },
+    {
+      "id": "inner-bat-peepal",
+      "en": "Bat-Peepal ki Chauki in the southern gardens, graced by seventy-five sacred groves of intertwined golden-emerald Banyan and Peepal trees.",
+      "hi": "दक्षिण के उपवनों में बट-पीपल की चौकी — पचहत्तर दिव्य बट और पीपल की वाटिकाओं से सुशोभित शांत और आनंदमयी स्थान।"
+    },
+    {
+      "id": "inner-west-gardens",
+      "en": "Noorbagh and Phoolbagh — two hundred celestial gardens illuminated by sixty-six thousand pillars of living Noor light and endless multi-hued divine blossoms.",
+      "hi": "नूरबाग और फूलबाग — छियासठ हजार नूर के स्तंभों और असंख्य दिव्य पुष्पों से सुशोभित दो सौ अखंड उपवन।"
+    },
+    {
+      "id": "inner-kunj-nikunj",
+      "en": "Kunjvan and Nikunjvan to the northwest, shaded by jeweled floral bowers and the twenty-four Haans Mahal sanctuaries of intimate divine Leela.",
+      "hi": "उत्तर-पश्चिम में कुंजवन और निकुंजवन — रत्नजड़ित लता-मंडपों और चौबीस हांस महल की मधुर लीला स्थली।"
+    },
+    {
+      "id": "inner-east-7vans",
+      "en": "The Seven Eastern Vans — Bada Van, Amritvan, Madhuban, Mahaban, Kadalivan, Tadvan, and Anarvan — encircling the radiant eastern Chandni Chowk.",
+      "hi": "पूर्व के सात दिव्य वन — बड़ा वन, अमृतवन, मधुबन, महाबन, कदलीवन, ताड़वन और अनारवन — जो पूर्वी चांदनी चौक की शोभा बढ़ाते हैं।"
+    },
+    {
+      "id": "inner-north-vans",
+      "en": "Lal Chabutara, Tadvan, and Badovan — the royal crimson-ruby terrace and fragrant northern celestial groves.",
+      "hi": "लाल चबूतरा, ताड़वन और बड़ोवन — माणिक्य की आभा वाला राजसी चबूतरा और उत्तर के सुगंधित दिव्य वन।"
+    },
+    {
+      "id": "parikrama-4",
+      "en": "Parikrama Four — the glowing crimson-ruby Manik Pahad mountain range and Mahavan surrounding the inner sanctuaries of Paramdham.",
+      "hi": "चौथी परिक्रमा — दैदीप्यमान माणिक पहाड़ की पर्वत श्रृंखला और महावन, जो परमधाम के भीतरी धामों को घेरे हुए हैं।"
+    },
+    {
+      "id": "parikrama-7",
+      "en": "Parikrama Seven, Badi Raang — the Eight Divine Oceans from Noor Sagar to Sarvaras Meher Sagar and Eight Celestial Lands, untouched by time or dissolution forever.",
+      "hi": "सातवीं परिक्रमा बड़ी रांग — नूर सागर से सर्वरस मेहर सागर तक आठ दिव्य सागर और आठ जमीन, जो काल और प्रलय से सदैव अतीत हैं।"
+    },
+    {
+      "id": "ak-all",
+      "en": "Akshar Purush, the imperishable Chatushpad Vibhuti spanning four Pads: Sat-Swaroop, Keval Brahma, Sabalik Brahma, and Avyakrit Brahma. Above all perishable universes, Akshar serves as the immutable bridge between transient Kshar and eternal Aksharateet Paramdham.",
+      "hi": "अक्षर पुरुष — अविनाशी चतुष्पाद विभूति, जो सत्-स्वरूप, केवल ब्रह्म, सबलिक ब्रह्म और अव्याकृत ब्रह्म के चार पादों में विभक्त है। यह नश्वर क्षर और अखंड अक्षरातीत परमधाम के मध्य अविनाशी सेतु है।"
+    },
+    {
+      "id": "ak-sat",
+      "en": "Pad One, Sat-Swaroop Brahma — the highest pure-Noor terrace of Akshar, shining in crystalline white-gold radiance beyond intellect and form.",
+      "hi": "प्रथम पाद सत्-स्वरूप ब्रह्म — अक्षर का सर्वोच्च शुद्ध नूरमयी धाम, जो बुद्धि और आकार से परे दिव्य प्रकाश में विराजमान है।"
+    },
+    {
+      "id": "ak-keval",
+      "en": "Pad Two, Keval Brahma and Anand Yogmaya — the golden Divya Brahmapur reflecting the miniature Yamuna and Hindolas of Paramdham.",
+      "hi": "द्वितीय पाद केवल ब्रह्म और आनंद योगमाया — दिव्य ब्रह्मपुर, जहाँ परमधाम की यमुना और हिंडोलों का निर्मल प्रतिबिंब झलकता है।"
+    },
+    {
+      "id": "ak-sabalik-lake",
+      "en": "Pad Three Point One, Sabalik Brahma — the emerald lotus lake, Mahamadi Bahisht golden pavilions, and cascading nectar waterfalls.",
+      "hi": "पाद तीन दशमलव एक सबलिक ब्रह्म — पन्ने की आभा वाला कमल सरोवर, महामदी बहिश्त के स्वर्ण मंडप और अमृत झरने।"
+    },
+    {
+      "id": "ak-sabalik-raas",
+      "en": "Pad Three Point Two, Akhand Raas Lila — the eternal moonlit Raas Mandala where divine bliss dances in unbroken harmony.",
+      "hi": "पाद तीन दशमलव दो अखंड रास लीला — शीतल चांदनी में नित्य अखंड रास मंडल की दिव्य आनंद लीला।"
+    },
+    {
+      "id": "ak-sabalik-braj",
+      "en": "Pad Three Point Three, Braj Lila — the pastoral Kadamba groves, sacred Kamdhenu cows, and winding Yamuna waters of eternal Braj.",
+      "hi": "पाद तीन दशमलव तीन ब्रजलीला — कदम्ब के उपवन, कामधेनु गौएं और पावन यमुना तट की मधुर नित्य ब्रजलीला।"
+    },
+    {
+      "id": "ak-sabalik-chid",
+      "en": "Pad Three Point Four, Chidananda Lahari and Shivakalyani Shakti — the luminous ocean of conscious bliss waves.",
+      "hi": "पाद तीन दशमलव चार चिदानन्द लहरी और शिवकल्याणी शक्ति — चेतन आनंद की दिव्य तरंगों का प्रकाशमय सागर।"
+    },
+    {
+      "id": "ak-avy-raas",
+      "en": "Pad Four, Avyakrit Brahma — the sunlit Raas valley and Goloka reflection at the upper threshold of Avyakrit.",
+      "hi": "पाद चार अव्याकृत ब्रह्म — अव्याकृत के ऊपरी सोपान पर रास घाटी और गोलोक का दिव्य प्रतिबिंब।"
+    },
+    {
+      "id": "ak-avy-islands",
+      "en": "Avyakrit Four Islands — Vishnu Lok, Nitya Vaikunth, Shwet Dweep, and Pushkar Dweep, the sixth Bahisht of Adi Narayan.",
+      "hi": "अव्याकृत के चार द्वीप — विष्णु लोक, नित्य वैकुंठ, श्वेत द्वीप और पुष्कर द्वीप, आदि नारायण का छठवां बहिश्त।"
+    },
+    {
+      "id": "ak-avy-sumangala",
+      "en": "Sumangala Shakti flanked by Avaran and Vikshep — the sanctuary of liberated sages and devotees.",
+      "hi": "सुमंगला शक्ति, आवरण और विक्षेप सहित — सिद्ध मुनियों और प्रेमभक्तों का पावन विश्राम धाम।"
+    },
+    {
+      "id": "ak-avy-rainbow",
+      "en": "The Seven Rainbow Voids governed by five subtle Shaktis — the seventh Bahisht attained by realized Maharshis.",
+      "hi": "इंद्रधनुषी सात शून्य और पांच सूक्ष्म शक्तियाँ — महान महर्षियों द्वारा प्राप्त सातवां बहिश्त।"
+    },
+    {
+      "id": "ak-avy-kaal",
+      "en": "Kaal-Niranjan on the alpine horizon — presiding over Adhyatma, Adhidaiv, and Adhibhut, from which Kshar Purush’s Mahatattva reflects.",
+      "hi": "हिम शिखरों पर विराजमान काल-निरंजन — अध्यात्म, अधिदैव और अधिभूत के अधिष्ठाता, जिनसे क्षर का महत्तत्व प्रतिबिंबित होता है।"
+    },
+    {
+      "id": "ak-avy-pranav",
+      "en": "Par Pranav Brahma with Goddess Gayatri and five Vedas, paired with Apar Pranav and Rohini Shakti — the exact threshold from which perishable Kshar Purush emanates.",
+      "hi": "पर प्रणव ब्रह्म गायत्री व पांच वेदों सहित, तथा अपर प्रणव और रोहिनी शक्ति — यही वह सीमा है जहाँ से नश्वर क्षर पुरुष का विस्तार होता है।"
+    },
+    {
+      "id": "ks-all",
+      "en": "Kshar Purush, the perishable cosmic egg emanating beneath Apar Pranav, houses all fourteen planetary planes from tripartite Satya Lok down to jewel-lit Patal, anchored by Sheshshayi Narayan. Kshar Purush is bound by Lord Brahma’s one hundred year cosmic lifespan — three hundred eleven point zero four trillion human years, spanning thirty-six thousand Kalpas and thirty-six million Chaturyugas. Every four point three two billion year Kalpa brings Naimittik Pralay; every one hundred Brahma years brings Prakritik Mahapralay, dissolving and rebuilding the entire Brahmanda. We currently stand in Brahma’s fifty-first year, Shveta-Varaha Kalpa, seventh Manvantara, twenty-eighth Chaturyuga, Kali Yuga. Above Brahma, Kshar itself is the dream-play of Avyakrit Akshar Brahma, dissolving in Atyantika Mahapralay while eternal Aksharateet Paramdham remains untouched by time.",
+      "hi": "क्षर पुरुष का ब्रह्मांड अपर प्रणव के नीचे प्रकट होता है, जिसमें त्रिमुखी सत्य लोक से पाताल लोक तक चौदह लोक और आधार में शेषशायी नारायण विराजमान हैं। क्षर पुरुष ब्रह्मा जी के सौ वर्षों — अर्थात तीन सौ ग्यारह दशमलव शून्य चार ट्रिलियन मानव वर्षों और छत्तीस हजार कल्पों की समय-सीमा से बंधा है। प्रत्येक चार दशमलव तीन दो अरब वर्ष के कल्प के अंत में नैमित्तिक प्रलय और सौ ब्रह्म वर्षों के पूर्ण होने पर प्राकृत महाप्रलय होता है, जिसमें संपूर्ण ब्रह्मांड लय होकर पुनः निर्मित होता है। वर्तमान में हम ब्रह्मा जी के इक्यावनवें वर्ष, श्वेत-वाराह कल्प, सातवें मन्वंतर के अट्ठाईसवें चतुर्युग के कलियुग में हैं। ब्रह्मा जी से भी ऊपर, संपूर्ण क्षर अव्याकृत अक्षर ब्रह्म का स्वप्न-विस्तार है जो आत्यंतिक महाप्रलय में लय हो जाता है, जबकि अक्षरातीत परमधाम सदैव अखंड और कालातीत है।"
+    },
+    {
+      "id": "ks-apex",
+      "en": "Kshar Apex — Cosmic Mahavishnu, the fourfold Chaturvyuha of Vasudeva, Sankarshana, Pradyumna, and Aniruddha, the inverted Sansar Vriksha, and the five concentric coverings including Ashta Avaran and Prakrit Pralay.",
+      "hi": "क्षर शीर्ष — महाविष्णु, वासुदेव-संकर्षण-प्रद्युम्न-अनिरुद्ध का चतुर्व्यूह, उल्टा संसार वृक्ष, तथा अष्ट आवरण और प्राकृत प्रलय सहित पांच ब्रह्मांडीय आवरण।"
+    },
+    {
+      "id": "ks-1-satya",
+      "en": "One, Satya Lok — the tripartite crown of Kshar Purush uniting Brahmapuri of Lord Brahma and Goddess Saraswati, Vaikunth Dham of Lord Vishnu and Mahalakshmi, and Mount Kailash of Lord Shiva and Parvati. Untouched by Kalpa dissolution, it dissolves only in Mahapralay at the close of Brahma’s one hundred year lifespan.",
+      "hi": "प्रथम सत्य लोक — ब्रह्मा-सरस्वती की ब्रह्मपुरी, विष्णु-महालक्ष्मी का वैकुंठ धाम और शिव-पार्वती के कैलाश का त्रिमुखी शिखर। यह नैमित्तिक प्रलय से सुरक्षित रहता है और सौ ब्रह्म वर्षों के महाप्रलय में ही लय होता है।"
+    },
+    {
+      "id": "ks-2-tap",
+      "en": "Two, Tap Lok — the Himalayan hermitage plane of perfected Tapasvis absorbed in eternal Vedic contemplation and sacred Yajna fires.",
+      "hi": "द्वितीय तप लोक — सिद्ध तपस्वी महर्षियों और अखंड यज्ञ-अग्नि का पावन तपोवन।"
+    },
+    {
+      "id": "ks-3-jan",
+      "en": "Three, Jan Lok — the pearl-white wisdom pavilions of Brahma’s four eternal child-sages, the Sanakadi Kumaras.",
+      "hi": "तृतीय जन लोक — ब्रह्मा जी के चार मानस पुत्रों, सनकादि कुमारों का निर्मल ज्ञान धाम।"
+    },
+    {
+      "id": "ks-4-mahar",
+      "en": "Four, Mahar Lok — the golden court of Maharishi Bhrigu and Dharmaraj, standing at the boundary above the three Kalpa-perishable worlds.",
+      "hi": "चतुर्थ महर् लोक — महर्षि भृगु और धर्मराज की स्वर्ण सभा, जो प्रलयशील तीन लोकों की सीमा के ऊपर स्थित है।"
+    },
+    {
+      "id": "ks-5-svar",
+      "en": "Five, Svar Lok — Indrapuri, the golden palace of Lord Indra, Airavata, Kalpavriksha, and Nandana-Vana gardens, swept away every four point three two billion year Kalpa in Naimittik Pralay.",
+      "hi": "पंचम स्वर् लोक — देवराज इंद्र की स्वर्ण नगरी अमरावती, ऐरावत, कल्पवृक्ष और नंदनवन, जो प्रत्येक चार दशमलव तीन दो अरब वर्ष के कल्प के अंत में नैमित्तिक प्रलय में लय होता है।"
+    },
+    {
+      "id": "ks-6-bhuvar",
+      "en": "Six, Bhuvar Lok — the luminous solar atmospheric plane of Surya Dev’s seven-horse chariot, Siddhas, and Pitrs.",
+      "hi": "षष्ठ भुवर् लोक — सप्त-अश्व सूर्य रथ, सिद्धों और पितरों का तेजस्वी अंतरिक्ष लोक।"
+    },
+    {
+      "id": "ks-7-bhu",
+      "en": "Seven, Pruthvi or Bhu Lok — the mortal Karma-Bhumi of Saptadweepa and Mount Meru, the rare plane where human souls can receive Tartam knowledge and awaken beyond all fourteen Lokas.",
+      "hi": "सप्तम पृथ्वी या भू लोक — सप्तद्वीप और सुमेरु पर्वत की कर्मभूमि, जहाँ मानव जीवन में तारतम ज्ञान पाकर आत्मा चौदह लोकों से पार जागृत हो सकती है।"
+    },
+    {
+      "id": "ks-8-atal",
+      "en": "Eight, Atal Lok — the first subterranean realm ruled by Balasura, filled with opulent crimson-obsidian illusion citadels.",
+      "hi": "अष्टम अतल लोक — बलासुर द्वारा शासित प्रथम अधोलोक, मायावी वैभव और रत्न-दुर्गों का लोक।"
+    },
+    {
+      "id": "ks-9-vital",
+      "en": "Nine, Vital Lok — sanctified by Golden Hatakeshwar Mahadev, Goddess Bhavani, Sacred Nandi, and the flowing liquid-gold Hataki River.",
+      "hi": "नवम वितल लोक — स्वर्ण हाटकेश्वर महादेव, माता भवानी, नंदी और द्रवित स्वर्ण की हाटकी नदी से पावन लोक।"
+    },
+    {
+      "id": "ks-10-sutal",
+      "en": "Ten, Sutal Lok — the verdant emerald garden kingdom of pious King Mahabali, where Lord Vamana himself stands guard as divine protector.",
+      "hi": "दशम सुतल लोक — परम भक्त राजा महाबलि का हरित उद्यान लोक, जहाँ स्वयं भगवान वामन द्वारपाल के रूप में रक्षा करते हैं।"
+    },
+    {
+      "id": "ks-11-talatal",
+      "en": "Eleven, Talatal Lok — the arcane architectural citadels of Maya Danava, protected by Lord Shiva Tripurantaka.",
+      "hi": "एकादश तलातल लोक — दिव्य वास्तुकार मयासुर के मायावी दुर्ग, जिन्हें भगवान शिव का संरक्षण प्राप्त है।"
+    },
+    {
+      "id": "ks-12-mahatal",
+      "en": "Twelve, Mahatal Lok — the emerald subterranean caverns of Kadru’s many-hooded Naga kings crowned with glowing gems.",
+      "hi": "द्वादश महातल लोक — कद्रू पुत्र बहु-फण नागराजों की मणि-ज्योतिर्मय पाताल गुफाएं।"
+    },
+    {
+      "id": "ks-13-rasatal",
+      "en": "Thirteen, Rasatal Lok — the bronze subterranean bastions of the valiant Daitya and Nivatakavacha warrior clans.",
+      "hi": "त्रयोदश रसातल लोक — पराक्रमी दैत्यों और निवातकवच योद्धाओं के पाताल दुर्ग।"
+    },
+    {
+      "id": "ks-14-patal",
+      "en": "Fourteen, Patal Lok — the jewel-lit Nagalok of Vasuki, illuminated entirely by the radiant sapphire Nagamanis atop serpent hoods.",
+      "hi": "चतुर्दश पाताल लोक — नागराज वासुकि का रत्नदीप नागलोक, जो नागफणों की नीलमणि प्रभा से जगमगाता है।"
+    },
+    {
+      "id": "ks-15-narayan",
+      "en": "The Foundation Base, Sheshshayi Narayan — reclining in serene Yoganidra upon the shimmering coils and seven protective hoods of Ananta Sheshnag afloat on the cosmic Ksheera-Sagar ocean, upholding the entire fourteen-Lok Brahmanda from below.",
+      "hi": "आधार धाम शेषशायी नारायण — क्षीरसागर की तरंगों पर अनंत शेषनाग की कुंडली और सप्त-फण छत्र के नीचे योगनिद्रा में विराजमान, जो संपूर्ण चौदह लोकों के ब्रह्मांड को नीचे से धारण करते हैं।"
+    }
+  ]
+}
