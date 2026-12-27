@@ -2460,6 +2460,20 @@
     indra3D.grp.position.set(-2, 3.5, 3);
     svarGrp.add(indraMain, indraWingL, indraWingR, indraLotus, indra3D.grp);
 
+    // Sacred Four-Tusked White Elephant Airavata (Chaturdanta, SH-07) grounded cleanly on Svar Lok court (y = 1.42)
+    const airavataGrp = new THREE.Group();
+    airavataGrp.position.set(-15.5, 1.42, 8.5);
+    airavataGrp.rotation.y = 0.42;
+    const airavataFauna = makePhotorealisticFauna('./fauna-flora/airavata_elephant.jpg', 9.2, 9.2);
+    const airavataShadow = new THREE.Mesh(
+      new THREE.CircleGeometry(3.3, 24),
+      new THREE.MeshBasicMaterial({ color: 0x1c1917, transparent: true, opacity: 0.38, depthWrite: false })
+    );
+    airavataShadow.rotation.x = -Math.PI / 2;
+    airavataShadow.position.y = 0.03;
+    airavataGrp.add(airavataFauna, airavataShadow);
+    svarGrp.add(airavataGrp);
+
     // Glowing Kalpavriksha Wish-Fulfilling Celestial Tree!
     const kalpaGrp = new THREE.Group();
     kalpaGrp.position.set(18, 1.4, 16);
@@ -2597,6 +2611,8 @@
         ap.kg.rotation.y += step * 0.9;
       });
       parijataPetals.update(time);
+      const ab = Math.sin(time * 1.45) * 0.5 + 0.5;
+      airavataFauna.scale.set(1 - ab * 0.005, 1 + ab * 0.014, 1);
     });
 
     orderedLayers.push({ idx: 5, grp: svarGrp });

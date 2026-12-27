@@ -24,6 +24,7 @@
 - [x] `REV-03` — **Refine Daitya War-Sovereign Tilak (Rasatal Lok)** (`avatars/rasatal_daitya_warriors.jpg`) → *Replace Vaishnava Urdhva-Pundra tilak with traditional Shaiva Tripundra or plain crimson/gold warrior tilak*
 - [x] `REV-04` — **Upgrade Sheshshayi Narayan + Realistic Multi-Hooded Sheshnag & Brahma on Navel Lotus** (`avatars/sheshshayi_narayan.jpg`) → *Cinematic lifelike Narayan reclining in Yoganidra on massive realistic coiled multi-hooded Ananta Sheshnag, with blooming pink lotus rising from his navel and realistic 4-headed Lord Brahma Ji seated atop holding Vedas & lotus (ref: user-uploaded Sheshnag/Brahma reference)*
 - [x] `REV-05` — **Upgrade Lord Brahma Ji to More Lifelike / Realistic Presence** (`avatars/brahma.jpg`) → *More realistic, lifelike celestial sage-creator Brahma Ji with natural skin texture, flowing white beard, serene living eyes, and realistic lotus/Vedas (less stiff plastic/statue look)*
+- [x] `REV-06` — **Add 4 Symmetrical Tusks (*Chaturdanta*) to Airavata (`SH-07`)** (`fauna-flora/airavata_elephant.jpg`) → *Refined to 4 symmetrical curved ivory tusks (2 on each side of trunk) on pure `#000000` with authentic golden nettipattam, crimson-gold jhul, garland, and anklets; HQ archived & wired into Svar Lok Indrapuri*
 
 ---
 
@@ -34,7 +35,7 @@
 - [x] `SH-04` — **Spotted Forest Deer (*Mriga*)** (`fauna-flora/spotted_deer.jpg`) → *Tap/Mahar Lok hermitages, Akshar Braj, Paramdham Kunjvan*
 - [x] `SH-05` — **Bat-Pipal Sacred Banyan & Peepal** (`fauna-flora/bat_pipal_trees.jpg`) → *Tap/Mahar Lok ashrams, Paramdham Bat-Pipal (75 gardens)*
 - [x] `SH-06` — **Indian Peacock (Fanned Plumes)** (`fauna-flora/peacock.jpg`) → *Svar Lok, Sutal Lok, Akshar Pad III Raas/Braj, Paramdham Vans*
-- [ ] `SH-07` — **White Elephant (*Airavata*)** (`fauna-flora/airavata_elephant.jpg`) → *Svar Lok Indrapuri, Akshar ceremonial groves*
+- [x] `SH-07` — **White Elephant (*Airavata*)** (`fauna-flora/airavata_elephant.jpg`) → *Svar Lok Indrapuri, Akshar ceremonial groves*
 - [ ] `SH-08` — **Celestial Songbirds (Parrot & Maina)** (`fauna-flora/songbirds.jpg`) → *Svar Lok, Akshar groves, Paramdham 7 Vans*
 - [ ] `SH-09` — **Lush Celestial Meadow Grass** (`fauna-flora/celestial_grass.jpg`) → *Svar Nandana-Vana, Sutal gardens, Akshar Braj, Paramdham Doob-Dulicha*
 - [ ] `SH-10` — **Sacred Lotus & Floral Cluster** (`fauna-flora/sacred_flowers.jpg`) → *All sacred ponds, rivers & gardens*
