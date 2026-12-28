@@ -424,8 +424,8 @@
       </button>
     </div>
 
-    <!-- Floating Left Detailed Realm Explorer Panel (Active inside Enter Akshar / Enter Kshar 14+1) -->
-    <aside id="realmExplorerPanel" class="hidden pointer-events-auto rounded-2xl bg-white/92 dark:bg-[#0a101c]/88 glass-panel border border-slate-200 dark:border-slate-700/80 shadow-2xl overflow-hidden max-h-[calc(100vh-140px)] flex flex-col">
+    <!-- Floating Left Detailed Realm Explorer Panel (Opaque Content Pane per Apple HIG — Liquid Glass reserved for floating controls only) -->
+    <aside id="realmExplorerPanel" class="hidden pointer-events-auto rounded-2xl bg-white dark:bg-[#0a101c] border border-slate-200 dark:border-slate-700/80 shadow-2xl overflow-hidden max-h-[calc(100vh-140px)] flex flex-col">
       <div class="px-3.5 py-2.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-1.5 bg-slate-50/80 dark:bg-[#0f1728]/90">
         <div class="min-w-0">
           <div id="realmPanelEyebrow" class="text-[10px] font-bold uppercase tracking-wider text-coolblue-600 dark:text-coolblue-400">Ultra-Detailed PBR Realm</div>
@@ -450,8 +450,8 @@
       <div id="realmZoneDetail" class="px-3 py-2.5 border-t border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-[#080e1a]/95 overflow-y-auto max-h-[200px] text-[11px] leading-relaxed"></div>
     </aside>
 
-    <!-- Floating Left 10-Bhom Inside Cross-Section Panel -->
-    <aside id="bhomInspectorPanel" class="hidden pointer-events-auto rounded-2xl bg-white/95 dark:bg-[#0a101c]/95 glass-panel border border-slate-200 dark:border-slate-700/80 shadow-2xl overflow-hidden max-h-[calc(100vh-140px)] flex flex-col">
+    <!-- Floating Left 10-Bhom Inside Cross-Section Panel (Opaque Content Pane per Apple HIG) -->
+    <aside id="bhomInspectorPanel" class="hidden pointer-events-auto rounded-2xl bg-white dark:bg-[#0a101c] border border-slate-200 dark:border-slate-700/80 shadow-2xl overflow-hidden max-h-[calc(100vh-140px)] flex flex-col">
       <div class="px-3.5 py-2.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 bg-slate-50/70 dark:bg-[#0f172a]/80">
         <div class="min-w-0">
           <div class="text-[10px] font-bold uppercase tracking-wider text-coolblue-600 dark:text-coolblue-400">180° Architectural Cross-Section</div>
@@ -494,8 +494,8 @@
       </div>
     </aside>
 
-    <!-- Floating Place Inspector Card -->
-    <div id="placeCard" class="hidden pointer-events-auto rounded-2xl bg-white/95 dark:bg-[#0a101c]/95 glass-panel border border-slate-200 dark:border-slate-700/80 shadow-2xl overflow-hidden max-h-[calc(100vh-140px)] flex flex-col">
+    <!-- Place Inspector Card (Opaque Content Card per Apple HIG — never Liquid Glass) -->
+    <div id="placeCard" class="hidden pointer-events-auto rounded-2xl bg-white dark:bg-[#0a101c] border border-slate-200 dark:border-slate-700/80 shadow-2xl overflow-hidden max-h-[calc(100vh-140px)] flex flex-col">
       <div class="px-3.5 py-2.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 bg-slate-50/80 dark:bg-[#0f1728]/95">
         <span id="placeNakshaBadge" class="px-2 py-0.5 rounded-md text-[10px] font-mono font-semibold bg-coolblue-600/15 text-coolblue-600 dark:text-coolblue-300 border border-coolblue-500/30">
           Naksha 2–29
@@ -6996,8 +6996,13 @@
 
       function syncVpAntahkarana() {
         if (!window.ViratPatData) return;
-        const m = window.ViratPatData.ANTAHKARANA_MAPS[vpAntahMode];
-        vpAntahSummary.innerHTML = `<strong>${escapeHtml(m.label)}:</strong> Sat-Swaroop = <em>${escapeHtml(m.sat_swaroop)}</em> · Keval = <em>${escapeHtml(m.keval)}</em> · Sabalik = <em>${escapeHtml(m.sabalik)}</em> · Avyakrit = <em>${escapeHtml(m.avyakrit)}</em>`;
+        const plateMap = window.ViratPatData.ANTAHKARANA_MAPS.plate;
+        const altMap = window.ViratPatData.ANTAHKARANA_MAPS.pranami;
+        const m = window.ViratPatData.ANTAHKARANA_MAPS[vpAntahMode] || plateMap;
+        const divNote = vpAntahMode === 'pranami'
+          ? ` <span class="text-slate-400">(Divergence note only — 3D labels stay locked to authoritative Plate 6: Satswaroop — Vishnu = Ahankar, Avyakrit = Man)</span>`
+          : ` <span class="text-slate-400">(Authoritative canon locked on 3D labels; pranami.org swap documented as divergence)</span>`;
+        vpAntahSummary.innerHTML = `<strong>${escapeHtml(m.label)}:</strong> Satswaroop — Vishnu = <em>${escapeHtml(m.sat_swaroop)}</em> · Keval = <em>${escapeHtml(m.keval)}</em> · Sabalik = <em>${escapeHtml(m.sabalik)}</em> · Avyakrit = <em>${escapeHtml(m.avyakrit)}</em>.${divNote}`;
         document.getElementById('btnVpPlate').className = vpAntahMode === 'plate'
           ? 'py-1.5 px-2 rounded-lg text-[11px] font-semibold bg-coolblue-600 text-white transition'
           : 'py-1.5 px-2 rounded-lg text-[11px] font-semibold bg-slate-200 dark:bg-obsidian-800 text-slate-700 dark:text-slate-200 transition';
@@ -7005,10 +7010,11 @@
           ? 'py-1.5 px-2 rounded-lg text-[11px] font-semibold bg-coolblue-600 text-white transition'
           : 'py-1.5 px-2 rounded-lg text-[11px] font-semibold bg-slate-200 dark:bg-obsidian-800 text-slate-700 dark:text-slate-200 transition';
 
+        // Authoritative Plate 6 Antahkarana & JARVIS identity-label rule locked on 3D pins
         const satLm = LANDMARKS.find((l) => l.id === 'akshar-sat-swaroop');
         const avyLm = LANDMARKS.find((l) => l.id === 'akshar-avyakrit');
-        if (satLm) satLm.en = `Pad I: Sat-Swaroop (${vpAntahMode === 'plate' ? 'Ahankar' : 'Mind'})`;
-        if (avyLm) avyLm.en = `Pad IV: Avyakrit Brahma (7 Planes · ${vpAntahMode === 'plate' ? 'Man' : 'Ego'})`;
+        if (satLm) satLm.en = 'Pad I: Satswaroop — Vishnu (Ahankar)';
+        if (avyLm) avyLm.en = 'Pad IV: Avyakrit Brahma (7 Planes · Man)';
         updateProjectedPins();
       }
 
