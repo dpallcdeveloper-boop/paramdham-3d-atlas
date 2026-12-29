@@ -3902,6 +3902,59 @@
       // PROCEDURAL WATER RIPPLES & MANICURED GARDEN PARTERRE TEXTURES
       // -----------------------------------------------------------------------
       let sharedWaterTex = null;
+      const paramdhamWaterShaders = [];
+      function makeParamdhamWaterShader(opts) {
+        const o = opts || {};
+        const mat = new THREE.ShaderMaterial({
+          uniforms: {
+            uTime: { value: 0 },
+            uDeepColor: { value: new THREE.Color(o.deepColor != null ? o.deepColor : 0x073b66) },
+            uShallowColor: { value: new THREE.Color(o.shallowColor != null ? o.shallowColor : 0x22d3ee) },
+            uHighlightColor: { value: new THREE.Color(o.highlightColor != null ? o.highlightColor : 0xe0f2fe) },
+            uSpeed: { value: o.speed != null ? o.speed : 0.85 },
+            uScale: { value: o.scale != null ? o.scale : 0.14 }
+          },
+          vertexShader: [
+            'varying vec3 vWorldPos;',
+            'varying vec3 vWorldNormal;',
+            'void main() {',
+            '  vec4 wp = modelMatrix * vec4(position, 1.0);',
+            '  vWorldPos = wp.xyz;',
+            '  vWorldNormal = normalize(mat3(modelMatrix) * normal);',
+            '  gl_Position = projectionMatrix * viewMatrix * wp;',
+            '}'
+          ].join('\n'),
+          fragmentShader: [
+            'uniform float uTime;',
+            'uniform vec3 uDeepColor;',
+            'uniform vec3 uShallowColor;',
+            'uniform vec3 uHighlightColor;',
+            'uniform float uSpeed;',
+            'uniform float uScale;',
+            'varying vec3 vWorldPos;',
+            'varying vec3 vWorldNormal;',
+            'void main() {',
+            '  float t = uTime * uSpeed;',
+            '  vec2 p = vWorldPos.xz * uScale;',
+            '  float w1 = sin(p.x * 1.8 + t * 1.2) * cos(p.y * 1.6 - t * 0.95);',
+            '  float w2 = sin((p.x - p.y) * 2.4 + t * 1.5) * 0.5;',
+            '  float caustic = smoothstep(0.22, 1.12, abs(w1 + w2));',
+            '  vec3 n = normalize(vWorldNormal + vec3(w1 * 0.13, 0.0, w2 * 0.13));',
+            '  vec3 viewDir = normalize(cameraPosition - vWorldPos);',
+            '  float fresnel = pow(1.0 - max(dot(n, viewDir), 0.0), 2.7);',
+            '  vec3 lightDir = normalize(vec3(0.45, 0.82, 0.36));',
+            '  vec3 halfDir = normalize(lightDir + viewDir);',
+            '  float spec = pow(max(dot(n, halfDir), 0.0), 40.0);',
+            '  vec3 col = mix(uDeepColor, uShallowColor, clamp(0.34 + caustic * 0.40 + fresnel * 0.46, 0.0, 1.0));',
+            '  col += uHighlightColor * (spec * 0.70 + fresnel * 0.24 + caustic * 0.10);',
+            '  gl_FragColor = vec4(col, 0.96);',
+            '}'
+          ].join('\n'),
+          transparent: true
+        });
+        paramdhamWaterShaders.push(mat);
+        return mat;
+      }
       function getWaterRippleTexture() {
         if (sharedWaterTex) return sharedWaterTex;
         const c = document.createElement('canvas');
@@ -4080,8 +4133,15 @@
           hk.add(strip);
         });
 
-        // Deep Sacred Lake Surface with animated ripple caustics
-        const lake = new THREE.Mesh(new THREE.BoxGeometry(47, 1.0, 47), lakeMat);
+        // Deep Sacred Lake Surface with custom GLSL Fresnel & caustic water shader
+        const hauzShaderMat = makeParamdhamWaterShader({
+          deepColor: 0x064e5b,
+          shallowColor: 0x2dd4bf,
+          highlightColor: 0xfef9c3,
+          speed: 0.78,
+          scale: 0.18
+        });
+        const lake = new THREE.Mesh(new THREE.BoxGeometry(47, 1.0, 47), hauzShaderMat);
         lake.position.y = 2.3;
         hk.add(lake);
         animatedWaters.push(lake);
@@ -4248,8 +4308,15 @@
         bankTube.position.y = 0.78;
         scene.add(bankTube);
 
-        // Shimmering animated Yamuna Ji water ribbon
-        const riverTube = new THREE.Mesh(new THREE.TubeGeometry(riverCurve, 56, 7.6, 12, false), waterMat);
+        // Shimmering animated Yamuna Ji water ribbon with custom GLSL Sacred Water Shader
+        const yamunaShaderMat = makeParamdhamWaterShader({
+          deepColor: 0x0c3c78,
+          shallowColor: 0x38bdf8,
+          highlightColor: 0xf0f9ff,
+          speed: 1.05,
+          scale: 0.15
+        });
+        const riverTube = new THREE.Mesh(new THREE.TubeGeometry(riverCurve, 56, 7.6, 12, false), yamunaShaderMat);
         riverTube.scale.set(1, 0.22, 1);
         riverTube.position.y = 1.05;
         scene.add(riverTube);
@@ -5166,6 +5233,12 @@
         if (sharedWaterTex) {
           sharedWaterTex.offset.x = (t * 0.005) % 1;
           sharedWaterTex.offset.y = (t * 0.003) % 1;
+        }
+        if (paramdhamWaterShaders.length) {
+          const wt = prefersReducedMotionQuery && prefersReducedMotionQuery.matches ? 0 : time * 0.001;
+          for (let wi = 0; wi < paramdhamWaterShaders.length; wi++) {
+            paramdhamWaterShaders[wi].uniforms.uTime.value = wt;
+          }
         }
         animatedWaters.forEach((w) => {
           if (w.material && w.material.map && w.material.map !== sharedWaterTex) {

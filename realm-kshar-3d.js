@@ -97,6 +97,67 @@
     const layerAnimators = []; // { idx, fn(time, step) }
     const sculptedHalos = [];
     const glbMixers = [];
+    const waterShaders = [];
+
+    // Custom GLSL Sacred Water Shader (animated multi-octave ripples, Fresnel sky/gold reflection, caustic web & specular glints — zero external deps!)
+    function makeSacredWaterShaderMaterial(opts) {
+      const o = opts || {};
+      const mat = new THREE.ShaderMaterial({
+        uniforms: {
+          uTime: { value: 0 },
+          uDeepColor: { value: new THREE.Color(o.deepColor != null ? o.deepColor : 0x062c54) },
+          uShallowColor: { value: new THREE.Color(o.shallowColor != null ? o.shallowColor : 0x0ea5e9) },
+          uHighlightColor: { value: new THREE.Color(o.highlightColor != null ? o.highlightColor : 0xe0f2fe) },
+          uSpeed: { value: o.speed != null ? o.speed : 1.0 },
+          uScale: { value: o.scale != null ? o.scale : 0.35 },
+          uOpacity: { value: o.opacity != null ? o.opacity : 0.96 }
+        },
+        vertexShader: [
+          'varying vec3 vWorldPos;',
+          'varying vec3 vWorldNormal;',
+          'varying vec2 vUv;',
+          'void main() {',
+          '  vUv = uv;',
+          '  vec4 wp = modelMatrix * vec4(position, 1.0);',
+          '  vWorldPos = wp.xyz;',
+          '  vWorldNormal = normalize(mat3(modelMatrix) * normal);',
+          '  gl_Position = projectionMatrix * viewMatrix * wp;',
+          '}'
+        ].join('\n'),
+        fragmentShader: [
+          'uniform float uTime;',
+          'uniform vec3 uDeepColor;',
+          'uniform vec3 uShallowColor;',
+          'uniform vec3 uHighlightColor;',
+          'uniform float uSpeed;',
+          'uniform float uScale;',
+          'uniform float uOpacity;',
+          'varying vec3 vWorldPos;',
+          'varying vec3 vWorldNormal;',
+          'varying vec2 vUv;',
+          'void main() {',
+          '  float t = uTime * uSpeed;',
+          '  vec2 p = vWorldPos.xz * uScale;',
+          '  float w1 = sin(p.x * 1.9 + t * 1.35) * cos(p.y * 1.7 - t * 1.1);',
+          '  float w2 = sin((p.x + p.y) * 2.6 - t * 1.75) * 0.5;',
+          '  float w3 = cos(length(p) * 3.2 - t * 2.1) * 0.35;',
+          '  float caustic = smoothstep(0.25, 1.15, abs(w1 + w2 + w3));',
+          '  vec3 n = normalize(vWorldNormal + vec3((w1 + w2) * 0.14, 0.0, (w2 - w3) * 0.14));',
+          '  vec3 viewDir = normalize(cameraPosition - vWorldPos);',
+          '  float fresnel = pow(1.0 - max(dot(n, viewDir), 0.0), 2.8);',
+          '  vec3 lightDir = normalize(vec3(0.45, 0.82, 0.36));',
+          '  vec3 halfDir = normalize(lightDir + viewDir);',
+          '  float spec = pow(max(dot(n, halfDir), 0.0), 42.0);',
+          '  vec3 col = mix(uDeepColor, uShallowColor, clamp(0.32 + caustic * 0.42 + fresnel * 0.48, 0.0, 1.0));',
+          '  col += uHighlightColor * (spec * 0.72 + fresnel * 0.24 + caustic * 0.10);',
+          '  gl_FragColor = vec4(col, uOpacity);',
+          '}'
+        ].join('\n'),
+        transparent: true
+      });
+      waterShaders.push(mat);
+      return mat;
+    }
 
     function tag(obj, landmarkId) {
       obj.traverse((c) => {
@@ -1881,9 +1942,17 @@
     const POND_R = 5.2;
     const hamsaPond = new THREE.Group();
     hamsaPond.position.set(0, 0.25, POND_Z);
+    const pondWaterMat = makeSacredWaterShaderMaterial({
+      deepColor: 0x07416b,
+      shallowColor: 0x22d3ee,
+      highlightColor: 0xfef9c3,
+      speed: 0.9,
+      scale: 0.55,
+      opacity: 0.95
+    });
     const pondWater = new THREE.Mesh(
       new THREE.CylinderGeometry(POND_R, POND_R + 0.25, 0.35, 36),
-      new THREE.MeshStandardMaterial({ color: 0x0ea5e9, emissive: 0x0369a1, emissiveIntensity: 0.28, roughness: 0.14, metalness: 0.32 })
+      pondWaterMat
     );
     const pondRim = new THREE.Mesh(new THREE.TorusGeometry(POND_R + 0.15, 0.30, 10, 48), goldMat);
     pondRim.rotation.x = Math.PI / 2;
@@ -3302,7 +3371,15 @@
       new THREE.Vector3(36, 1.85, -4),
       new THREE.Vector3(52, 1.85, -6)
     ]);
-    const hatakiRiver = new THREE.Mesh(new THREE.TubeGeometry(hatakiCurve, 56, 2.8, 10, false), goldRiverMat);
+    const hatakiShaderMat = makeSacredWaterShaderMaterial({
+      deepColor: 0x92400e,
+      shallowColor: 0xf59e0b,
+      highlightColor: 0xfef08a,
+      speed: 1.25,
+      scale: 0.28,
+      opacity: 0.97
+    });
+    const hatakiRiver = new THREE.Mesh(new THREE.TubeGeometry(hatakiCurve, 56, 2.8, 10, false), hatakiShaderMat);
     hatakiRiver.scale.set(1, 0.22, 1);
     hatakiRiver.position.y = 1.4;
     vitalGrp.add(hatakiRiver);
@@ -4188,7 +4265,15 @@
     const narGrp = new THREE.Group();
     narGrp.position.y = -126;
 
-    const cosmicSea = new THREE.Mesh(new THREE.CylinderGeometry(44, 46, 2.8, 64), oceanMat);
+    const ksheeraOceanShaderMat = makeSacredWaterShaderMaterial({
+      deepColor: 0x0c244a,
+      shallowColor: 0x38bdf8,
+      highlightColor: 0xf0f9ff,
+      speed: 0.72,
+      scale: 0.16,
+      opacity: 0.98
+    });
+    const cosmicSea = new THREE.Mesh(new THREE.CylinderGeometry(44, 46, 2.8, 64), [goldMat, ksheeraOceanShaderMat, oceanMat]);
     const seaRim = new THREE.Mesh(new THREE.TorusGeometry(44.6, 1.0, 12, 64), goldMat);
     seaRim.rotation.x = Math.PI / 2; seaRim.position.y = 1.4;
     narGrp.add(cosmicSea, seaRim);
@@ -4389,6 +4474,10 @@
         const step = (typeof dt === 'number' && dt > 0 && dt < 0.2) ? dt : 0.016;
         oceanTex.offset.x = (time * 0.032) % 1;
         oceanTex.offset.y = (time * 0.022) % 1;
+        const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        for (let w = 0; w < waterShaders.length; w++) {
+          waterShaders[w].uniforms.uTime.value = reducedMotion ? 0 : time;
+        }
         if (karmaBeamGrp.visible) {
           // Pruthvi Lok expanded Y is ~20; animate Soul-Light physically traveling along the cosmic spine!
           const u = (time * 0.22) % 1;
