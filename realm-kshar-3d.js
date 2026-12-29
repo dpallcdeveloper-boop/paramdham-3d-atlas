@@ -98,173 +98,25 @@
     const sculptedHalos = [];
     const glbMixers = [];
     const waterShaders = [];
-    const animatedPeacocks = [];
+    const articulatedAnimals = [];
+    const _sharedGltfLoader = typeof THREE.GLTFLoader === 'function' ? new THREE.GLTFLoader() : null;
 
-    // Photorealistic 3D Volumetric & Living Animated Indian Peacock (built from SH-06 Nano Banana ./fauna-flora/peacock.jpg
-    // with sculpted front/back 3D relief shells, cupped 3D tail-fan curvature, vertex-level feather shimmer,
-    // organic garden strut/patrol movement, grounded shadow & optional ./models/peacock.glb override!)
-    let _peacockTexCache = null;
-    function getPeacockTextures() {
-      if (_peacockTexCache) return _peacockTexCache;
-      const url = './fauna-flora/peacock.jpg';
-      const src = (window.__ATLAS_ASSETS__ && window.__ATLAS_ASSETS__[url]) || url;
-      const colorTex = new THREE.Texture();
-      const alphaTex = new THREE.Texture();
-      colorTex.encoding = THREE.sRGBEncoding;
-      const img = new Image();
-      img.crossOrigin = 'anonymous';
-      img.onload = () => {
-        const S = 512;
-        const cCan = document.createElement('canvas'); cCan.width = S; cCan.height = S;
-        const cCtx = cCan.getContext('2d');
-        cCtx.drawImage(img, 0, 0, S, S);
-        const aCan = document.createElement('canvas'); aCan.width = S; aCan.height = S;
-        const aCtx = aCan.getContext('2d');
-        const id = cCtx.getImageData(0, 0, S, S);
-        const ad = aCtx.createImageData(S, S);
-        const d = id.data, o = ad.data;
-        for (let i = 0; i < d.length; i += 4) {
-          const r = d[i], g = d[i + 1], b = d[i + 2];
-          const mx = Math.max(r, g, b);
-          // Crisp feather-preserving alpha key off pure #000000 studio background
-          const a = mx < 14 ? 0 : mx < 38 ? Math.round(((mx - 14) / 24) * 255) : 255;
-          o[i] = a; o[i + 1] = a; o[i + 2] = a; o[i + 3] = 255;
-        }
-        aCtx.putImageData(ad, 0, 0);
-        colorTex.image = cCan; colorTex.needsUpdate = true;
-        alphaTex.image = aCan; alphaTex.needsUpdate = true;
-      };
-      img.src = src;
-      _peacockTexCache = { colorTex, alphaTex };
-      return _peacockTexCache;
-    }
-
-    function makeVolumetricPeacockShell(w, h, segs, isBack) {
-      const geo = new THREE.PlaneGeometry(w, h, segs, segs);
-      const pos = geo.attributes.position;
-      const baseZ = new Float32Array(pos.count);
-      const fanWeight = new Float32Array(pos.count);
-      const bodyWeight = new Float32Array(pos.count);
-
-      for (let i = 0; i < pos.count; i++) {
-        const x = pos.getX(i);
-        const y = pos.getY(i);
-        const u = x / w + 0.5; // 0..1 left-to-right
-        const v = y / h + 0.5; // 0..1 bottom-to-top
-
-        // 1. Convex 3D body & neck volume (centered around u=0.47, v=0.38)
-        const duB = (u - 0.47) / 0.14;
-        const dvB = (v - 0.38) / 0.24;
-        const bDist2 = duB * duB + dvB * dvB;
-        const bBulge = Math.exp(-bDist2 * 1.45);
-        bodyWeight[i] = bBulge;
-
-        // 2. Cupped 3D peacock tail-fan curvature (upper radial arc around u=0.50, v=0.52)
-        const duF = (u - 0.50) * 2.0;
-        const dvF = (v - 0.44) * 1.85;
-        const rFan = Math.sqrt(duF * duF + dvF * dvF);
-        const isFan = v > 0.30 ? Math.min(1, Math.max(0, (rFan - 0.22) * 1.35)) : 0;
-        fanWeight[i] = isFan;
-
-        // Sculpt real front/back 3D thickness + cupped fan dish
-        const dir = isBack ? -1 : 1;
-        const bodyDepth = bBulge * 0.58 * dir;
-        const fanCup = -0.38 * (rFan * rFan) * isFan + (isBack ? -0.14 : 0.04);
-        const z = bodyDepth + fanCup;
-        pos.setZ(i, z);
-        baseZ[i] = z;
-      }
-      geo.computeVertexNormals();
-      geo.userData = { baseZ, fanWeight, bodyWeight, isBack };
-      return geo;
-    }
-
-    function makeSculpted3DPeacock(scale) {
-      const sc = scale || 1.0;
-      const g = new THREE.Group();
-      const bodyGrp = new THREE.Group();
-      const { colorTex, alphaTex } = getPeacockTextures();
-
-      const W = 5.4 * sc, H = 5.4 * sc;
-      const frontMat = new THREE.MeshStandardMaterial({
-        map: colorTex, alphaMap: alphaTex,
-        emissiveMap: colorTex, emissive: 0xfff8e7, emissiveIntensity: 0.24,
-        transparent: true, alphaTest: 0.18,
-        roughness: 0.42, metalness: 0.14, side: THREE.FrontSide
-      });
-      const backMat = new THREE.MeshStandardMaterial({
-        map: colorTex, alphaMap: alphaTex,
-        color: 0xb8d4c8,
-        emissiveMap: colorTex, emissive: 0x0f3d2e, emissiveIntensity: 0.18,
-        transparent: true, alphaTest: 0.18,
-        roughness: 0.52, metalness: 0.12, side: THREE.BackSide
-      });
-
-      const frontGeo = makeVolumetricPeacockShell(W, H, 26, false);
-      const backGeo = makeVolumetricPeacockShell(W, H, 26, true);
-      const frontMesh = new THREE.Mesh(frontGeo, frontMat);
-      const backMesh = new THREE.Mesh(backGeo, backMat);
-      // Ground feet cleanly at y = 0 (peacock claws sit at ~5% from bottom of texture)
-      frontMesh.position.y = H * 0.46;
-      backMesh.position.y = H * 0.46;
-
-      // Subtle angled side-volume fan shell so 90° side profile stays lush & 3D
-      const sideMat = new THREE.MeshStandardMaterial({
-        map: colorTex, alphaMap: alphaTex,
-        emissiveMap: colorTex, emissive: 0x164e63, emissiveIntensity: 0.16,
-        transparent: true, alphaTest: 0.24, opacity: 0.72,
-        roughness: 0.48, metalness: 0.12, side: THREE.DoubleSide
-      });
-      const sideShell = new THREE.Mesh(frontGeo, sideMat);
-      sideShell.position.set(0, H * 0.46, -0.10 * sc);
-      sideShell.rotation.y = 0.28;
-      sideShell.scale.set(0.92, 0.98, 0.85);
-
-      // Grounded soft shadow disc that moves WITH the walking peacock
-      const shadow = new THREE.Mesh(
-        new THREE.CircleGeometry(1.75 * sc, 20),
-        new THREE.MeshBasicMaterial({ color: 0x052e16, transparent: true, opacity: 0.38, depthWrite: false })
-      );
-      shadow.rotation.x = -Math.PI / 2;
-      shadow.position.y = 0.03;
-
-      bodyGrp.add(frontMesh, backMesh, sideShell);
-      g.add(bodyGrp, shadow);
-
-      // Optional rigged .glb override if ./models/peacock.glb is provided
-      if (typeof THREE.GLTFLoader === 'function') {
-        const glbKey = './models/peacock.glb';
-        const glbSrc = (window.__ATLAS_ASSETS__ && window.__ATLAS_ASSETS__[glbKey]) || glbKey;
-        const loadGlbP = () => {
-          new THREE.GLTFLoader().load(glbSrc, (gltf) => {
-            if (!gltf || !gltf.scene) return;
-            const model = gltf.scene;
-            const box = new THREE.Box3().setFromObject(model);
-            const size = new THREE.Vector3(), center = new THREE.Vector3();
-            box.getSize(size); box.getCenter(center);
-            const s = (4.6 * sc) / Math.max(0.001, size.y || size.x || size.z);
-            model.scale.setScalar(s);
-            model.position.set(-center.x * s, -box.min.y * s, -center.z * s);
-            if (gltf.animations && gltf.animations.length && typeof THREE.AnimationMixer === 'function') {
-              const mx = new THREE.AnimationMixer(model);
-              mx.clipAction(gltf.animations[0]).play();
-              glbMixers.push(mx);
-            }
-            g.add(model);
-            bodyGrp.visible = false;
-          }, undefined, () => {});
-        };
-        if (glbSrc.startsWith('data:')) loadGlbP();
-        else if (typeof fetch === 'function') fetch(glbSrc, { method: 'HEAD' }).then((r) => { if (r.ok) loadGlbP(); }).catch(() => {});
-      }
-
-      const rec = {
-        grp: g, bodyGrp, frontGeo, backGeo, shadow,
-        baseRotY: 0, phase: animatedPeacocks.length * 1.9,
-        patrolRad: 2.6 * sc
-      };
-      animatedPeacocks.push(rec);
-      return rec;
+    // Reusable config-driven articulated 3D animal spawner (backed by src/scene/animals/ -> animal-system-3d.js)
+    // Hard rule: ZERO flat 2D billboard animal bodies; feet snapped flush to y = getTerrainHeight(x, z).
+    function spawnArticulatedAnimal(species, parentGrp, x, z, rotY, getTerrainHeight, opts) {
+      const api = window.ParamdhamAnimals;
+      const terrainFn = typeof getTerrainHeight === 'function' ? getTerrainHeight : () => Number(getTerrainHeight || 0);
+      if (!api) return null;
+      const rig = api.loadAnimalAsset(THREE, species, Object.assign({
+        gltfLoader: _sharedGltfLoader,
+        probeGlb: false
+      }, opts || {}));
+      rig.root.position.set(x, terrainFn(x, z), z);
+      rig.root.rotation.y = rotY || 0;
+      parentGrp.add(rig.root);
+      const state = api.createAnimalAnimatorState(x, z, rotY || 0, terrainFn, articulatedAnimals.length * 1.73 + 0.4);
+      articulatedAnimals.push({ rig, state });
+      return rig;
     }
 
     // Custom GLSL Sacred Water Shader (animated multi-octave ripples, Fresnel sky/gold reflection, caustic web & specular glints — zero external deps!)
@@ -2276,22 +2128,12 @@
     const gangaMist = makeRisingParticles(26, 3.2, 4.6, 0xe0f2fe, 1.15, 101);
     gangaMist.pts.position.set(-10.0, 0.6, 12.2);
 
-    // Lifelike Photorealistic Sacred Nandi Bull resting cleanly ON TOP of Kailash medDais (y = 2.02, zero rock clipping, auto .glb override!)
-    const nandi = new THREE.Group();
-    nandi.position.set(5.4, 2.02, 8.8);
-    nandi.rotation.y = -0.35;
-    const nandiFauna = makePhotorealisticFauna('./fauna-flora/nandi_bull.jpg', 7.2, 7.2);
-    const nandiShadow = new THREE.Mesh(
-      new THREE.CircleGeometry(2.8, 24),
-      new THREE.MeshBasicMaterial({ color: 0x0f172a, transparent: true, opacity: 0.42, depthWrite: false })
-    );
-    nandiShadow.rotation.x = -Math.PI / 2;
-    nandiShadow.position.y = 0.03;
-    nandi.add(nandiFauna, nandiShadow);
+    // Articulated 3D Sacred Nandi Bull resting cleanly ON TOP of Kailash medDais (y = 2.0, zero rock clipping)
+    spawnArticulatedAnimal('nandi', shivaSec, 5.4, 8.8, -0.35, () => 2.0, { scale: 1.15, patrolRadius: 0 });
 
     shivaSec.add(
       kailashPeak, kailashSnowCap, kailashRidgeL, kailashRidgeR, medDais, pLotus,
-      shiva3D.grp, parvati3D.grp, trishulGrp, gangaStream, gangaMist.pts, nandi
+      shiva3D.grp, parvati3D.grp, trishulGrp, gangaStream, gangaMist.pts
     );
     satyaGrp.add(shivaSec);
 
@@ -2383,20 +2225,9 @@
       batPipal.position.set(Math.cos(a + 0.45) * 41, 1.45, Math.sin(a + 0.45) * 41);
       tapGrp.add(batPipal);
     }
-    // 2 Serene Lifelike Spotted Forest Deer (Mriga) on Tap Lok hermitage terrace (grounded at y = 2.62, clear of huts & pillars!)
+    // 2 Articulated 3D Spotted Forest Deer (Mriga) on Tap Lok hermitage terrace (feet flush at y = 2.6, clear of huts & pillars!)
     [[26, 20, -0.6], [-24, 22, 0.7]].forEach(([dx, dz, rotY]) => {
-      const deerGrp = new THREE.Group();
-      deerGrp.position.set(dx, 2.62, dz);
-      deerGrp.rotation.y = rotY;
-      const deer = makePhotorealisticFauna('./fauna-flora/spotted_deer.jpg', 5.6, 5.6);
-      const dShadow = new THREE.Mesh(
-        new THREE.CircleGeometry(2.1, 20),
-        new THREE.MeshBasicMaterial({ color: 0x1c1917, transparent: true, opacity: 0.38, depthWrite: false })
-      );
-      dShadow.rotation.x = -Math.PI / 2;
-      dShadow.position.y = 0.03;
-      deerGrp.add(deer, dShadow);
-      tapGrp.add(deerGrp);
+      spawnArticulatedAnimal('deer', tapGrp, dx, dz, rotY, () => 2.6, { scale: 1.18, patrolRadius: 2.6 });
     });
     // 10 Traditional Indian Brass Temple Deepa-Stambhas (Carved Tiered Oil-Lamp Pillars) encircling the Yajna Altar
     const tapDeepaCircle = [];
@@ -2573,20 +2404,9 @@
     dharmaraj3D.grp.position.set(0, 4.8, -7.2);
     maharGrp.add(maharLotus, dharmaraj3D.grp);
 
-    // 2 Serene Lifelike Spotted Forest Deer (SH-04) on Mahar Lok outer terrace (grounded y = 1.42, clear of r=26 colonnade)
+    // 2 Articulated 3D Spotted Forest Deer (Chital) on Mahar Lok outer terrace (feet flush at y = 1.4, clear of r=26 colonnade)
     [[34, 16, -0.65], [-34, 18, 0.72]].forEach(([dx, dz, rotY]) => {
-      const dGrp = new THREE.Group();
-      dGrp.position.set(dx, 1.42, dz);
-      dGrp.rotation.y = rotY;
-      const deer = makePhotorealisticFauna('./fauna-flora/spotted_deer.jpg', 5.8, 5.8);
-      const dSh = new THREE.Mesh(
-        new THREE.CircleGeometry(2.1, 20),
-        new THREE.MeshBasicMaterial({ color: 0x1c1917, transparent: true, opacity: 0.36, depthWrite: false })
-      );
-      dSh.rotation.x = -Math.PI / 2;
-      dSh.position.y = 0.03;
-      dGrp.add(deer, dSh);
-      maharGrp.add(dGrp);
+      spawnArticulatedAnimal('deer', maharGrp, dx, dz, rotY, () => 1.4, { scale: 1.22, patrolRadius: 2.8 });
     });
 
     // Glowing Scales of Dharma Beacon at Front Center
@@ -2697,19 +2517,8 @@
     indra3D.grp.position.set(-2, 3.5, 3);
     svarGrp.add(indraMain, indraWingL, indraWingR, indraLotus, indra3D.grp);
 
-    // Sacred Four-Tusked White Elephant Airavata (Chaturdanta, SH-07) grounded cleanly on Svar Lok court (y = 1.42)
-    const airavataGrp = new THREE.Group();
-    airavataGrp.position.set(-15.5, 1.42, 8.5);
-    airavataGrp.rotation.y = 0.42;
-    const airavataFauna = makePhotorealisticFauna('./fauna-flora/airavata_elephant.jpg', 9.2, 9.2);
-    const airavataShadow = new THREE.Mesh(
-      new THREE.CircleGeometry(3.3, 24),
-      new THREE.MeshBasicMaterial({ color: 0x1c1917, transparent: true, opacity: 0.38, depthWrite: false })
-    );
-    airavataShadow.rotation.x = -Math.PI / 2;
-    airavataShadow.position.y = 0.03;
-    airavataGrp.add(airavataFauna, airavataShadow);
-    svarGrp.add(airavataGrp);
+    // Articulated 3D Four-Tusked White Elephant Airavata (Chaturdanta) grounded cleanly on Svar Lok court (y = 1.4)
+    spawnArticulatedAnimal('airavata', svarGrp, -15.5, 8.5, 0.42, () => 1.4, { scale: 1.18, patrolRadius: 2.0 });
 
     // Glowing Kalpavriksha Wish-Fulfilling Celestial Tree!
     const kalpaGrp = new THREE.Group();
@@ -2722,15 +2531,9 @@
     kalpaGrp.add(kalpaTree, kalpaAura);
     svarGrp.add(kalpaGrp);
 
-    // 2 Photorealistic Volumetric & Living Animated Indian Peacocks grounded on Svar Lok Nandana-Vana floor (y = 1.42)
+    // 2 Articulated 3D Indian Peacocks grounded on Svar Lok Nandana-Vana floor (y = 1.4)
     [[26, 22, -0.55], [-23, 19, 0.6]].forEach(([px, pz, rotY]) => {
-      const pGrp = new THREE.Group();
-      pGrp.position.set(px, 1.42, pz);
-      pGrp.rotation.y = rotY;
-      const peacock = makeSculpted3DPeacock(1.18);
-      peacock.baseRotY = rotY;
-      pGrp.add(peacock.grp);
-      svarGrp.add(pGrp);
+      spawnArticulatedAnimal('peacock', svarGrp, px, pz, rotY, () => 1.4, { scale: 1.25, patrolRadius: 3.0 });
     });
 
     // Outer Heavenly Pavilions
@@ -3566,19 +3369,8 @@
     hataBhavani3D.grp.position.set(5.2, 2.7, -4.8);
     vitalGrp.add(hataShiva3D.grp, hataBhavani3D.grp);
 
-    // Lifelike Sacred Nandi Bull (SH-02) reverently facing Hatakeshwar Shivling (grounded y = 1.42, clear of plinth r=12.2 & Hataki river z=22)
-    const vitalNandiGrp = new THREE.Group();
-    vitalNandiGrp.position.set(0, 1.42, 15.2);
-    vitalNandiGrp.rotation.y = 0.18;
-    const vitalNandi = makePhotorealisticFauna('./fauna-flora/nandi_bull.jpg', 6.8, 6.8);
-    const vNandiShadow = new THREE.Mesh(
-      new THREE.CircleGeometry(2.6, 22),
-      new THREE.MeshBasicMaterial({ color: 0x1c1917, transparent: true, opacity: 0.38, depthWrite: false })
-    );
-    vNandiShadow.rotation.x = -Math.PI / 2;
-    vNandiShadow.position.y = 0.03;
-    vitalNandiGrp.add(vitalNandi, vNandiShadow);
-    vitalGrp.add(vitalNandiGrp);
+    // Articulated 3D Sacred Nandi Bull reverently facing Hatakeshwar Shivling (feet flush at y = 1.4)
+    spawnArticulatedAnimal('nandi', vitalGrp, 0, 15.2, 0.18, () => 1.4, { scale: 1.12, patrolRadius: 0 });
 
     // 4 Flanking Hatakeshwar Temple Shikharas (placed at r=35, completely clear of the golden Hataki River!)
     for (let t = 0; t < 4; t++) {
@@ -3719,15 +3511,9 @@
       sutalGrp.add(tr);
     }
 
-    // 2 Photorealistic Volumetric & Living Animated Indian Peacocks grounded on Sutal Lok emerald garden floor (y = 1.52, clear of fountains & shrine)
+    // 2 Articulated 3D Indian Peacocks grounded on Sutal Lok emerald garden floor (feet flush at y = 1.5, clear of fountains & shrine)
     [[14, 24, -0.45], [-14, 24, 0.45]].forEach(([px, pz, rotY]) => {
-      const pGrp = new THREE.Group();
-      pGrp.position.set(px, 1.52, pz);
-      pGrp.rotation.y = rotY;
-      const peacock = makeSculpted3DPeacock(1.18);
-      peacock.baseRotY = rotY;
-      pGrp.add(peacock.grp);
-      sutalGrp.add(pGrp);
+      spawnArticulatedAnimal('peacock', sutalGrp, px, pz, rotY, () => 1.5, { scale: 1.25, patrolRadius: 3.2 });
     });
 
     // Orbiting Golden Butterflies & Protective Sudarshana Halo above King Bali's Gate
@@ -3979,29 +3765,34 @@
       });
     }
 
-    const emeraldNagaTex = makeNagaScaleTex('#059669', '#064e3b', '#34d399');
-    const sapphireNagaTex = makeNagaScaleTex('#1d4ed8', '#172554', '#38bdf8');
-    const silverNagaTex = makeNagaScaleTex('#cbd5e1', '#475569', '#f8fafc');
-    const obsidianNagaTex = makeNagaScaleTex('#1e293b', '#020617', '#38bdf8');
-    const copperNagaTex = makeNagaScaleTex('#b45309', '#451a03', '#f59e0b');
-    const rubyNagaTex = makeNagaScaleTex('#9f1239', '#4c0519', '#fb7185');
-    const goldenNagaTex = makeNagaScaleTex('#ca8a04', '#422006', '#fde047');
-    const cobraBellyTex = makeTex(THREE, 128, 1, 6, (ctx, s) => {
-      ctx.fillStyle = '#d4a74a'; ctx.fillRect(0, 0, s, s);
-      ctx.strokeStyle = 'rgba(120,53,15,0.45)'; ctx.lineWidth = 3;
-      for (let y = 8; y < s; y += 16) {
-        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(s, y); ctx.stroke();
-      }
+    // Real Nano Banana Photorealistic King Cobra PBR Textures (REV-07a Takshaka -> 3D Sculpted Cobras!)
+    const nagaLoader = new THREE.TextureLoader();
+    const realNagaScaleTex = nagaLoader.load('./fauna-flora/naga_scales_takshaka.jpg', (t) => {
+      t.encoding = THREE.sRGBEncoding;
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      t.repeat.set(3, 8);
+      t.needsUpdate = true;
     });
+    realNagaScaleTex.wrapS = realNagaScaleTex.wrapT = THREE.RepeatWrapping;
+    realNagaScaleTex.repeat.set(3, 8);
 
-    const emeraldNagaMat = new THREE.MeshStandardMaterial({ map: emeraldNagaTex, bumpMap: emeraldNagaTex, bumpScale: 0.18, roughness: 0.30, metalness: 0.42 });
-    const sapphireNagaMat = new THREE.MeshStandardMaterial({ map: sapphireNagaTex, bumpMap: sapphireNagaTex, bumpScale: 0.18, roughness: 0.28, metalness: 0.46 });
-    const silverNagaMat = new THREE.MeshStandardMaterial({ map: silverNagaTex, bumpMap: silverNagaTex, bumpScale: 0.16, roughness: 0.28, metalness: 0.52 });
-    const obsidianNagaMat = new THREE.MeshStandardMaterial({ map: obsidianNagaTex, bumpMap: obsidianNagaTex, bumpScale: 0.20, roughness: 0.22, metalness: 0.58 });
-    const copperNagaMat = new THREE.MeshStandardMaterial({ map: copperNagaTex, bumpMap: copperNagaTex, bumpScale: 0.18, roughness: 0.28, metalness: 0.48 });
-    const rubyNagaMat = new THREE.MeshStandardMaterial({ map: rubyNagaTex, bumpMap: rubyNagaTex, bumpScale: 0.18, roughness: 0.26, metalness: 0.44 });
-    const goldenNagaMat = new THREE.MeshStandardMaterial({ map: goldenNagaTex, bumpMap: goldenNagaTex, bumpScale: 0.17, roughness: 0.24, metalness: 0.56 });
-    const cobraBellyMat = new THREE.MeshStandardMaterial({ map: cobraBellyTex, roughness: 0.46, metalness: 0.22 });
+    const realNagaThroatTex = nagaLoader.load('./fauna-flora/naga_throat_takshaka.jpg', (t) => {
+      t.encoding = THREE.sRGBEncoding;
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      t.repeat.set(1, 2);
+      t.needsUpdate = true;
+    });
+    realNagaThroatTex.wrapS = realNagaThroatTex.wrapT = THREE.RepeatWrapping;
+    realNagaThroatTex.repeat.set(1, 2);
+
+    const emeraldNagaMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: realNagaScaleTex, bumpMap: realNagaScaleTex, bumpScale: 0.28, roughness: 0.28, metalness: 0.32 });
+    const sapphireNagaMat = new THREE.MeshStandardMaterial({ color: 0x60a5fa, map: realNagaScaleTex, bumpMap: realNagaScaleTex, bumpScale: 0.28, roughness: 0.26, metalness: 0.42 });
+    const silverNagaMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, map: realNagaScaleTex, bumpMap: realNagaScaleTex, bumpScale: 0.24, roughness: 0.26, metalness: 0.48 });
+    const obsidianNagaMat = new THREE.MeshStandardMaterial({ color: 0x475569, map: realNagaScaleTex, bumpMap: realNagaScaleTex, bumpScale: 0.30, roughness: 0.22, metalness: 0.56 });
+    const copperNagaMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, map: realNagaScaleTex, bumpMap: realNagaScaleTex, bumpScale: 0.28, roughness: 0.28, metalness: 0.44 });
+    const rubyNagaMat = new THREE.MeshStandardMaterial({ color: 0xfb7185, map: realNagaScaleTex, bumpMap: realNagaScaleTex, bumpScale: 0.28, roughness: 0.26, metalness: 0.40 });
+    const goldenNagaMat = new THREE.MeshStandardMaterial({ color: 0xfde047, map: realNagaScaleTex, bumpMap: realNagaScaleTex, bumpScale: 0.26, roughness: 0.24, metalness: 0.52 });
+    const cobraBellyMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: realNagaThroatTex, bumpMap: realNagaThroatTex, bumpScale: 0.20, roughness: 0.40, metalness: 0.16 });
     const cobraEyeMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xf59e0b, emissiveIntensity: 0.95, roughness: 0.1 });
     const cobraTongueMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xdc2626, emissiveIntensity: 0.55, roughness: 0.3 });
     const cobraFangMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.2 });
@@ -5251,43 +5042,12 @@
         for (let m = 0; m < glbMixers.length; m++) {
           glbMixers[m].update(step);
         }
-        // Living Photorealistic Volumetric 3D Peacocks (organic garden strut + vertex-level tail-fan courtship shimmer & breathing!)
-        for (let p = 0; p < animatedPeacocks.length; p++) {
-          const pk = animatedPeacocks[p];
-          const ph = pk.phase;
-          const R = pk.patrolRad || 2.6;
-          // Graceful meandering figure-8 garden patrol with rhythmic walking bob
-          const px = Math.sin(time * 0.28 + ph) * R;
-          const pz = Math.sin(time * 0.56 + ph) * (R * 0.52);
-          const vx = Math.cos(time * 0.28 + ph) * R * 0.28;
-          const vz = Math.cos(time * 0.56 + ph) * (R * 0.52) * 0.56;
-          pk.grp.position.x = px;
-          pk.grp.position.z = pz;
-          pk.grp.rotation.y = Math.atan2(vx, vz) * 0.55 + Math.sin(time * 0.65 + ph) * 0.35;
-          // Subtle living stride bob + proud chest sway
-          pk.bodyGrp.position.y = Math.abs(Math.sin(time * 3.4 + ph)) * 0.14;
-          pk.bodyGrp.rotation.z = Math.sin(time * 1.7 + ph) * 0.045;
-          pk.bodyGrp.scale.set(
-            1 + Math.sin(time * 2.1 + ph) * 0.025,
-            1 + Math.sin(time * 1.8 + ph) * 0.018,
-            1
-          );
-          // Vertex-level courtship tail-fan shimmer wave (front + back 3D relief shells!)
-          [pk.frontGeo, pk.backGeo].forEach((geo) => {
-            if (!geo || !geo.userData || !geo.userData.baseZ) return;
-            const pos = geo.attributes.position;
-            const { baseZ, fanWeight } = geo.userData;
-            for (let vi = 0; vi < pos.count; vi++) {
-              const fw = fanWeight[vi];
-              if (fw > 0.01) {
-                const vx0 = pos.getX(vi);
-                const vy0 = pos.getY(vi);
-                const shimmer = Math.sin(time * 6.5 + vx0 * 2.2 + vy0 * 1.6 + ph) * 0.16 * fw;
-                pos.setZ(vi, baseZ[vi] + shimmer);
-              }
-            }
-            pos.needsUpdate = true;
-          });
+        // Shared config-driven articulated 3D animal state-machine animator (idle, walk, turn, display)
+        if (window.ParamdhamAnimals) {
+          for (let a = 0; a < articulatedAnimals.length; a++) {
+            const item = articulatedAnimals[a];
+            window.ParamdhamAnimals.updateAnimalAnimator(item.rig, step, item.state);
+          }
         }
         // Living Prana breath, warm Tejas inner glow & rising divine aura motes across ALL Kshar deities!
         for (let i = 0; i < sculptedHalos.length; i++) {
