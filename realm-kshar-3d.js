@@ -4021,8 +4021,9 @@
       const sz = Math.sin(a) * 28.5;
       spawnArticulatedAnimal(mahatalGrp, mahatalSerpentPresets[s], sx, sz, -a - Math.PI / 2, 1.18, () => 1.52, { probeGlb: false });
 
-      const grove = makeFineTree(1.15, barkMat, new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x065f46, emissiveIntensity: 0.25 }), 0x5eead4);
-      grove.position.set(Math.cos(a + Math.PI / 6) * 37.5, 1.5, Math.sin(a + Math.PI / 6) * 37.5);
+      const treeUrl = s % 2 === 0 ? './fauna-flora/kalpa_kadamba_tree.jpg' : './fauna-flora/bat_pipal_trees.jpg';
+      const grove = makePhotorealisticCrossTree(treeUrl, s % 2 === 0 ? 9.2 : 9.6, s % 2 === 0 ? 12.0 : 12.6);
+      grove.position.set(Math.cos(a + Math.PI / 6) * 37.5, 1.52, Math.sin(a + Math.PI / 6) * 37.5);
       mahatalGrp.add(grove);
     }
 
