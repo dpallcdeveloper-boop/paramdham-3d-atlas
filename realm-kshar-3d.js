@@ -30,7 +30,7 @@
     { id: 'ks-5-svar',     sliceIdx: 5,  hi: '5. स्वर् लोक — इन्द्रपुरी, कल्पवृक्ष व नैमित्तिक प्रलय', en: '5. Svar Lok (Indrapuri Palace, Clouds & Kalpavriksha)', cam: { tx: 0, ty: 2, tz: 0, r: 122, theta: 0.24, phi: 0.76 } },
     { id: 'ks-6-bhuvar',   sliceIdx: 6,  hi: '6. भुवर् लोक — पितृगण व तारामय नभमंडल', en: '6. Bhuvar Lok (Mist-Veiled Pitrs & Ancestor Wisps)', cam: { tx: 0, ty: -10, tz: 0, r: 126, theta: 0.30, phi: 0.75 } },
     { id: 'ks-7-bhu',      sliceIdx: 7,  hi: '7. पृथ्वी / भू लोक — हमारा ब्रह्माण्ड व कर्मभूमि', en: '7. Pruthvi / Bhu Lok (Mortal Universe & Karma-Bhumi)', cam: { tx: 0, ty: -12, tz: 0, r: 158, theta: 0.28, phi: 0.86 } },
-    { id: 'ks-8-atal',     sliceIdx: 8,  hi: '8. अतल लोक — बलासुर का ज्वालामुखी साम्राज्य', en: '8. Atal (Crimson Basalt Volcanoes & Lava Fissures)', cam: { tx: 0, ty: -36, tz: 0, r: 128, theta: 0.28, phi: 0.76 } },
+    { id: 'ks-8-atal',     sliceIdx: 8,  hi: '8. अतल लोक — बलासुर का माया-प्रासाद व रत्न-सरोवर', en: '8. Atal (Balasura Jeweled Maya Citadel & Elixir Fountains)', cam: { tx: 0, ty: -36, tz: 0, r: 128, theta: 0.28, phi: 0.76 } },
     { id: 'ks-9-vital',    sliceIdx: 9,  hi: '9. वितल लोक — हाटकेश्वर महादेव व स्वर्ण हाटकी नदी', en: '9. Vital (Hatakeshwar Temple & Golden Hataki River)', cam: { tx: 0, ty: -47, tz: 0, r: 120, theta: 0.24, phi: 0.76 } },
     { id: 'ks-10-sutal',   sliceIdx: 10, hi: '10. सुतल लोक — राजा बलि का हरित उद्यान व स्वर्ण प्रासाद', en: '10. Sutal (King Bali’s Verdant Garden Palace & Fountains)', cam: { tx: 0, ty: -58, tz: 0, r: 114, theta: 0.24, phi: 0.76 } },
     { id: 'ks-11-talatal', sliceIdx: 11, hi: '11. तलातल लोक — मयासुर के दुर्ग व माया-चक्र', en: '11. Talatal (Mayasura Fortresses & Arcane Illusion Rings)', cam: { tx: 0, ty: -69, tz: 0, r: 108, theta: 0.28, phi: 0.76 } },
@@ -60,7 +60,7 @@
     // Slice 7: 7. Pruthvi / Bhu Lok — Single clean label covering our entire mortal universe
     { sliceIdx: 7,  text: '7. पृथ्वी लोक · Pruthvi / Bhu Lok (Mortal Universe & Karma-Bhumi)', pos: [0, 6, 0], color: '#38bdf8' },
     // Slice 8..14: Lower 7 Lokas
-    { sliceIdx: 8,  text: '8. Atal · Balasura Crimson Volcanic Citadel & Lava Fissures', pos: [0, -28, 0], color: '#f97316' },
+    { sliceIdx: 8,  text: '8. Atal · Balasura Jeweled Maya Citadel & Elixir Fountains', pos: [0, -28, 0], color: '#ec4899' },
     { sliceIdx: 9,  text: '9. Vital · Hatakeshwar Mahadev & Golden Hataki River', pos: [0, -39, 0], color: '#fbbf24' },
     { sliceIdx: 10, text: '10. Sutal · King Bali’s Verdant Garden Palace & Fountains', pos: [0, -50, 0], color: '#4ade80' },
     { sliceIdx: 11, text: '11. Talatal · Mayasura Citadels & Arcane Illusion Rings', pos: [0, -60, 0], color: '#38bdf8' },
@@ -98,6 +98,124 @@
     const sculptedHalos = [];
     const glbMixers = [];
     const waterShaders = [];
+    const animatedPeacocks = [];
+
+    // True 360° 3D Sculpted & Animated Royal Indian Peacock (cobalt body, S-neck, kalgi crown, 15-plume radial eyespot fan & auto .glb override!)
+    function makeSculpted3DPeacock(scale) {
+      const sc = scale || 1.0;
+      const g = new THREE.Group();
+      const bodyGrp = new THREE.Group();
+      const cobaltMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, emissive: 0x1e3a8a, emissiveIntensity: 0.28, roughness: 0.28, metalness: 0.35 });
+      const tealMat = new THREE.MeshStandardMaterial({ color: 0x0d9488, emissive: 0x0f766e, emissiveIntensity: 0.22, roughness: 0.32, metalness: 0.3 });
+      const plumeMat = new THREE.MeshStandardMaterial({ color: 0x15803d, emissive: 0x166534, emissiveIntensity: 0.22, roughness: 0.34, metalness: 0.32, side: THREE.DoubleSide });
+      const eyeOuterMat = new THREE.MeshStandardMaterial({ color: 0xd97706, emissive: 0xb45309, emissiveIntensity: 0.38, roughness: 0.22, metalness: 0.55 });
+      const eyeInnerMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, emissive: 0x38bdf8, emissiveIntensity: 0.52, roughness: 0.16, metalness: 0.45 });
+      const legMat = new THREE.MeshStandardMaterial({ color: 0x78716c, roughness: 0.65 });
+      const beakMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.35 });
+
+      // Slender grounded legs & feet (y = 0 at ground!)
+      [-0.22, 0.22].forEach((lx) => {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.045, 1.35, 8), legMat);
+        leg.position.set(lx, 0.68, 0.06);
+        const foot = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.08, 4), legMat);
+        foot.position.set(lx, 0.04, 0.14);
+        bodyGrp.add(leg, foot);
+      });
+
+      // Sculpted teardrop cobalt-teal body
+      const torso = new THREE.Mesh(new THREE.SphereGeometry(0.68, 18, 14), cobaltMat);
+      torso.scale.set(0.76, 0.82, 1.38);
+      torso.position.set(0, 1.55, 0);
+      const wingL = new THREE.Mesh(new THREE.SphereGeometry(0.56, 14, 10), tealMat);
+      wingL.scale.set(0.26, 0.64, 1.15); wingL.position.set(-0.46, 1.58, -0.08);
+      const wingR = wingL.clone(); wingR.position.x = 0.46;
+      bodyGrp.add(torso, wingL, wingR);
+
+      // Graceful curved cobalt neck, head, beak & 3-feather Kalgi crown crest
+      const neckGrp = new THREE.Group();
+      neckGrp.position.set(0, 1.85, 0.62);
+      const nCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, 0, 0),
+        new THREE.Vector3(0, 0.42, 0.18),
+        new THREE.Vector3(0, 0.92, 0.06),
+        new THREE.Vector3(0, 1.24, 0.18)
+      ]);
+      const neck = new THREE.Mesh(new THREE.TubeGeometry(nCurve, 16, 0.14, 10, false), cobaltMat);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.21, 14, 10), cobaltMat);
+      head.scale.set(0.85, 0.88, 1.15); head.position.set(0, 1.30, 0.24);
+      const beak = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.28, 8), beakMat);
+      beak.rotation.x = Math.PI * 0.54; beak.position.set(0, 1.26, 0.48);
+      neckGrp.add(neck, head, beak);
+      // 3-plume royal Kalgi crown crest
+      [-0.22, 0, 0.22].forEach((ka) => {
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.34, 6), cobaltMat);
+        stem.position.set(ka * 0.4, 1.56, 0.20); stem.rotation.z = -ka;
+        const tip = new THREE.Mesh(new THREE.SphereGeometry(0.048, 8, 6), eyeInnerMat);
+        tip.position.set(ka * 0.56, 1.72, 0.20);
+        neckGrp.add(stem, tip);
+      });
+      bodyGrp.add(neckGrp);
+
+      // Majestic 15-Plume 3D Radial Fanned Tail with iridescent sapphire-gold Ocelli eyespots
+      const fanGrp = new THREE.Group();
+      fanGrp.position.set(0, 1.68, -0.72);
+      fanGrp.rotation.x = -0.18;
+      const plumeCount = 15;
+      for (let p = 0; p < plumeCount; p++) {
+        const frac = (p / (plumeCount - 1)) * 2 - 1; // -1..+1
+        const ang = frac * (Math.PI * 0.48);
+        const len = 2.65 - Math.abs(frac) * 0.42;
+        const pPivot = new THREE.Group();
+        pPivot.rotation.z = -ang;
+        const quill = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.045, len, 6), plumeMat);
+        quill.position.y = len * 0.5;
+        const feather = new THREE.Mesh(new THREE.PlaneGeometry(0.42, len * 0.86), plumeMat);
+        feather.position.set(0, len * 0.54, -0.02);
+        const ocellusOuter = new THREE.Mesh(new THREE.CircleGeometry(0.21, 14), eyeOuterMat);
+        ocellusOuter.position.set(0, len * 0.88, 0.02);
+        const ocellusInner = new THREE.Mesh(new THREE.CircleGeometry(0.11, 12), eyeInnerMat);
+        ocellusInner.position.set(0, len * 0.88, 0.035);
+        // Back-face eyespot so fan looks rich from behind too
+        const ocellusBack = ocellusOuter.clone();
+        ocellusBack.rotation.y = Math.PI; ocellusBack.position.z = -0.045;
+        pPivot.add(quill, feather, ocellusOuter, ocellusInner, ocellusBack);
+        fanGrp.add(pPivot);
+      }
+      bodyGrp.add(fanGrp);
+      bodyGrp.scale.setScalar(sc);
+      g.add(bodyGrp);
+
+      // Optional rigged .glb override if ./models/peacock.glb is provided
+      if (typeof THREE.GLTFLoader === 'function') {
+        const glbKey = './models/peacock.glb';
+        const glbSrc = (window.__ATLAS_ASSETS__ && window.__ATLAS_ASSETS__[glbKey]) || glbKey;
+        const loadGlbP = () => {
+          new THREE.GLTFLoader().load(glbSrc, (gltf) => {
+            if (!gltf || !gltf.scene) return;
+            const model = gltf.scene;
+            const box = new THREE.Box3().setFromObject(model);
+            const size = new THREE.Vector3(), center = new THREE.Vector3();
+            box.getSize(size); box.getCenter(center);
+            const s = (4.2 * sc) / Math.max(0.001, size.y || size.x || size.z);
+            model.scale.setScalar(s);
+            model.position.set(-center.x * s, -box.min.y * s, -center.z * s);
+            if (gltf.animations && gltf.animations.length && typeof THREE.AnimationMixer === 'function') {
+              const mx = new THREE.AnimationMixer(model);
+              mx.clipAction(gltf.animations[0]).play();
+              glbMixers.push(mx);
+            }
+            g.add(model);
+            bodyGrp.visible = false;
+          }, undefined, () => {});
+        };
+        if (glbSrc.startsWith('data:')) loadGlbP();
+        else if (typeof fetch === 'function') fetch(glbSrc, { method: 'HEAD' }).then((r) => { if (r.ok) loadGlbP(); }).catch(() => {});
+      }
+
+      const rec = { grp: g, bodyGrp, neckGrp, fanGrp, baseRotY: 0, phase: animatedPeacocks.length * 1.7 };
+      animatedPeacocks.push(rec);
+      return rec;
+    }
 
     // Custom GLSL Sacred Water Shader (animated multi-octave ripples, Fresnel sky/gold reflection, caustic web & specular glints — zero external deps!)
     function makeSacredWaterShaderMaterial(opts) {
@@ -2554,19 +2672,20 @@
     kalpaGrp.add(kalpaTree, kalpaAura);
     svarGrp.add(kalpaGrp);
 
-    // 2 Royal Lifelike Indian Peacocks (Fanned Plumes) grounded cleanly on Svar Lok Nandana-Vana floor (y = 1.42)
+    // 2 True 360° 3D Sculpted & Animated Royal Indian Peacocks grounded cleanly on Svar Lok Nandana-Vana floor (y = 1.42)
     [[26, 22, -0.55], [-23, 19, 0.6]].forEach(([px, pz, rotY]) => {
       const pGrp = new THREE.Group();
       pGrp.position.set(px, 1.42, pz);
       pGrp.rotation.y = rotY;
-      const peacock = makePhotorealisticFauna('./fauna-flora/peacock.jpg', 6.2, 6.2);
+      const peacock = makeSculpted3DPeacock(1.18);
+      peacock.baseRotY = rotY;
       const pShadow = new THREE.Mesh(
-        new THREE.CircleGeometry(2.1, 20),
+        new THREE.CircleGeometry(1.85, 20),
         new THREE.MeshBasicMaterial({ color: 0x1c1917, transparent: true, opacity: 0.36, depthWrite: false })
       );
       pShadow.rotation.x = -Math.PI / 2;
       pShadow.position.y = 0.03;
-      pGrp.add(peacock, pShadow);
+      pGrp.add(peacock.grp, pShadow);
       svarGrp.add(pGrp);
     });
 
@@ -3103,7 +3222,7 @@
     root.add(tag(bhuGrp, 'lok-bhu'));
 
     // =========================================================================
-    // 8. ATAL (Y = -39, R = 64) — BALASURA CRIMSON BASALT VOLCANOES & LAVA FISSURES
+    // 8. ATAL (Y = -39, R = 64) — BALASURA JEWELED MAYA CITADEL (BILA-SVARGA)
     // =========================================================================
     const atalGrp = new THREE.Group();
     atalGrp.position.y = -39;
@@ -3244,20 +3363,53 @@
     balasuraShrine.grp.position.set(0, 3.4, 9.5);
     atalGrp.add(balaKeep, balaSpire, balaOrb, balaRing, balasuraLotus, balasuraShrine.grp);
 
-    // Pulsing Radial Lava Fissures + 6 Volcanic Calderas
-    const lavaGlowMat = new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0xea580c, emissiveIntensity: 0.92, roughness: 0.2 });
+    // Authentic Bila-svarga Subterranean Heaven of Balasura (Bhagavata Purana 5.24 — ZERO volcanoes/lava!):
+    // 6 Jeweled Crimson-Obsidian & Gold Maya-Chhatri Illusion Pavilions + Inlaid Gold-Ruby Promenades + 3 GLSL Elixir Fountains!
+    const rubyCrystalMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, emissive: 0xbe123c, emissiveIntensity: 0.85, roughness: 0.15, metalness: 0.45 });
+    const amethystMat = new THREE.MeshStandardMaterial({ color: 0xa855f7, emissive: 0x7e22ce, emissiveIntensity: 0.68, roughness: 0.18, metalness: 0.4 });
+    const atalPromenadeMat = new THREE.MeshStandardMaterial({ color: 0x881337, emissive: 0x4c0519, emissiveIntensity: 0.35, roughness: 0.28, metalness: 0.55 });
+    const atalCrystals = [];
     for (let v = 0; v < 6; v++) {
       const a = (v / 6) * Math.PI * 2;
-      const fissure = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.35, 36), lavaGlowMat);
-      fissure.position.set(Math.cos(a) * 32, 1.56, Math.sin(a) * 32);
-      fissure.rotation.y = -a + Math.PI / 2;
-      const volcano = new THREE.Mesh(new THREE.ConeGeometry(5.6, 8.6, 7), basaltMat);
-      volcano.position.set(Math.cos(a) * 38, 5.6, Math.sin(a) * 38);
-      const crater = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 1.2, 0.8, 10), lavaGlowMat);
-      crater.position.set(Math.cos(a) * 38, 9.6, Math.sin(a) * 38);
-      atalGrp.add(fissure, volcano, crater);
+      // Inlaid Gold-Ruby Courtyard Promenade radiating from Balasura's palace
+      const walk = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.22, 32), atalPromenadeMat);
+      walk.position.set(Math.cos(a) * 28, 1.54, Math.sin(a) * 28);
+      walk.rotation.y = -a + Math.PI / 2;
+      const walkTrim = new THREE.Mesh(new THREE.BoxGeometry(2.75, 0.12, 32), goldMat);
+      walkTrim.position.set(Math.cos(a) * 28, 1.48, Math.sin(a) * 28);
+      walkTrim.rotation.y = -a + Math.PI / 2;
+
+      // Jeweled Maya-Chhatri Illusion Pavilion crowned with glowing Ruby-Amethyst Mani Crystal
+      const chhatri = makePavilion(7.4, 5.2, 7.4, v % 2 === 0 ? rubyCrystalMat : amethystMat, goldMat, basaltMat);
+      chhatri.position.set(Math.cos(a) * 38, 1.5, Math.sin(a) * 38);
+      const mani = new THREE.Mesh(new THREE.OctahedronGeometry(1.85, 0), v % 2 === 0 ? rubyCrystalMat : amethystMat);
+      mani.position.set(Math.cos(a) * 38, 13.6, Math.sin(a) * 38);
+      atalCrystals.push({ mani, ph: v * 1.1 });
+      atalGrp.add(walk, walkTrim, chhatri, mani);
     }
-    // Orbiting Mystic Maya Spheres (Balasura's 96 Powers) + Erupting Volcanic Lava Bombs
+
+    // 3 Opulent Hataka Golden-Crimson Elixir Fountains (GLSL Water Shader)
+    const atalElixirMat = makeSacredWaterShaderMaterial({
+      deepColor: 0x6b0f2a,
+      shallowColor: 0xf59e0b,
+      highlightColor: 0xfef08a,
+      speed: 1.05,
+      scale: 0.42,
+      opacity: 0.96
+    });
+    for (let f = 0; f < 3; f++) {
+      const fa = (f / 3) * Math.PI * 2 + Math.PI / 6;
+      const fx = Math.cos(fa) * 25, fz = Math.sin(fa) * 25;
+      const fBasin = new THREE.Mesh(new THREE.CylinderGeometry(4.4, 4.9, 1.0, 20), basaltMat);
+      fBasin.position.set(fx, 2.0, fz);
+      const fRim = new THREE.Mesh(new THREE.TorusGeometry(4.5, 0.24, 8, 28), brightGoldMat);
+      fRim.rotation.x = Math.PI / 2; fRim.position.set(fx, 2.52, fz);
+      const fPool = new THREE.Mesh(new THREE.CylinderGeometry(4.0, 4.0, 0.25, 24), atalElixirMat);
+      fPool.position.set(fx, 2.42, fz);
+      atalGrp.add(fBasin, fRim, fPool);
+    }
+
+    // Orbiting Mystic Maya Prisms (Balasura's 96 Mystic Illusion Powers — Royal Ruby, Amethyst & Gold)
     const mayaOrbsGrp = new THREE.Group();
     mayaOrbsGrp.position.y = 11.5;
     const mayaOrbs = [];
@@ -3265,24 +3417,28 @@
       const a = (mo / 12) * Math.PI * 2;
       const orb = new THREE.Mesh(
         new THREE.OctahedronGeometry(1.35, 1),
-        new THREE.MeshStandardMaterial({ color: mo % 2 ? 0x38bdf8 : 0x10b981, emissive: mo % 2 ? 0x0284c7 : 0x059669, emissiveIntensity: 0.85 })
+        mo % 3 === 0 ? rubyCrystalMat : (mo % 3 === 1 ? amethystMat : brightGoldMat)
       );
       orb.position.set(Math.cos(a) * 22, 0, Math.sin(a) * 22);
       mayaOrbs.push({ orb, ph: mo * 0.65 });
       mayaOrbsGrp.add(orb);
     }
-    const atalEmbers = makeRisingParticles(110, 52, 18, 0xfb923c, 1.65, 808);
-    atalEmbers.pts.position.y = 2.0;
-    atalGrp.add(mayaOrbsGrp, atalEmbers.pts);
+    const atalShimmer = makeRisingParticles(95, 50, 17, 0xfda4af, 1.35, 808);
+    atalShimmer.pts.position.y = 2.0;
+    atalGrp.add(mayaOrbsGrp, atalShimmer.pts);
 
     registerAnim(8, (time, step) => {
-      lavaGlowMat.emissiveIntensity = 0.72 + Math.sin(time * 3.1) * 0.28;
-      atalFloorMat.emissiveIntensity = 0.34 + Math.sin(time * 2.2) * 0.14;
+      rubyCrystalMat.emissiveIntensity = 0.72 + Math.sin(time * 2.4) * 0.22;
+      atalFloorMat.emissiveIntensity = 0.28 + Math.sin(time * 1.8) * 0.10;
       balaOrb.rotation.y += step * 1.6;
       balaRing.rotation.z -= step * 1.2;
+      atalCrystals.forEach((c) => {
+        c.mani.rotation.y += step * 1.3;
+        c.mani.position.y = 13.6 + Math.sin(time * 2.0 + c.ph) * 0.65;
+      });
       mayaOrbsGrp.rotation.y += step * 0.42;
-      mayaOrbs.forEach((m) => { m.orb.position.y = Math.sin(time * 2.4 + m.ph) * 2.6; m.orb.rotation.y += step * 1.8; });
-      atalEmbers.update(time);
+      mayaOrbs.forEach((m) => { m.orb.position.y = Math.sin(time * 2.4 + m.ph) * 2.2; m.orb.rotation.y += step * 1.8; });
+      atalShimmer.update(time);
     });
 
     orderedLayers.push({ idx: 8, grp: atalGrp });
@@ -3492,19 +3648,20 @@
       sutalGrp.add(tr);
     }
 
-    // 2 Royal Lifelike Indian Peacocks (SH-06) grounded on Sutal Lok emerald garden floor (y = 1.52, clear of fountains & shrine)
+    // 2 True 360° 3D Sculpted & Animated Royal Indian Peacocks grounded on Sutal Lok emerald garden floor (y = 1.52, clear of fountains & shrine)
     [[14, 24, -0.45], [-14, 24, 0.45]].forEach(([px, pz, rotY]) => {
       const pGrp = new THREE.Group();
       pGrp.position.set(px, 1.52, pz);
       pGrp.rotation.y = rotY;
-      const peacock = makePhotorealisticFauna('./fauna-flora/peacock.jpg', 6.0, 6.0);
+      const peacock = makeSculpted3DPeacock(1.18);
+      peacock.baseRotY = rotY;
       const pSh = new THREE.Mesh(
-        new THREE.CircleGeometry(2.0, 20),
+        new THREE.CircleGeometry(1.85, 20),
         new THREE.MeshBasicMaterial({ color: 0x052e16, transparent: true, opacity: 0.38, depthWrite: false })
       );
       pSh.rotation.x = -Math.PI / 2;
       pSh.position.y = 0.03;
-      pGrp.add(peacock, pSh);
+      pGrp.add(peacock.grp, pSh);
       sutalGrp.add(pGrp);
     });
 
@@ -4503,6 +4660,17 @@
         // Advance any skeletal AnimationMixers on loaded rigged 3D .glb characters/animals
         for (let m = 0; m < glbMixers.length; m++) {
           glbMixers[m].update(step);
+        }
+        // Living 3D Royal Peacocks (shimmering fanned plumes, curious head turning & gentle display sway)
+        for (let p = 0; p < animatedPeacocks.length; p++) {
+          const pk = animatedPeacocks[p];
+          const ph = pk.phase;
+          pk.neckGrp.rotation.y = Math.sin(time * 1.15 + ph) * 0.32;
+          pk.neckGrp.rotation.x = Math.sin(time * 1.9 + ph) * 0.11;
+          pk.fanGrp.rotation.x = -0.18 + Math.sin(time * 2.2 + ph) * 0.06;
+          pk.fanGrp.rotation.z = Math.sin(time * 1.3 + ph) * 0.05;
+          pk.fanGrp.scale.set(1 + Math.sin(time * 2.8 + ph) * 0.035, 1 + Math.sin(time * 2.2 + ph) * 0.025, 1);
+          pk.grp.rotation.y = Math.sin(time * 0.45 + ph) * 0.28;
         }
         // Living Prana breath, warm Tejas inner glow & rising divine aura motes across ALL Kshar deities!
         for (let i = 0; i < sculptedHalos.length; i++) {
