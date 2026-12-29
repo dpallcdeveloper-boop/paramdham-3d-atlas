@@ -106,8 +106,8 @@
 
 ### 8. Atal Lok — Realm of Balasura
 - [x] `K8-HEAD` — **Head Entity:** Balasura Sovereign 3D Murti (`avatars/atal_asura_king.jpg`)
-- [ ] `K8-COS` — **Cosmic Disc:** Atal Lok Crimson Citadel Disc (`cosmic-tex/cos_lok08_atal.jpg`)
-- [ ] `K8-BLDG` — **Palace:** Crimson-Obsidian Illusion Citadel (`kshar-tex/k8_atal_citadel.jpg`)
+- [ ] `K8-COS` — **Cosmic Disc:** Atal Lok Royal Ruby-Obsidian & Gold Inlaid *Bila-svarga* Disc (`cosmic-tex/cos_lok08_atal.jpg`) → *ZERO volcanoes or lava — opulent ruby-amethyst-gold geometric palace mosaic & elixir basins*
+- [ ] `K8-BLDG` — **Palace:** Jeweled Ruby-Obsidian *Maya-Chhatri* Citadel & Elixir Fountains (`kshar-tex/k8_atal_citadel.jpg`) → *ZERO volcanoes/lava*
 
 ### 9. Vital Lok — Hatakeshwar Mahadev & Hataki River
 - [x] `K9-HEAD` — **Head Entities:** Golden Hatakeshwar Shiva & Bhavani *(uses volumetric `shiva.jpg` + `parvati.jpg` golden-lit)*
@@ -134,8 +134,8 @@
 
 ### 13. Rasatal Lok — Nivatakavachas & Daitya Clans
 - [x] `K13-HEAD` — **Head Entity:** Daitya War-Sovereign 3D Murti (`avatars/rasatal_daitya_warriors.jpg`)
-- [ ] `K13-COS` — **Cosmic Disc:** Rasatal Subterranean Fortress Disc (`cosmic-tex/cos_lok13_rasatal.jpg`)
-- [ ] `K13-BLDG` — **Palace:** Dark-Bronze Bastion Fortress & Volcanic Glow Caverns (`kshar-tex/k13_rasatal_fort.jpg`)
+- [ ] `K13-COS` — **Cosmic Disc:** Rasatal Carved Red-Sandstone & Bronze Chariot-Track Fortress Disc (`cosmic-tex/cos_lok13_rasatal.jpg`) → *ZERO volcanoes or lava — red sandstone cavern & bronze track only*
+- [ ] `K13-BLDG` — **Palace:** Red-Sandstone & Dark-Bronze Fortified Bastion Citadel (`kshar-tex/k13_rasatal_fort.jpg`) → *Torchlit sandstone fortress, ZERO volcanic lava*
 
 ### 14. Patal Lok — Jewel-Lit Nagalok (Vasuki)
 - [x] `K14-HEAD` — **Head Entity:** Naga King Vasuki on Gem Throne 3D Murti (`avatars/patal_vasuki.jpg`)

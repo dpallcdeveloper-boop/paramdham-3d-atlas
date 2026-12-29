@@ -1108,10 +1108,10 @@
       });
     })();
 
-    // 8. Atal — Balasura's ruby citadel, 24 orbiting maya prisms, 4 elixir pools, volcanic embers
+    // 8. Atal — Balasura's jeweled ruby-gold Bila-svarga Maya citadel, 24 orbiting maya prisms, 4 golden-crimson elixir basins (ZERO volcanoes/lava!)
     (function () {
       const n = 8, id = LK[n].id, y = lokTop(n), rr = LK[n].rz / LK[n].rx;
-      add(id, new THREE.CylinderGeometry(9, 11, 3, 8), pm(0x4A1219, 0x6B1D24, 0.3), 0, y + 1.5, 0);
+      add(id, new THREE.CylinderGeometry(9, 11, 3, 8), pm(0x3B0722, 0x6B0F2A, 0.35), 0, y + 1.5, 0);
       dome(id, 0, y + 3, 0, 5.5, 0xD4A23A);
       const maya = new THREE.Group();
       maya.position.y = y + 9;
@@ -1119,8 +1119,8 @@
       const myMat = pulse(freshMat(0xF43F5E, 0xE11D48, 0.9), 0.8, 0.35, 2.4);
       ringOf(24, 18, (x, z) => add(id, new THREE.OctahedronGeometry(1.1, 0), myMat, x, 0, z, maya));
       spin(maya, 'y', 0.35);
-      ringOf(4, LK[n].rx * 0.55, (x, z) => add(id, new THREE.CylinderGeometry(5, 5, 0.6, 16), pm(0xEA580C, 0xB91C1C, 0.7), x, y + 0.3, z * rr));
-      risingMotes(0, y + 1, 0, LK[n].rx * 0.6, 11, 50, 0xF97316, 1.5, 0.3);
+      ringOf(4, LK[n].rx * 0.55, (x, z) => add(id, new THREE.CylinderGeometry(5, 5, 0.6, 16), pm(0x9D174D, 0xFBBF24, 0.55), x, y + 0.3, z * rr));
+      risingMotes(0, y + 1, 0, LK[n].rx * 0.6, 11, 42, 0xF472B6, 1.35, 0.25);
     })();
 
     // 9. Vital — Hatakeshwar golden shikhara, Shivalingam, flowing molten Hataki river
@@ -1196,17 +1196,17 @@
       });
     })();
 
-    // 13. Rasatal — Hiranyapura iron-obsidian fortress, rotating beacon towers, glowing forge-lava ring
+    // 13. Rasatal — Nivatakavacha red-sandstone & bronze fortress, torchlit watchtowers, carved chariot patrol ring (ZERO lava!)
     (function () {
       const n = 13, id = LK[n].id, y = lokTop(n), rr = LK[n].rz / LK[n].rx;
-      hTorus(id, LK[n].rx * 0.62, 1.4, pm(0x1E242C, 0x334155, 0.2), 0, y + 1.2, 0, null, rr);
+      hTorus(id, LK[n].rx * 0.62, 1.4, pm(0x5C2D16, 0x7C2D12, 0.25), 0, y + 1.2, 0, null, rr);
       ringOf(6, LK[n].rx * 0.62, (x, z) => {
-        add(id, new THREE.CylinderGeometry(1.8, 2.2, 7, 8), pm(0x1E242C, 0x334155, 0.2), x, y + 3.5, z * rr);
+        add(id, new THREE.CylinderGeometry(1.8, 2.2, 7, 8), pm(0x7C2D12, 0x451A03, 0.22), x, y + 3.5, z * rr);
         flame(id, x, y + 7, z * rr, 0.7);
       });
-      hTorus(id, LK[n].rx * 0.38, 1.3, pulse(freshMat(0xEA580C, 0xFF6200, 1.0), 0.8, 0.4, 2.8), 0, y + 0.4, 0, null, rr);
-      add(id, new THREE.CylinderGeometry(3, 4.5, 10, 8), pm(0x1E242C, 0x7C2D12, 0.3), 0, y + 5, -2);
-      risingMotes(0, y + 1, 0, LK[n].rx * 0.4, 9, 40, 0xFF8C2A, 1.3, 0.4);
+      hTorus(id, LK[n].rx * 0.38, 1.1, pm(0x92400E, 0xB45309, 0.35), 0, y + 0.35, 0, null, rr);
+      add(id, new THREE.CylinderGeometry(3, 4.5, 10, 8), pm(0x5C2D16, 0x9A3412, 0.28), 0, y + 5, -2);
+      risingMotes(0, y + 1, 0, LK[n].rx * 0.4, 8, 28, 0xFBBF24, 1.1, 0.25);
     })();
 
     // 14. Patal — Vasuki's crystal Bhogavati: twinkling amethyst/sapphire spires, 7-hooded crest, glowing portal to Narayan

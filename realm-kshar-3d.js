@@ -3270,8 +3270,35 @@
     // =========================================================================
     const atalGrp = new THREE.Group();
     atalGrp.position.y = -39;
-    const basaltMat = new THREE.MeshStandardMaterial({ color: 0x3b0a0a, roughness: 0.85, metalness: 0.2 });
-    const atalFloorMat = new THREE.MeshStandardMaterial({ map: lavaTex, emissive: 0x991b1b, emissiveIntensity: 0.42, roughness: 0.72 });
+    const atalMosaicTex = makeTex(THREE, 512, 4, 4, (ctx, s) => {
+      // Royal Bila-svarga Obsidian-Ruby & Inlaid Gold Palatial Mosaic (ZERO volcanic lava!)
+      ctx.fillStyle = '#1f0814';
+      ctx.fillRect(0, 0, s, s);
+      const cells = 4, step = s / cells;
+      for (let r = 0; r < cells; r++) {
+        for (let c = 0; c < cells; c++) {
+          const x = c * step, y = r * step;
+          ctx.fillStyle = (r + c) % 2 === 0 ? '#2d0a1e' : '#3d0c24';
+          ctx.fillRect(x + 3, y + 3, step - 6, step - 6);
+          ctx.strokeStyle = 'rgba(212, 175, 55, 0.55)';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(x + 4, y + 4, step - 8, step - 8);
+          ctx.beginPath();
+          ctx.moveTo(x + step * 0.5, y + 12);
+          ctx.lineTo(x + step - 12, y + step * 0.5);
+          ctx.lineTo(x + step * 0.5, y + step - 12);
+          ctx.lineTo(x + 12, y + step * 0.5);
+          ctx.closePath();
+          ctx.fillStyle = 'rgba(190, 24, 93, 0.35)';
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(245, 198, 72, 0.65)';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+        }
+      }
+    });
+    const basaltMat = new THREE.MeshStandardMaterial({ color: 0x2a0818, roughness: 0.48, metalness: 0.35 });
+    const atalFloorMat = new THREE.MeshStandardMaterial({ map: atalMosaicTex, emissive: 0x4c0519, emissiveIntensity: 0.24, roughness: 0.34, metalness: 0.38 });
     const atalDisc = new THREE.Mesh(new THREE.CylinderGeometry(64, 62, 3.0, 60), [basaltMat, atalFloorMat, basaltMat]);
     atalGrp.add(atalDisc);
 
@@ -3395,7 +3422,7 @@
     // Balasura Obsidian-Crimson Citadel + Authentic Pahari Classical Painting of Asura Sovereign Enthroned!
     const balaKeep = new THREE.Mesh(new THREE.CylinderGeometry(9.2, 11.4, 6.8, 8), basaltMat);
     balaKeep.position.set(0, 4.8, -8.5);
-    const balaSpire = new THREE.Mesh(new THREE.ConeGeometry(7.0, 5.6, 8), new THREE.MeshStandardMaterial({ color: 0x7f1d1d, emissive: 0xdc2626, emissiveIntensity: 0.35 }));
+    const balaSpire = new THREE.Mesh(new THREE.ConeGeometry(7.0, 5.6, 8), new THREE.MeshStandardMaterial({ color: 0x6b0f2a, emissive: 0xbe185d, emissiveIntensity: 0.38, roughness: 0.24, metalness: 0.52 }));
     balaSpire.position.set(0, 11.0, -8.5);
     const balaOrb = new THREE.Mesh(new THREE.OctahedronGeometry(2.8, 1), new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.85, roughness: 0.12, metalness: 0.3 }));
     balaOrb.position.set(0, 16.5, -8.5);
@@ -3403,7 +3430,7 @@
     balaRing.position.set(0, 16.5, -8.5); balaRing.rotation.x = Math.PI / 3;
     const balasuraLotus = makeLotusPedestal(7.6, 12, goldLotusMat, basaltMat);
     balasuraLotus.position.set(0, 1.6, 9.5);
-    const balasuraShrine = makeSculpted3DCADStatue('./avatars/atal_asura_king.jpg', 13.8, 16.8, { volumetric: true, reliefDepth: 1.75, haloColor: 0xf97316, backColor: 0xd4a437 });
+    const balasuraShrine = makeSculpted3DCADStatue('./avatars/atal_asura_king.jpg', 13.8, 16.8, { volumetric: true, reliefDepth: 1.75, haloColor: 0xec4899, backColor: 0xd4a437 });
     balasuraShrine.grp.position.set(0, 3.4, 9.5);
     atalGrp.add(balaKeep, balaSpire, balaOrb, balaRing, balasuraLotus, balasuraShrine.grp);
 
