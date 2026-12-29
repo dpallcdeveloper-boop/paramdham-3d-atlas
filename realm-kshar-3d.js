@@ -4263,84 +4263,310 @@
     root.add(tag(mahatalGrp, 'lok-mahatal'));
 
     // =========================================================================
-    // 13. RASATAL (Y = -94, R = 44) — NIVATAKAVACHAS RED-SANDSTONE CITADELS & TORCHES
+    // 13. RASATAL (Y = -94, R = 44) — NIVATAKAVACHAS FORTIFIED CITADELS &
+    //     HORSE-DRAWN MANNED DAITYA WAR-CHARIOTS
     // =========================================================================
     const rasatalGrp = new THREE.Group();
     rasatalGrp.position.y = -94;
     const sandMat = new THREE.MeshStandardMaterial({ map: redSandstoneTex, roughness: 0.82 });
+    const darkBronzeMat = new THREE.MeshStandardMaterial({ color: 0x3b2314, roughness: 0.36, metalness: 0.72 });
+    const horseCoatMat = new THREE.MeshStandardMaterial({ color: 0x2a1a12, roughness: 0.52, metalness: 0.16 });
+    const horseBayMat = new THREE.MeshStandardMaterial({ color: 0x5c2d16, roughness: 0.50, metalness: 0.14 });
+    const armorMat = new THREE.MeshStandardMaterial({ color: 0x7c2d12, roughness: 0.32, metalness: 0.78 });
+    const skinWarriorMat = new THREE.MeshStandardMaterial({ color: 0x9a5b3c, roughness: 0.58, metalness: 0.08 });
     const rasDisc = new THREE.Mesh(new THREE.CylinderGeometry(44, 42.5, 3.0, 56), [sandMat, sandMat, sandMat]);
-    rasatalGrp.add(rasDisc);
+    const rasRim = new THREE.Mesh(new THREE.TorusGeometry(44.3, 0.55, 8, 56), copperMat);
+    rasRim.rotation.x = Math.PI / 2; rasRim.position.y = 1.5;
+    rasatalGrp.add(rasDisc, rasRim);
 
-    // Central Craggy Red-Sandstone Daitya Stronghold + Authentic Pahari Classical Painting of Daitya Warriors in Battle Chariot!
-    const daityaKeep = new THREE.Mesh(new THREE.BoxGeometry(14, 7.5, 14), sandMat);
-    daityaKeep.position.set(0, 5.2, -6);
-    const daityaCrown = new THREE.Mesh(new THREE.BoxGeometry(15.2, 1.2, 15.2), copperMat);
-    daityaCrown.position.set(0, 9.4, -6);
+    // Carved Stone Chariot Patrol Track Ring (r = 15.2..21.8)
+    const patrolTrack = new THREE.Mesh(
+      new THREE.RingGeometry(15.2, 21.8, 56),
+      new THREE.MeshStandardMaterial({ color: 0x4a2518, roughness: 0.86, metalness: 0.08 })
+    );
+    patrolTrack.rotation.x = -Math.PI / 2;
+    patrolTrack.position.y = 1.53;
+    const trackOuterCurb = new THREE.Mesh(new THREE.TorusGeometry(21.8, 0.22, 6, 56), copperMat);
+    trackOuterCurb.rotation.x = Math.PI / 2; trackOuterCurb.position.y = 1.62;
+    const trackInnerCurb = new THREE.Mesh(new THREE.TorusGeometry(15.2, 0.22, 6, 48), copperMat);
+    trackInnerCurb.rotation.x = Math.PI / 2; trackInnerCurb.position.y = 1.62;
+    rasatalGrp.add(patrolTrack, trackOuterCurb, trackInnerCurb);
+
+    // Central Fortified Red-Sandstone Daitya Stronghold (Stepped Keep + 4 Corner Watchtowers + Arched Gate + Merlons)
+    const keepGrp = new THREE.Group();
+    keepGrp.position.set(0, 1.5, -6);
+    const keepPlinth = new THREE.Mesh(new THREE.BoxGeometry(15.6, 1.4, 15.6), darkBronzeMat);
+    keepPlinth.position.y = 0.7;
+    const daityaKeep = new THREE.Mesh(new THREE.BoxGeometry(13.8, 6.8, 13.8), sandMat);
+    daityaKeep.position.y = 4.6;
+    const daityaCrown = new THREE.Mesh(new THREE.BoxGeometry(14.8, 1.0, 14.8), copperMat);
+    daityaCrown.position.y = 8.4;
+    // Arched bronze fortress gate with warm forge-hearth glow on the front (+Z) wall
+    const gateFrame = new THREE.Mesh(new THREE.BoxGeometry(4.8, 5.2, 0.9), darkBronzeMat);
+    gateFrame.position.set(0, 3.6, 6.95);
+    const gateGlow = new THREE.Mesh(
+      new THREE.BoxGeometry(3.2, 4.0, 0.4),
+      new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0xea580c, emissiveIntensity: 0.9, roughness: 0.3 })
+    );
+    gateGlow.position.set(0, 3.2, 7.25);
+    keepGrp.add(keepPlinth, daityaKeep, daityaCrown, gateFrame, gateGlow);
+    // 4 Corner Turrets with copper domes + battlement merlons
+    [[-6.8, -6.8], [6.8, -6.8], [-6.8, 6.8], [6.8, 6.8]].forEach(([tx, tz]) => {
+      const turret = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 2.0, 9.6, 10), sandMat);
+      turret.position.set(tx, 4.8, tz);
+      const tCap = new THREE.Mesh(new THREE.ConeGeometry(2.15, 2.8, 10), copperMat);
+      tCap.position.set(tx, 10.9, tz);
+      const tFinial = new THREE.Mesh(new THREE.SphereGeometry(0.42, 8, 8), brightGoldMat);
+      tFinial.position.set(tx, 12.45, tz);
+      keepGrp.add(turret, tCap, tFinial);
+    });
+    for (let m = -2; m <= 2; m++) {
+      const merlonF = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.1, 0.7), sandMat);
+      merlonF.position.set(m * 2.4, 9.4, 7.0);
+      const merlonB = merlonF.clone(); merlonB.position.z = -7.0;
+      keepGrp.add(merlonF, merlonB);
+    }
+
     const daityaLotus = makeLotusPedestal(7.2, 12, goldLotusMat, sandMat);
     daityaLotus.position.set(0, 1.6, 8.8);
     const daityaShrine = makeSculpted3DCADStatue('./avatars/rasatal_daitya_warriors.jpg', 13.8, 16.8, { volumetric: true, reliefDepth: 1.75, haloColor: 0xea580c, backColor: 0xd4a437 });
     daityaShrine.grp.position.set(0, 3.2, 8.8);
-    rasatalGrp.add(daityaKeep, daityaCrown, daityaLotus, daityaShrine.grp);
+    rasatalGrp.add(keepGrp, daityaLotus, daityaShrine.grp);
 
-    // 5 Craggy Sandstone Bastions & Flickering Cavern Torch Flames (cleanly outside war-chariot patrol road!)
+    // 5 Fortified Watch-Bastions (Crenellated Towers with Copper Domes & War Banners) + Craggy Cliffs
     const rasaTorches = [];
-    const rasaObstacles = [[0, -6, 11.5], [0, 8.5, 7.2]];
+    const rasaBanners = [];
+    const bannerMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, emissive: 0x991b1b, emissiveIntensity: 0.38, side: THREE.DoubleSide });
+    const rasaObstacles = [[0, -6, 11.8], [0, 8.5, 7.4]];
     for (let r = 0; r < 5; r++) {
       const a = (r / 5) * Math.PI * 2;
       const cx = Math.cos(a) * 35.5, cz = Math.sin(a) * 35.5;
-      const crag = new THREE.Mesh(new THREE.ConeGeometry(4.8, 9.2, 6), sandMat);
-      crag.position.set(cx, 6.0, cz);
-      const bx = Math.cos(a + 0.42) * 26.8, bz = Math.sin(a + 0.42) * 26.8;
-      const bastion = new THREE.Mesh(new THREE.BoxGeometry(5.2, 5.4, 5.2), sandMat);
-      bastion.position.set(bx, 4.1, bz);
-      rasatalGrp.add(crag, bastion);
-      rasaObstacles.push([cx, cz, 6.8], [bx, bz, 5.5]);
+      const cragGrp = new THREE.Group();
+      cragGrp.position.set(cx, 1.5, cz);
+      const crag1 = new THREE.Mesh(new THREE.ConeGeometry(4.8, 9.6, 7), sandMat);
+      crag1.position.y = 4.6;
+      const crag2 = new THREE.Mesh(new THREE.ConeGeometry(3.1, 6.4, 6), sandMat);
+      crag2.position.set(2.4, 3.1, 1.2);
+      cragGrp.add(crag1, crag2);
+
+      const bx = Math.cos(a + 0.42) * 27.6, bz = Math.sin(a + 0.42) * 27.6;
+      const bastGrp = new THREE.Group();
+      bastGrp.position.set(bx, 1.5, bz);
+      bastGrp.rotation.y = -a - 0.42;
+      const bBase = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.7, 5.8, 8), sandMat);
+      bBase.position.y = 2.9;
+      const bRim = new THREE.Mesh(new THREE.CylinderGeometry(3.6, 3.3, 0.85, 8), copperMat);
+      bRim.position.y = 6.1;
+      const bRoof = new THREE.Mesh(new THREE.ConeGeometry(2.6, 2.5, 8), darkBronzeMat);
+      bRoof.position.y = 7.7;
+      const bPole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.10, 3.2, 6), brightGoldMat);
+      bPole.position.set(0, 10.2, 0);
+      const bFlag = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 1.1), bannerMat);
+      bFlag.position.set(1.0, 11.1, 0);
+      bastGrp.add(bBase, bRim, bRoof, bPole, bFlag);
+      rasaBanners.push({ mesh: bFlag, ph: r * 1.3 });
+
+      rasatalGrp.add(cragGrp, bastGrp);
+      rasaObstacles.push([cx, cz, 6.8], [bx, bz, 5.6]);
     }
     for (let r = 0; r < 5; r++) {
       const a = (r / 5) * Math.PI * 2;
-      // Pair of flickering cavern torch braziers cleanly clear of chariots (r=18), bastions (r=26.8), crags & war-chief!
-      [[13.5, 0.22], [31.5, -0.32]].forEach(([rr, da], j) => {
+      // Pair of flickering cavern torch braziers cleanly clear of chariots (r=18.4), bastions (r=27.6), crags & war-chief!
+      [[13.4, 0.24], [32.2, -0.32]].forEach(([rr, da], j) => {
         const ta = a + da;
         const tx = Math.cos(ta) * rr, tz = Math.sin(ta) * rr;
         if (!isClearOf(tx, tz, rasaObstacles)) return;
-        const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.65, 3.4, 8), copperMat);
+        const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.68, 3.4, 8), copperMat);
         stand.position.set(tx, 3.1, tz);
-        const fl = makeFlameCluster(1.15, 0xf97316, 0xfef08a);
-        fl.position.set(tx, 4.8, tz);
+        const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.45, 0.65, 10), darkBronzeMat);
+        bowl.position.set(tx, 4.7, tz);
+        const fl = makeFlameCluster(1.2, 0xf97316, 0xfef08a);
+        fl.position.set(tx, 5.1, tz);
         rasaTorches.push({ fl, ph: r * 1.4 + j * 2.1 });
-        rasatalGrp.add(stand, fl);
+        rasatalGrp.add(stand, bowl, fl);
       });
     }
 
-    // Patrolling Ring of 6 Sculpted 3D Spoked-Wheel Daitya War-Chariots (clear ring r=18.2 between keep & bastions!)
-    const warPatrol = new THREE.Group();
-    warPatrol.position.y = 1.6;
-    const bannerMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, emissive: 0x991b1b, emissiveIntensity: 0.35, side: THREE.DoubleSide });
-    for (let wp = 0; wp < 6; wp++) {
-      const a = (wp / 6) * Math.PI * 2;
-      const ch = new THREE.Group();
-      ch.position.set(Math.cos(a) * 18.2, 0, Math.sin(a) * 18.2);
-      ch.rotation.y = -a;
-      // Curved armored bronze chariot car + twin spoked golden wheels + war banner
-      const car = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.2, 2.2, 12, 1, false, -Math.PI * 0.7, Math.PI * 1.4), copperMat);
-      car.position.y = 2.1;
-      const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 4.2, 8), brightGoldMat);
-      axle.rotation.z = Math.PI / 2; axle.position.y = 1.2;
-      [-2.05, 2.05].forEach((wx) => {
-        const wheel = new THREE.Mesh(new THREE.TorusGeometry(1.2, 0.16, 8, 20), brightGoldMat);
-        wheel.rotation.y = Math.PI / 2; wheel.position.set(wx, 1.2, 0);
-        ch.add(wheel);
+    // Helper: Sculpted 3D Galloping Armored War-Horse
+    function makeWarHorse(coatMat) {
+      const hGrp = new THREE.Group();
+      // Muscular barrel torso + chest
+      const torso = new THREE.Mesh(new THREE.SphereGeometry(0.76, 12, 10), coatMat);
+      torso.scale.set(0.86, 0.92, 1.85);
+      torso.position.set(0, 1.55, 0);
+      // Crimson-gold war saddlecloth (jhul) draped over back
+      const blanket = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.65, 1.35), bannerMat);
+      blanket.position.set(0, 1.72, -0.05);
+      // Arched muscular neck + sculpted head + golden chamfron armor plate + flowing mane
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.50, 1.28, 10), coatMat);
+      neck.position.set(0, 2.25, 1.15);
+      neck.rotation.x = 0.52;
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.48, 1.02), coatMat);
+      head.position.set(0, 2.66, 1.72);
+      head.rotation.x = 0.36;
+      const chamfron = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.14, 0.88), brightGoldMat);
+      chamfron.position.set(0, 2.86, 1.76);
+      chamfron.rotation.x = 0.36;
+      const mane = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.1, 0.34), darkBronzeMat);
+      mane.position.set(0, 2.38, 0.88);
+      mane.rotation.x = 0.52;
+      // Flowing tail
+      const tail = new THREE.Mesh(new THREE.ConeGeometry(0.22, 1.15, 7), darkBronzeMat);
+      tail.position.set(0, 1.38, -1.42);
+      tail.rotation.x = -0.62;
+      hGrp.add(torso, blanket, neck, head, chamfron, mane, tail);
+
+      // 4 Articulated Galloping Legs (pivoted at shoulder/hip)
+      const legs = [];
+      [[-0.42, 0.92, 0], [0.42, 0.92, 0.55], [-0.42, -0.88, Math.PI], [0.42, -0.88, Math.PI + 0.55]].forEach(([lx, lz, ph]) => {
+        const legPivot = new THREE.Group();
+        legPivot.position.set(lx, 1.35, lz);
+        const legMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.10, 1.32, 7), coatMat);
+        legMesh.position.y = -0.64;
+        const hoof = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.18, 7), brightGoldMat);
+        hoof.position.y = -1.28;
+        legPivot.add(legMesh, hoof);
+        hGrp.add(legPivot);
+        legs.push({ pivot: legPivot, ph });
       });
-      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.10, 5.2, 6), brightGoldMat);
-      mast.position.set(0, 4.2, -1.0);
-      const flag = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 1.2), bannerMat);
-      flag.position.set(0, 6.2, -1.9); flag.rotation.y = Math.PI / 2;
-      ch.add(car, axle, mast, flag);
+      return { grp: hGrp, legs };
+    }
+
+    // Helper: Sculpted 3D Armored Nivata-Kavacha Warrior or Charioteer
+    function makeDaityaWarrior(isCharioteer) {
+      const wGrp = new THREE.Group();
+      const lowerBody = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.50, 1.2, 9), armorMat);
+      lowerBody.position.y = 0.6;
+      const chest = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.42, 1.18, 10), armorMat);
+      chest.position.y = 1.72;
+      const chestPlate = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.82, 0.48), brightGoldMat);
+      chestPlate.position.set(0, 1.78, 0.18);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.36, 10, 8), skinWarriorMat);
+      head.position.y = 2.65;
+      const helm = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.78, 8), brightGoldMat);
+      helm.position.y = 3.08;
+      wGrp.add(lowerBody, chest, chestPlate, head, helm);
+
+      if (isCharioteer) {
+        // Arms reaching forward to grip the golden reins
+        [-0.48, 0.48].forEach((sx) => {
+          const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.10, 0.95, 7), skinWarriorMat);
+          arm.position.set(sx, 1.92, 0.48);
+          arm.rotation.x = Math.PI / 2.2;
+          wGrp.add(arm);
+        });
+      } else {
+        // Warrior with raised gleaming war-spear/bow & embossed round shield!
+        const rArm = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.11, 1.05, 7), skinWarriorMat);
+        rArm.position.set(0.62, 2.22, 0.22);
+        rArm.rotation.z = -0.45;
+        const spearShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 4.4, 7), brightGoldMat);
+        spearShaft.position.set(0.88, 2.85, 0.35);
+        spearShaft.rotation.x = 0.22;
+        const spearTip = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.75, 6), brightGoldMat);
+        spearTip.position.set(0.88, 5.15, 0.82);
+        spearTip.rotation.x = 0.22;
+        const shield = new THREE.Mesh(new THREE.CylinderGeometry(0.82, 0.82, 0.14, 14), darkBronzeMat);
+        shield.rotation.x = Math.PI / 2;
+        shield.position.set(-0.72, 1.95, 0.52);
+        const shieldBoss = new THREE.Mesh(new THREE.SphereGeometry(0.26, 8, 8), brightGoldMat);
+        shieldBoss.position.set(-0.72, 1.95, 0.62);
+        wGrp.add(rArm, spearShaft, spearTip, shield, shieldBoss);
+      }
+      return wGrp;
+    }
+
+    // Patrolling Ring of 4 Full Horse-Drawn Manned Daitya War-Chariots (clear paved ring r=18.4!)
+    const warPatrol = new THREE.Group();
+    warPatrol.position.y = 1.54;
+    const chariotWheels = [];
+    const chariotHorses = [];
+    for (let wp = 0; wp < 4; wp++) {
+      const a = (wp / 4) * Math.PI * 2;
+      const ch = new THREE.Group();
+      ch.position.set(Math.cos(a) * 18.4, 0, Math.sin(a) * 18.4);
+      // Tangent heading along +Y rotation patrol so horses gallop head-first!
+      ch.rotation.y = Math.PI - a;
+
+      // Armored bronze & gold Ratha chariot floor, curved breastwork, & ornamental canopy
+      const floor = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.65, 0.32, 14), darkBronzeMat);
+      floor.position.y = 1.25;
+      const car = new THREE.Mesh(new THREE.CylinderGeometry(1.78, 1.48, 2.05, 14, 1, true, -Math.PI * 0.65, Math.PI * 1.3), copperMat);
+      car.position.y = 2.3;
+      const trimRim = new THREE.Mesh(new THREE.TorusGeometry(1.76, 0.12, 8, 20, Math.PI * 1.3), brightGoldMat);
+      trimRim.rotation.x = Math.PI / 2; trimRim.rotation.z = -Math.PI * 0.65; trimRim.position.y = 3.32;
+      // 4 slender canopy posts + domed crimson-gold Ratha umbrella (Chhatra)
+      [[-1.2, 1.0], [1.2, 1.0], [-1.2, -1.0], [1.2, -1.0]].forEach(([px, pz]) => {
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.08, 3.6, 6), brightGoldMat);
+        post.position.set(px, 3.1, pz);
+        ch.add(post);
+      });
+      const canopy = new THREE.Mesh(new THREE.ConeGeometry(2.15, 1.35, 10), bannerMat);
+      canopy.position.y = 5.45;
+      const canopyFinial = new THREE.Mesh(new THREE.SphereGeometry(0.28, 8, 8), brightGoldMat);
+      canopyFinial.position.y = 6.22;
+
+      // Real 8-Spoked Spinning Golden Chariot Wheels + Axle
+      const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 4.4, 8), brightGoldMat);
+      axle.rotation.z = Math.PI / 2; axle.position.y = 1.25;
+      [-2.15, 2.15].forEach((wx) => {
+        const wheelGrp = new THREE.Group();
+        wheelGrp.position.set(wx, 1.25, 0);
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(1.25, 0.15, 8, 22), brightGoldMat);
+        rim.rotation.y = Math.PI / 2;
+        const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.42, 10), darkBronzeMat);
+        hub.rotation.z = Math.PI / 2;
+        wheelGrp.add(rim, hub);
+        for (let sp = 0; sp < 4; sp++) {
+          const spoke = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.38, 6), brightGoldMat);
+          spoke.rotation.x = (sp / 4) * Math.PI;
+          wheelGrp.add(spoke);
+        }
+        ch.add(wheelGrp);
+        chariotWheels.push(wheelGrp);
+      });
+
+      // Charioteer (front) + Armored Nivata-Kavacha Warrior (standing behind with spear & shield)
+      const driver = makeDaityaWarrior(true);
+      driver.position.set(0, 1.35, 0.78);
+      driver.scale.setScalar(0.86);
+      const warrior = makeDaityaWarrior(false);
+      warrior.position.set(0, 1.4, -0.35);
+      warrior.scale.setScalar(0.95);
+
+      // Harness Shafts, Cross-Yoke, Golden Reins & Twin Galloping War-Horses pulling in +Z
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 5.2, 7), copperMat);
+      pole.rotation.x = Math.PI / 2;
+      pole.position.set(0, 1.55, 3.6);
+      const yoke = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 3.4, 7), brightGoldMat);
+      yoke.rotation.z = Math.PI / 2;
+      yoke.position.set(0, 2.25, 5.6);
+      [-1.18, 1.18].forEach((hx, hi) => {
+        const horse = makeWarHorse((wp + hi) % 2 === 0 ? horseCoatMat : horseBayMat);
+        horse.grp.position.set(hx, 0, 4.9);
+        ch.add(horse.grp);
+        chariotHorses.push({ grp: horse.grp, legs: horse.legs, ph: wp * 1.7 + hi * 0.9 });
+        // Golden rein connecting horse bridle back to charioteer's hands
+        const rein = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 5.0, 5), brightGoldMat);
+        rein.rotation.x = Math.PI / 2 - 0.08;
+        rein.position.set(hx * 0.55, 2.85, 3.6);
+        ch.add(rein);
+      });
+
+      // Fluttering Crimson War-Standard behind the canopy
+      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.10, 6.2, 6), brightGoldMat);
+      mast.position.set(0, 4.5, -1.65);
+      const flag = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.25), bannerMat);
+      flag.position.set(0, 6.8, -2.75); flag.rotation.y = Math.PI / 2;
+      rasaBanners.push({ mesh: flag, ph: wp * 1.9 });
+
+      ch.add(floor, car, trimRim, canopy, canopyFinial, axle, driver, warrior, pole, yoke, mast, flag);
       warPatrol.add(ch);
     }
+
     // Giant Crossed Golden Gadas (Traditional Fluted War-Maces) centered cleanly atop the Daitya Stronghold!
     const gadaCrown = new THREE.Group();
-    gadaCrown.position.set(0, 13.8, -6);
+    gadaCrown.position.set(0, 14.5, -6);
     [-0.55, 0.55].forEach((tilt) => {
       const gWrap = new THREE.Group();
       gWrap.rotation.z = tilt;
@@ -4357,8 +4583,20 @@
     rasatalGrp.add(warPatrol, gadaCrown, rasaSparks.pts);
 
     registerAnim(13, (time, step) => {
-      warPatrol.rotation.y += step * 0.42;
-      gadaCrown.rotation.y += step * 0.65;
+      // Counter-clockwise patrol matches +Z forward horse direction!
+      warPatrol.rotation.y += step * 0.34;
+      chariotWheels.forEach((w) => { w.rotation.x += step * 4.8; });
+      chariotHorses.forEach((h) => {
+        h.grp.position.y = Math.abs(Math.sin(time * 7.5 + h.ph)) * 0.24;
+        h.grp.rotation.x = Math.sin(time * 7.5 + h.ph) * 0.06;
+        h.legs.forEach((l) => {
+          l.pivot.rotation.x = Math.sin(time * 7.5 + h.ph + l.ph) * 0.58;
+        });
+      });
+      rasaBanners.forEach((b) => {
+        b.mesh.rotation.z = Math.sin(time * 5.2 + b.ph) * 0.12;
+      });
+      gadaCrown.rotation.y += step * 0.55;
       rasaTorches.forEach((t) => {
         const sc = 0.82 + Math.sin(time * 10.5 + t.ph) * 0.2 + Math.cos(time * 17.0 + t.ph) * 0.08;
         t.fl.scale.set(0.95, sc, 0.95);
