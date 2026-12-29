@@ -27,9 +27,28 @@ Always follow these locked rules across all UI, dashboard, and 3D work in this w
 - **Device Verification Matrix:** Verify responsive layout across **Alienware R15 (`2560×1440`)**, **Galaxy S24 Ultra (`360px` floor)**, **Galaxy Tab S9**, and **iPhone 17**.
 - **Local Dev Port (Windows PowerShell):** Skip port `8080`; always use **`8081`** or **`5500`**.
 
-## 4. 9-Gallery Routing Order (Synced to ANTIGRAVITY-README)
-1. **Tokens first:** [Refero Styles](https://styles.refero.design/) for `DESIGN.md`, Tailwind v4, and CSS variables before coding.
-2. **Layout & Navigation:** [Landingfolio](https://www.landingfolio.com/) (page sections) + [Navbar Gallery](https://www.navbar.gallery/) (headers/sidebars).
-3. **CTAs & Motion:** [CTA.gallery](https://www.cta.gallery/) (button micro-patterns) + [React Bits](https://reactbits.dev/) (animated React components, MCP + CLI).
-4. **AI / Agent Dashboards:** [affectUI](https://www.affectui.com/) (dependency-free React 19 `.tsx`, built-in dark mode, approval cards, timelines, tool calls).
-5. **3D & Paramdham Handoff:** [Scrolltide](https://www.scrolltide.co/) (scroll-linked 3D heroes), [Recordmee](https://recordmee.com/) (3D design videos & prompts), and [Codrops](https://tympanus.net/codrops/) (MIT Three.js/WebGPU/TSL demos & tutorials).
+## 4. 9-Gallery Routing Order & Vetted Design/Component Links (Checked Dec 29, 2026)
+Inspiration/reference only unless license says copy. **No bulk install, no application without Sir's explicit yes per part.** Dashboards: micro-patterns only, reject spectacle. Atlas/landing: richer motion allowed.
+
+### Copyable Components (Check License per Item)
+- **shadcn/ui** (`https://ui.shadcn.com/docs`) — MIT. Base primitives/blocks, copy source in. Vet third-party registries before CLI add.
+- **Magic UI** (`https://magicui.design/docs` · `https://github.com/magicuidesign/magicui`) — MIT free library (Pro paid, separate license). Animated landing components (bento, beams, marquee, spotlight). **Bookmarked Dec 29 — no application without yes.**
+- **React Bits** (`https://www.reactbits.dev/get-started/introduction`) — MIT + Commons Clause (use in products incl. commercial; never sell/redistribute components themselves). Text/background/micro effects.
+- **AffectUI** (`https://www.affectui.com/llms.txt` · `https://www.affectui.com/license`) — Free items MIT; Pro paid proprietary (never pass Pro source on). AI/agent product UI (tool calls, approvals, traces).
+- **Aceternity UI** (`https://ui.aceternity.com/licence`) — Proprietary (free components usable in end products, never redistribute source/competing library; blocks/templates paid). Landing hero/parallax/3D cards.
+- **Codrops** (`https://tympanus.net/codrops/licensing/`) — Downloadable demos MIT unless stated otherwise; verify each demo/asset. Creative WebGL/scroll tutorials (experimental, not production-ready).
+
+### Galleries / Inspiration Only (Study — Never Copy Assets/Layout Wholesale)
+- **Refero Styles** (`https://refero.design/styles`) — Tokens first (`DESIGN.md`, Tailwind v4, CSS variables); token discipline, not asset license.
+- **Landingfolio** (`https://www.landingfolio.com/`) — Landing gallery + components; free browse, paid full access; check terms.
+- **Navbar Gallery** (`https://www.navbar.gallery/llms.txt`) — Real desktop+mobile navbars; screenshots belong to sites, no code.
+- **CTA Gallery** (`https://www.cta.gallery/`) — CTA sections by type; inspiration only.
+- **Recordmee** (`https://recordmee.com/`) — 3D/design gallery & prompts; showcased work belongs to creators, prompts paid/copyrighted.
+- **Scrolltide** (`https://www.scrolltide.co/llms.txt`) — Paid scroll/3D templates/shaders (personal+client use, no reselling). **Atlas only, never dashboards.**
+
+### Strict Licensing & Governance Rules
+1. One component at a time; read its license + dependencies first.
+2. Keep MIT notices. Commons Clause/proprietary: end product only, never redistribute source or bundle into a kit/zip.
+3. Gallery screenshots/logos/copy are never shipped.
+4. Locked palette `#070B14` / `#38BDF8`, champagne-gold `#D4AF37` strictly on Rang Mahal / Akshardham / Bhu only, no green/olive UI chrome; `prefers-reduced-motion` respected.
+5. **No install or build from these links without Sir's explicit yes per part.**
