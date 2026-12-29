@@ -4124,7 +4124,14 @@
     // (Removed 2D humanoid mahatal_naga_king.jpg card — authentic Bhagavata Purana 5.24 actual serpent Nagas!)
     const nagaPool = new THREE.Mesh(
       new THREE.CylinderGeometry(13.8, 14.4, 0.45, 42),
-      makeSacredWaterShaderMat(0x064e3b, 0x2dd4bf, 0.92)
+      makeSacredWaterShaderMaterial({
+        deepColor: 0x064e3b,
+        shallowColor: 0x14b8a6,
+        highlightColor: 0x99f6e4,
+        speed: 0.9,
+        scale: 0.34,
+        opacity: 0.94
+      })
     );
     nagaPool.position.y = 1.65;
     const nagaPoolRim = new THREE.Mesh(new THREE.TorusGeometry(14.1, 0.42, 8, 48), brightGoldMat);
