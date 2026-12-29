@@ -4185,8 +4185,7 @@
     mahRim.rotation.x = Math.PI / 2; mahRim.position.y = 1.5;
     mahatalGrp.add(mahDisc, mahRim);
 
-    // Central Glowing GLSL Emerald Naga Sanctum Pool + Monumental 5-Hooded Living 3D King Cobra (Takshaka)
-    // (Removed 2D humanoid mahatal_naga_king.jpg card — authentic Bhagavata Purana 5.24 actual serpent Nagas!)
+    // Central Glowing GLSL Emerald Naga Sanctum Pool + Restored Head Entity (mahatal_naga_king.jpg) + Monumental 5-Hooded King Cobra Canopy!
     const nagaPool = new THREE.Mesh(
       new THREE.CylinderGeometry(13.8, 14.4, 0.45, 42),
       makeSacredWaterShaderMaterial({
@@ -4204,7 +4203,9 @@
     nagaPoolRim.position.y = 1.85;
     const nagaThrone = makeLotusPedestal(8.2, 12, brightGoldMat, emeraldMat);
     nagaThrone.position.y = 1.9;
-    mahatalGrp.add(nagaPool, nagaPoolRim, nagaThrone);
+    const mahatalNagaKing3D = makeSculpted3DCADStatue('./avatars/mahatal_naga_king.jpg', 13.6, 16.8, { volumetric: true, reliefDepth: 1.75, haloColor: 0x2dd4bf, backColor: 0xd4a437 });
+    mahatalNagaKing3D.grp.position.set(0, 3.6, 9.2);
+    mahatalGrp.add(nagaPool, nagaPoolRim, nagaThrone, mahatalNagaKing3D.grp);
 
     // Massive coiled emerald-gold serpent base for the central 5-Hooded Naga Sovereign (Takshaka)
     const kingCoil1 = new THREE.Mesh(new THREE.TorusGeometry(7.2, 1.65, 14, 44), emeraldNagaMat);
@@ -4270,23 +4271,148 @@
     mahatalSpores.pts.position.y = 2.2;
     mahatalGrp.add(nagaSwimmers, mahatalSpores.pts);
 
-    // 3 Free-Slithering / Swimming Emerald Water Cobras gliding in sinuous S-waves around Mahatal!
-    const slitherCobras = [];
-    for (let sc = 0; sc < 3; sc++) {
-      const sGrp = new THREE.Group();
-      const segs = [];
-      for (let k = 0; k < 10; k++) {
-        const r = 0.58 * (1 - k * 0.075);
-        const seg = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), emeraldNagaMat);
-        seg.scale.set(1.0, 0.85, 1.45);
-        sGrp.add(seg);
-        segs.push(seg);
-      }
-      const sHead = makeCobraHoodAndHead(0.65, emeraldNagaMat, 0x5eead4);
-      sGrp.add(sHead.grp);
-      mahatalGrp.add(sGrp);
-      slitherCobras.push({ segs, head: sHead.grp, tongue: sHead.tongueG, rad: 16.5 + sc * 2.8, spd: 0.45 - sc * 0.06, ph: sc * 2.1 });
+    // Realistic King Cobra Chevron & Dorsal Scale Texture Generator (from cobra_anaconda.html spec!)
+    function makeCobraChevronTex(baseHex, darkHex, chevronHex) {
+      return makeTex(THREE, 256, 2, 10, (ctx, s) => {
+        ctx.fillStyle = baseHex; ctx.fillRect(0, 0, s, s);
+        // Pale gold/cream V-shaped King Cobra chevrons along spine
+        ctx.fillStyle = chevronHex;
+        for (let y = 0; y < s; y += 28) {
+          ctx.beginPath();
+          ctx.moveTo(s * 0.5, y);
+          ctx.lineTo(0, y + 14);
+          ctx.lineTo(0, y + 20);
+          ctx.lineTo(s * 0.5, y + 6);
+          ctx.lineTo(s, y + 20);
+          ctx.lineTo(s, y + 14);
+          ctx.closePath();
+          ctx.fill();
+        }
+        // Overlapping diamond scale ridges
+        ctx.strokeStyle = darkHex; ctx.lineWidth = 1.6;
+        const step = 16;
+        for (let y = 0; y < s + step; y += step) {
+          for (let x = 0; x < s + step; x += step) {
+            const ox = ((y / step) % 2) * (step * 0.5);
+            ctx.beginPath();
+            ctx.moveTo(x + ox, y - step * 0.5);
+            ctx.lineTo(x + ox + step * 0.5, y);
+            ctx.lineTo(x + ox, y + step * 0.5);
+            ctx.lineTo(x + ox - step * 0.5, y);
+            ctx.closePath();
+            ctx.stroke();
+          }
+        }
+      });
     }
+
+    // Continuous 3D Inverse-Kinematics King Cobra / Anaconda Engine (ZERO disjointed sphere beads!)
+    // Smooth continuous tubular BufferGeometry rebuilt along 34 IK spine nodes with dynamic hood-flare,
+    // heavy Anaconda mid-body taper, velocity inertia, & periodic predatory lunge/strike!
+    function makeContinuousIKSerpent3D(cfg) {
+      const N = 34;
+      const segLen = cfg.segLen || 0.58;
+      const radialSegs = 8;
+      const spine = [];
+      for (let i = 0; i < N; i++) {
+        const a0 = cfg.ph - i * 0.04;
+        spine.push({
+          x: Math.cos(a0) * cfg.rad,
+          z: Math.sin(a0) * cfg.rad,
+          y: cfg.baseY || 1.95,
+          ang: a0 + Math.PI / 2
+        });
+      }
+
+      // Pre-allocate continuous tubular BufferGeometry (N rings × (radialSegs + 1) vertices)
+      const ringVerts = radialSegs + 1;
+      const vertCount = N * ringVerts;
+      const positions = new Float32Array(vertCount * 3);
+      const uvs = new Float32Array(vertCount * 2);
+      const indices = [];
+      for (let i = 0; i < N; i++) {
+        for (let j = 0; j <= radialSegs; j++) {
+          const idx = i * ringVerts + j;
+          uvs[idx * 2] = j / radialSegs;
+          uvs[idx * 2 + 1] = i / (N - 1);
+        }
+      }
+      for (let i = 0; i < N - 1; i++) {
+        for (let j = 0; j < radialSegs; j++) {
+          const a = i * ringVerts + j;
+          const b = (i + 1) * ringVerts + j;
+          const c = (i + 1) * ringVerts + (j + 1);
+          const d = i * ringVerts + (j + 1);
+          indices.push(a, b, d, b, c, d);
+        }
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+      geo.setIndex(indices);
+
+      const skinTex = makeCobraChevronTex(cfg.baseHex, cfg.darkHex, cfg.chevronHex);
+      const skinMat = new THREE.MeshStandardMaterial({
+        map: skinTex, bumpMap: skinTex, bumpScale: 0.16,
+        roughness: 0.30, metalness: 0.34, side: THREE.DoubleSide
+      });
+      const bodyMesh = new THREE.Mesh(geo, skinMat);
+      bodyMesh.frustumCulled = false;
+
+      // Sculpted menacing King Cobra head (parietal plates, brow ridges, amber slit-pupil eyes & forked crimson tongue)
+      const headGrp = new THREE.Group();
+      const skull = new THREE.Mesh(new THREE.SphereGeometry(0.42 * cfg.bulk, 12, 10), skinMat);
+      skull.scale.set(0.95, 0.56, 1.65);
+      const snout = new THREE.Mesh(new THREE.SphereGeometry(0.26 * cfg.bulk, 10, 8), skinMat);
+      snout.scale.set(0.92, 0.50, 1.35); snout.position.set(0, -0.04 * cfg.bulk, 0.52 * cfg.bulk);
+      headGrp.add(skull, snout);
+      const eyeIrisMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 0.9, roughness: 0.12 });
+      const pupilMat = new THREE.MeshBasicMaterial({ color: 0x050505 });
+      [-1, 1].forEach((side) => {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.11 * cfg.bulk, 8, 8), eyeIrisMat);
+        eye.position.set(side * 0.28 * cfg.bulk, 0.10 * cfg.bulk, 0.32 * cfg.bulk);
+        const slit = new THREE.Mesh(new THREE.BoxGeometry(0.03 * cfg.bulk, 0.16 * cfg.bulk, 0.06 * cfg.bulk), pupilMat);
+        slit.position.set(side * 0.34 * cfg.bulk, 0.10 * cfg.bulk, 0.38 * cfg.bulk);
+        const brow = new THREE.Mesh(new THREE.BoxGeometry(0.16 * cfg.bulk, 0.07 * cfg.bulk, 0.28 * cfg.bulk), skinMat);
+        brow.position.set(side * 0.27 * cfg.bulk, 0.20 * cfg.bulk, 0.28 * cfg.bulk);
+        headGrp.add(eye, slit, brow);
+      });
+      const tongueG = new THREE.Group();
+      tongueG.position.set(0, -0.08 * cfg.bulk, 0.78 * cfg.bulk);
+      const tStem = new THREE.Mesh(new THREE.CylinderGeometry(0.02 * cfg.bulk, 0.025 * cfg.bulk, 0.55 * cfg.bulk, 5), cobraTongueMat);
+      tStem.rotation.x = Math.PI / 2; tStem.position.z = 0.26 * cfg.bulk;
+      [-1, 1].forEach((side) => {
+        const fork = new THREE.Mesh(new THREE.ConeGeometry(0.02 * cfg.bulk, 0.28 * cfg.bulk, 4), cobraTongueMat);
+        fork.rotation.x = Math.PI / 2; fork.rotation.z = -side * 0.45;
+        fork.position.set(side * 0.09 * cfg.bulk, 0, 0.60 * cfg.bulk);
+        tongueG.add(fork);
+      });
+      tongueG.add(tStem);
+      headGrp.add(tongueG);
+
+      const grp = new THREE.Group();
+      grp.add(bodyMesh, headGrp);
+      mahatalGrp.add(grp);
+
+      return {
+        grp, geo, spine, headGrp, tongueG, N, segLen, radialSegs, ringVerts,
+        velX: 0, velZ: 0, hoodFlare: 1.0, simTime: cfg.ph * 3.0,
+        rad: cfg.rad, spd: cfg.spd, ph: cfg.ph, bulk: cfg.bulk,
+        baseY: cfg.baseY || 1.95, mode: cfg.mode || 'stalk'
+      };
+    }
+
+    // 4 Distinct Continuous-Mesh 3D King Cobras & Anacondas with Different Sizes, Species & Movement Styles!
+    const ikSerpents = [
+      // 1. Classic Olive-Gold King Cobra (stalking + periodic hood-flare predatory lunge!)
+      makeContinuousIKSerpent3D({ baseHex: '#2d3319', darkHex: '#111409', chevronHex: 'rgba(218,195,130,0.42)', rad: 16.8, spd: 0.44, ph: 0.2, bulk: 1.15, segLen: 0.56, baseY: 1.92, mode: 'lunge' }),
+      // 2. Giant Obsidian-Sapphire Anaconda-Naga (heavy thick-bodied muscular figure-8 coils!)
+      makeContinuousIKSerpent3D({ baseHex: '#172554', darkHex: '#020617', chevronHex: 'rgba(56,189,248,0.34)',  rad: 21.5, spd: 0.28, ph: 2.1, bulk: 1.48, segLen: 0.68, baseY: 2.02, mode: 'anaconda' }),
+      // 3. Agile Emerald-Gold Takshaka Scout (fast sinuous S-wave weaving!)
+      makeContinuousIKSerpent3D({ baseHex: '#065f46', darkHex: '#022c22', chevronHex: 'rgba(110,231,183,0.40)', rad: 19.2, spd: 0.54, ph: 4.0, bulk: 0.92, segLen: 0.48, baseY: 1.88, mode: 'weave' }),
+      // 4. Copper-Crimson Kuhaka Viper-Cobra (erratic darting & rapid tongue-flicking!)
+      makeContinuousIKSerpent3D({ baseHex: '#7c2d12', darkHex: '#2c0a04', chevronHex: 'rgba(251,191,36,0.42)',  rad: 23.4, spd: 0.48, ph: 5.5, bulk: 1.05, segLen: 0.52, baseY: 1.94, mode: 'lunge' })
+    ];
 
     registerAnim(12, (time, step) => {
       // Hypnotic King Cobra full rearing-neck S-weave, hood breathing flare, & burst forked-tongue flicks!
@@ -4304,21 +4430,100 @@
         const burst = (time * 0.8 + cb.ph) % 1;
         cb.tongueG.scale.z = burst < 0.25 ? (0.4 + Math.abs(Math.sin(time * 24 + cb.ph)) * 1.2) : 0.15;
       });
-      // Sinuous S-wave swimming water cobras gliding around the emerald pool!
-      slitherCobras.forEach((sc) => {
-        const baseAng = time * sc.spd + sc.ph;
-        sc.segs.forEach((seg, k) => {
-          const a = baseAng - k * 0.09;
-          const wiggle = Math.sin(time * 5.2 - k * 0.75 + sc.ph) * 0.95;
-          const rr = sc.rad + wiggle;
-          seg.position.set(Math.cos(a) * rr, 2.35 + Math.sin(time * 3 + k * 0.4) * 0.12, Math.sin(a) * rr);
-          seg.rotation.y = -a;
-        });
-        const hWig = Math.sin(time * 5.2 + sc.ph) * 0.95;
-        const hr = sc.rad + hWig;
-        sc.head.position.set(Math.cos(baseAng) * hr, 3.25, Math.sin(baseAng) * hr);
-        sc.head.rotation.y = -baseAng;
-        sc.tongue.scale.z = 0.5 + Math.abs(Math.sin(time * 18 + sc.ph)) * 0.9;
+
+      // Continuous 3D IK King Cobra & Anaconda Physics (inertia, sinusoidal slither, dynamic hood flare & periodic lunge!)
+      ikSerpents.forEach((sn) => {
+        const dtC = Math.min(step, 0.05);
+        const strikeCycle = (time * 0.22 + sn.ph) % 1;
+        const striking = sn.mode === 'lunge' && strikeCycle > 0.78;
+        sn.simTime += dtC * (striking ? 11.5 : sn.mode === 'anaconda' ? 3.8 : 6.2);
+
+        // Compute organic target waypoint on Mahatal floor (ring, weave, or figure-8)
+        const orbitA = time * sn.spd + sn.ph;
+        const radMod = sn.mode === 'anaconda'
+          ? Math.sin(orbitA * 2.0) * 3.2
+          : sn.mode === 'weave'
+          ? Math.sin(orbitA * 3.0) * 2.8
+          : Math.sin(orbitA * 1.5) * 1.8;
+        const tx = Math.cos(orbitA) * (sn.rad + radMod);
+        const tz = Math.sin(orbitA) * (sn.rad + radMod);
+
+        const head = sn.spine[0];
+        const dx = tx - head.x, dz = tz - head.z;
+        const targetAng = Math.atan2(dz, dx);
+
+        // Dynamic Cobra Hood Flare (expands wide during strike/lunge!)
+        const desiredFlare = striking ? 1.55 : sn.mode === 'anaconda' ? 0.82 : 1.08;
+        sn.hoodFlare += (desiredFlare - sn.hoodFlare) * 0.09;
+
+        // Heavy momentum + sinusoidal lateral undulation steering
+        const slitherAmp = striking ? 0.14 : sn.mode === 'anaconda' ? 0.58 : 0.42;
+        const moveAng = targetAng + Math.sin(sn.simTime) * slitherAmp;
+        const maxSpd = striking ? 15.0 : sn.mode === 'anaconda' ? 5.8 : 9.4;
+        const accel = striking ? 0.28 : 0.12;
+        sn.velX += (Math.cos(moveAng) * maxSpd - sn.velX) * accel;
+        sn.velZ += (Math.sin(moveAng) * maxSpd - sn.velZ) * accel;
+
+        head.x += sn.velX * dtC;
+        head.z += sn.velZ * dtC;
+        // Raise head & flared hood upward into rearing cobra posture during strike/stalk!
+        head.y = sn.baseY + (striking ? 1.85 : sn.mode === 'anaconda' ? 0.45 : 0.95) + Math.sin(sn.simTime * 0.7) * 0.22;
+        head.ang = Math.atan2(sn.velZ, sn.velX);
+
+        // Inverse Kinematics spine propagation + muscular secondary wave
+        for (let i = 1; i < sn.N; i++) {
+          const prev = sn.spine[i - 1];
+          const curr = sn.spine[i];
+          let ang = Math.atan2(prev.z - curr.z, prev.x - curr.x);
+          ang += Math.sin(sn.simTime - i * 0.34) * (sn.mode === 'anaconda' ? 0.055 : 0.04);
+          curr.x = prev.x - Math.cos(ang) * sn.segLen;
+          curr.z = prev.z - Math.sin(ang) * sn.segLen;
+          // Smooth rearing slope from raised head/hood down to grounded muscular body
+          const lift = i < 7 ? Math.pow(1 - i / 7, 1.5) * (head.y - sn.baseY) : 0;
+          curr.y = sn.baseY + lift;
+          curr.ang = ang;
+        }
+
+        // Rebuild continuous 3D tubular BufferGeometry with authentic King Cobra hood + Anaconda mid-body taper!
+        const posArr = sn.geo.attributes.position.array;
+        for (let i = 0; i < sn.N; i++) {
+          const p = sn.spine[i];
+          const b = sn.bulk;
+          let rx, ry;
+          if (i === 0) { rx = 0.24 * b; ry = 0.20 * b; }
+          else if (i <= 2) { rx = 0.36 * b; ry = 0.28 * b; }
+          else if (i >= 3 && i <= 8) {
+            // Iconic flared horizontal King Cobra hood (wide laterally, flatter vertically!)
+            const hp = (i - 3) / 5;
+            const hc = Math.sin(hp * Math.PI);
+            rx = (0.36 + hc * 0.78 * sn.hoodFlare) * b;
+            ry = (0.30 + hc * 0.10) * b;
+          } else {
+            // Heavy muscular Anaconda mid-body tapering to a whip-thin tail
+            const bt = (i - 8) / (sn.N - 8);
+            const rBody = Math.max(0.06, (0.46 + Math.sin(bt * Math.PI * 0.82) * 0.24) * (1 - Math.pow(bt, 1.45))) * b;
+            rx = rBody; ry = rBody * 0.84;
+          }
+          const perpX = -Math.sin(p.ang);
+          const perpZ = Math.cos(p.ang);
+          for (let j = 0; j <= sn.radialSegs; j++) {
+            const theta = (j / sn.radialSegs) * Math.PI * 2;
+            const ct = Math.cos(theta), st = Math.sin(theta);
+            const vIdx = (i * sn.ringVerts + j) * 3;
+            posArr[vIdx]     = p.x + perpX * (ct * rx);
+            posArr[vIdx + 1] = p.y + st * ry;
+            posArr[vIdx + 2] = p.z + perpZ * (ct * rx);
+          }
+        }
+        sn.geo.attributes.position.needsUpdate = true;
+        sn.geo.computeVertexNormals();
+
+        // Position & orient sculpted cobra head + flicking forked crimson tongue at spine[0]
+        sn.headGrp.position.set(head.x, head.y + 0.08 * sn.bulk, head.z);
+        sn.headGrp.rotation.y = Math.atan2(sn.velX, sn.velZ);
+        sn.headGrp.rotation.x = striking ? -0.18 : 0.08;
+        const tBurst = (time * 1.1 + sn.ph) % 1;
+        sn.tongueG.scale.z = (striking || tBurst < 0.28) ? (0.5 + Math.abs(Math.sin(time * 24 + sn.ph)) * 1.35) : 0.12;
       });
       nagaSwimmers.rotation.y += step * 0.65;
       mahatalSpores.update(time);
