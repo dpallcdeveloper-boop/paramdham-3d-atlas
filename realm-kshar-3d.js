@@ -4664,49 +4664,49 @@
     pCrownSpire.position.y = 14.5;
     patalGrp.add(pPalaceBase, pCrystalDome, pCrownSpire);
 
-    // 7 Real Flared Sapphire-Scale King Cobra Hoods (Vasuki) with Diamond Nagamani Crown Jewels!
-    for (let vh = -3; vh <= 3; vh++) {
-      const ang = vh * 0.24;
-      const sx = Math.sin(ang) * 11.2, sz = -Math.cos(ang) * 7.2;
-      const vNeckCurve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(sx * 0.45, 3.2, sz * 0.65),
-        new THREE.Vector3(sx * 0.85, 9.2, sz - 1.2),
-        new THREE.Vector3(sx, 14.4 - Math.abs(vh) * 0.65, sz + 1.2)
-      ]);
-      const vNeck = new THREE.Mesh(new THREE.TubeGeometry(vNeckCurve, 16, 0.72, 10, false), sapphireNagaMat);
-      const vCobra = makeCobraHoodAndHead(1.15 - Math.abs(vh) * 0.05, sapphireNagaMat, 0x38bdf8);
-      vCobra.grp.position.set(sx, 14.8 - Math.abs(vh) * 0.65, sz + 1.4);
-      vCobra.grp.rotation.y = ang * 0.7;
-      patalGrp.add(vNeck, vCobra.grp);
-    }
-    // 4 Coiled Guardian Sapphire King Cobras flanking Patal's glowing subterranean pools
+    // Reusable `rigType: 'serpent'` 7-Hooded Sapphire-Diamond Sovereign Vasuki arching cleanly ABOVE the Head Entity's crown!
+    spawnArticulatedAnimal(patalGrp, 'naga_vasuki', 0, -0.6, 0, 1.46, () => 3.3, { probeGlb: false });
+
+    // 4 Distinct Animated Coiled Serpent Guardians flanking Patal's glowing subterranean pools (flush at y = 1.62 with soft contact shadows!)
+    const patalGuardians = ['naga_kaliya', 'naga_sushena', 'cobra_sapphire', 'cobra_gold'];
     for (let gc = 0; gc < 4; gc++) {
       const a = (gc * Math.PI) / 2;
-      const gCobra = makeCoiledKingCobra({ scale: 0.95, skinMat: sapphireNagaMat, gemCol: 0x38bdf8 });
-      gCobra.grp.position.set(Math.cos(a) * 24, 1.6, Math.sin(a) * 24);
-      gCobra.grp.rotation.y = -a - Math.PI / 2;
-      patalGrp.add(gCobra.grp);
+      spawnArticulatedAnimal(patalGrp, patalGuardians[gc], Math.cos(a) * 24, Math.sin(a) * 24, -a - Math.PI / 2, 1.08, () => 1.62, { probeGlb: false });
     }
+
+    // 2 Finned Aquatic Sapphire Water Cobras swimming in traveling head->tail sine waves around Vasuki's crystal palace!
+    spawnArticulatedAnimal(patalGrp, 'water_cobra', 0, 0, 0.4, 0.88, () => 1.78, { swimRadius: 14.8, probeGlb: false });
+    spawnArticulatedAnimal(patalGrp, 'water_cobra', 0, 0, 3.54, 0.84, () => 1.78, { swimRadius: 17.2, probeGlb: false });
+
     for (let k = 0; k < 6; k++) {
       const a = (k / 6) * Math.PI * 2;
       const pil = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 7.6, 8), brightGoldMat);
       pil.position.set(Math.cos(a) * 10.2, 6.8, Math.sin(a) * 10.2);
       patalGrp.add(pil);
     }
-    const vasuki3D = makeSculpted3DCADStatue('./avatars/patal_vasuki.jpg', 13.8, 16.8, { volumetric: true, reliefDepth: 1.75, haloColor: 0x38bdf8, backColor: 0xd4a437 });
-    vasuki3D.grp.position.set(0, 3.6, 9.4);
+    const vasuki3D = makeSculpted3DCADStatue('./avatars/patal_vasuki.jpg', 12.6, 12.8, { volumetric: true, reliefDepth: 1.75, haloColor: 0x38bdf8, backColor: 0xd4a437 });
+    vasuki3D.grp.position.set(0, 3.2, 8.6);
     patalGrp.add(vasuki3D.grp);
 
-    // 4 Glowing Subterranean Jewel Pools
+    // 4 Glowing Subterranean Jewel Pools (GLSL Sacred Water Shader with golden rims!)
+    const patalSapphireWaterMat = makeSacredWaterShaderMaterial({
+      deepColor: 0x1e3a8a, shallowColor: 0x38bdf8, highlightColor: 0xe0f2fe, speed: 0.95, scale: 0.36, opacity: 0.94
+    });
+    const patalAmethystWaterMat = makeSacredWaterShaderMaterial({
+      deepColor: 0x581c87, shallowColor: 0xf472b6, highlightColor: 0xfce7f3, speed: 0.95, scale: 0.36, opacity: 0.94
+    });
     for (let q = 0; q < 4; q++) {
       const a = (q * Math.PI) / 2 + Math.PI / 4;
-      const col = q % 2 === 0 ? 0x38bdf8 : 0xf472b6;
+      const px = Math.cos(a) * 21, pz = Math.sin(a) * 21;
       const pool = new THREE.Mesh(
-        new THREE.CylinderGeometry(5.2, 5.5, 0.45, 20),
-        new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.65, roughness: 0.1 })
+        new THREE.CylinderGeometry(5.2, 5.5, 0.45, 28),
+        q % 2 === 0 ? patalSapphireWaterMat : patalAmethystWaterMat
       );
-      pool.position.set(Math.cos(a) * 21, 1.75, Math.sin(a) * 21);
-      patalGrp.add(pool);
+      pool.position.set(px, 1.75, pz);
+      const pRim = new THREE.Mesh(new THREE.TorusGeometry(5.35, 0.24, 8, 32), brightGoldMat);
+      pRim.rotation.x = Math.PI / 2;
+      pRim.position.set(px, 1.92, pz);
+      patalGrp.add(pool, pRim);
     }
 
     // 18 Twinkling Multi-Colored Gem Spires — strictly clear of all 4 glowing pools & 4 guardian cobras!
@@ -4739,19 +4739,17 @@
       patalGrp.add(spire);
     }
 
-    // Gliding Subterranean Naga Jewel-Orbs & Rising Diamond Stardust in Patal Lok
+    // Gliding Faceted Subterranean Naga Jewel-Orbs (removed boxy floating particle squares around hoods!)
     const patalOrbs = new THREE.Group();
-    patalOrbs.position.y = 4.2;
+    patalOrbs.position.y = 4.6;
     for (let po = 0; po < 12; po++) {
       const a = (po / 12) * Math.PI * 2;
       const col = gemCols[po % gemCols.length];
-      const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.95, 1), new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.95 }));
-      orb.position.set(Math.cos(a) * 18.5, Math.sin(po) * 1.4, Math.sin(a) * 18.5);
+      const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.85, 1), new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.95 }));
+      orb.position.set(Math.cos(a) * 19.5, Math.sin(po) * 1.2, Math.sin(a) * 19.5);
       patalOrbs.add(orb);
     }
-    const patalDust = makeRisingParticles(95, 36, 16, 0xc084fc, 1.3, 1414);
-    patalDust.pts.position.y = 2.5;
-    patalGrp.add(patalOrbs, patalDust.pts);
+    patalGrp.add(patalOrbs);
 
     registerAnim(14, (time, step) => {
       pCrystalDome.rotation.y += step * 0.35;
@@ -4760,7 +4758,6 @@
         g.mat.emissiveIntensity = 0.42 + Math.abs(Math.sin(time * 3.2 + g.ph)) * 0.68;
         g.spire.rotation.y += step * 0.55;
       });
-      patalDust.update(time);
     });
 
     orderedLayers.push({ idx: 14, grp: patalGrp });

@@ -569,6 +569,41 @@
         scaleTexture: './fauna-flora/naga_scales_takshaka.jpg',
         throatTexture: './fauna-flora/naga_throat_takshaka.jpg'
       }
+    },
+    naga_vasuki: {
+      rigType: 'serpent',
+      species: 'naga_vasuki',
+      scale: 1.42,
+      segmentCount: 28,
+      length: 30.0,
+      bodyRadius: 0.96,
+      coilTurns: 2.7,
+      coilRadius: 5.6,
+      rearHeight: 8.8,
+      headCount: 7,
+      hoodWidth: 2.38,
+      finStyle: 'celestial-frill',
+      defaultBehavior: 'coil_idle',
+      swimRadius: 0,
+      waveSpeed: 1.9,
+      waveFrequency: 0.52,
+      scalePalette: {
+        primary: 0x38bdf8,
+        secondary: 0x172554,
+        accent: 0xc084fc,
+        belly: 0xe0f2fe,
+        hoodEdge: 0x1e3a8a,
+        eye: 0xfacc15,
+        tongue: 0xef4444,
+        gem: 0x38bdf8,
+        finColor: 0x818cf8,
+        roughnessMin: 0.28,
+        roughnessMax: 0.62,
+        metalness: 0.28,
+        scaleTexture: './fauna-flora/naga_scales_takshaka.jpg',
+        throatTexture: './fauna-flora/naga_throat_takshaka.jpg'
+      },
+      glbPath: './models/naga_vasuki.glb'
     }
   };
 
