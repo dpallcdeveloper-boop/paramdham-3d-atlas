@@ -3998,13 +3998,13 @@
     nagaPoolRim.position.y = 1.85;
     const nagaThrone = makeLotusPedestal(8.2, 12, brightGoldMat, emeraldMat);
     nagaThrone.position.y = 1.9;
-    const mahatalNagaKing3D = makeSculpted3DCADStatue('./avatars/mahatal_naga_king.jpg', 13.6, 16.8, { volumetric: true, reliefDepth: 1.75, haloColor: 0x2dd4bf, backColor: 0xd4a437 });
-    mahatalNagaKing3D.grp.position.set(0, 3.6, 9.2);
+    const mahatalNagaKing3D = makeSculpted3DCADStatue('./avatars/mahatal_naga_king.jpg', 12.6, 12.8, { volumetric: true, reliefDepth: 1.75, haloColor: 0x2dd4bf, backColor: 0xd4a437 });
+    mahatalNagaKing3D.grp.position.set(0, 3.2, 8.4);
     mahatalGrp.add(nagaPool, nagaPoolRim, nagaThrone, mahatalNagaKing3D.grp);
 
     // Reusable `rigType: 'serpent'` 3D Articulated Nagas & Cobras (backed by src/scene/animals/buildSerpentRig.ts & serpentAnimator.ts!)
-    // Centerpiece: Monumental 5-Hooded Sovereign Naga Takshaka perched cleanly on the central lotus throne (rounded tail tip, curved organic hoods!)
-    spawnArticulatedAnimal(mahatalGrp, 'naga_takshaka', 0, -1.6, 0, 1.25, () => 2.55, { probeGlb: false });
+    // Centerpiece: Monumental 5-Hooded Sovereign Naga Takshaka perched cleanly on the central lotus throne arching ABOVE the Head Entity's crown!
+    spawnArticulatedAnimal(mahatalGrp, 'naga_takshaka', 0, -0.4, 0, 1.48, () => 3.2, { probeGlb: false });
 
     // 6 Distinct Multi-Species Coiled & Rearing Serpent Guardians encircling Mahatal (grounded flush at y = 1.52 with soft contact shadows!)
     const mahatalSerpentPresets = [
