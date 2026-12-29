@@ -3917,6 +3917,10 @@
     const emeraldNagaTex = makeNagaScaleTex('#059669', '#064e3b', '#34d399');
     const sapphireNagaTex = makeNagaScaleTex('#1d4ed8', '#172554', '#38bdf8');
     const silverNagaTex = makeNagaScaleTex('#cbd5e1', '#475569', '#f8fafc');
+    const obsidianNagaTex = makeNagaScaleTex('#1e293b', '#020617', '#38bdf8');
+    const copperNagaTex = makeNagaScaleTex('#b45309', '#451a03', '#f59e0b');
+    const rubyNagaTex = makeNagaScaleTex('#9f1239', '#4c0519', '#fb7185');
+    const goldenNagaTex = makeNagaScaleTex('#ca8a04', '#422006', '#fde047');
     const cobraBellyTex = makeTex(THREE, 128, 1, 6, (ctx, s) => {
       ctx.fillStyle = '#d4a74a'; ctx.fillRect(0, 0, s, s);
       ctx.strokeStyle = 'rgba(120,53,15,0.45)'; ctx.lineWidth = 3;
@@ -3928,6 +3932,10 @@
     const emeraldNagaMat = new THREE.MeshStandardMaterial({ map: emeraldNagaTex, bumpMap: emeraldNagaTex, bumpScale: 0.18, roughness: 0.30, metalness: 0.42 });
     const sapphireNagaMat = new THREE.MeshStandardMaterial({ map: sapphireNagaTex, bumpMap: sapphireNagaTex, bumpScale: 0.18, roughness: 0.28, metalness: 0.46 });
     const silverNagaMat = new THREE.MeshStandardMaterial({ map: silverNagaTex, bumpMap: silverNagaTex, bumpScale: 0.16, roughness: 0.28, metalness: 0.52 });
+    const obsidianNagaMat = new THREE.MeshStandardMaterial({ map: obsidianNagaTex, bumpMap: obsidianNagaTex, bumpScale: 0.20, roughness: 0.22, metalness: 0.58 });
+    const copperNagaMat = new THREE.MeshStandardMaterial({ map: copperNagaTex, bumpMap: copperNagaTex, bumpScale: 0.18, roughness: 0.28, metalness: 0.48 });
+    const rubyNagaMat = new THREE.MeshStandardMaterial({ map: rubyNagaTex, bumpMap: rubyNagaTex, bumpScale: 0.18, roughness: 0.26, metalness: 0.44 });
+    const goldenNagaMat = new THREE.MeshStandardMaterial({ map: goldenNagaTex, bumpMap: goldenNagaTex, bumpScale: 0.17, roughness: 0.24, metalness: 0.56 });
     const cobraBellyMat = new THREE.MeshStandardMaterial({ map: cobraBellyTex, roughness: 0.46, metalness: 0.22 });
     const cobraEyeMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xf59e0b, emissiveIntensity: 0.95, roughness: 0.1 });
     const cobraTongueMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xdc2626, emissiveIntensity: 0.55, roughness: 0.3 });
@@ -4017,45 +4025,88 @@
       return { grp: g, tongueG };
     }
 
-    // Complete Coiled & Rearing 3D King Cobra (Spiral Scaly Coils + S-Curve Neck + Flared Hood & Head)
+    // Complete Coiled & Rearing 3D King Cobra (Spiral Scaly Coils + Distinct Cobra Postures + Flared Hood & Head)
     function makeCoiledKingCobra(opts) {
       const s = opts.scale || 1.0;
       const skinMat = opts.skinMat || emeraldNagaMat;
       const gemCol = opts.gemCol || 0x5eead4;
+      const posture = opts.posture || 'rearing'; // 'rearing' | 'strike' | 'sway' | 'twin'
       const g = new THREE.Group();
 
-      // 2.5-turn coiled serpent body rising seamlessly into a rearing S-curved neck!
-      const pts = [];
-      const turns = 2.2;
+      // 2.5-turn coiled serpent body resting on ground
+      const coilPts = [];
+      const turns = posture === 'strike' ? 1.85 : 2.3;
       const coilSegs = 28;
       for (let i = 0; i <= coilSegs; i++) {
         const u = i / coilSegs;
         const ang = u * Math.PI * 2 * turns;
         const rad = (3.4 - u * 1.9) * s;
         const y = (0.55 + u * 2.15) * s;
-        pts.push(new THREE.Vector3(Math.cos(ang) * rad, y, Math.sin(ang) * rad));
+        coilPts.push(new THREE.Vector3(Math.cos(ang) * rad, y, Math.sin(ang) * rad));
       }
-      // Rearing S-curve neck rising up and slightly forward
-      pts.push(new THREE.Vector3(0.2 * s, 4.4 * s, -0.8 * s));
-      pts.push(new THREE.Vector3(0.0, 6.8 * s, -0.3 * s));
-      pts.push(new THREE.Vector3(0.0, 8.6 * s, 0.65 * s));
+      const coilCurve = new THREE.CatmullRomCurve3(coilPts);
+      const coilMesh = new THREE.Mesh(new THREE.TubeGeometry(coilCurve, 44, 0.74 * s, 12, false), skinMat);
+      g.add(coilMesh);
 
-      const curve = new THREE.CatmullRomCurve3(pts);
-      const bodyMesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 52, 0.72 * s, 12, false), skinMat);
-      g.add(bodyMesh);
-
-      // Tapered resting tail tip extending from outer coil
-      const tailTip = new THREE.Mesh(new THREE.ConeGeometry(0.68 * s, 2.8 * s, 10), skinMat);
+      // Tapered resting tail tip extending organically from outer coil
+      const tailTip = new THREE.Mesh(new THREE.ConeGeometry(0.66 * s, 3.0 * s, 10), skinMat);
       tailTip.rotation.z = -Math.PI / 2;
       tailTip.position.set(4.5 * s, 0.45 * s, 0.2 * s);
       g.add(tailTip);
 
-      // Flared King Cobra Hood & Head at top of rearing neck
-      const headRig = makeCobraHoodAndHead(1.15 * s, skinMat, gemCol);
-      headRig.grp.position.set(0, 9.0 * s, 0.85 * s);
-      g.add(headRig.grp);
+      // Separate articulated upper-neck pivot so the entire rearing torso sways like a living cobra!
+      const neckPivot = new THREE.Group();
+      neckPivot.position.set(0, 2.55 * s, 0);
+      g.add(neckPivot);
 
-      return { grp: g, headGrp: headRig.grp, tongueG: headRig.tongueG };
+      const neckPts = posture === 'strike'
+        ? [
+            new THREE.Vector3(0, 0, 0),
+            new THREE.Vector3(0.15 * s, 2.0 * s, -1.55 * s),
+            new THREE.Vector3(0, 4.4 * s, -0.35 * s),
+            new THREE.Vector3(0, 5.9 * s, 1.45 * s)
+          ]
+        : posture === 'sway'
+        ? [
+            new THREE.Vector3(0, 0, 0),
+            new THREE.Vector3(-0.75 * s, 2.3 * s, -0.75 * s),
+            new THREE.Vector3(0.65 * s, 4.8 * s, -0.15 * s),
+            new THREE.Vector3(0, 6.9 * s, 0.75 * s)
+          ]
+        : [
+            new THREE.Vector3(0, 0, 0),
+            new THREE.Vector3(0.2 * s, 2.2 * s, -0.85 * s),
+            new THREE.Vector3(0, 4.7 * s, -0.30 * s),
+            new THREE.Vector3(0, 6.6 * s, 0.65 * s)
+          ];
+
+      const neckCurve = new THREE.CatmullRomCurve3(neckPts);
+      const neckMesh = new THREE.Mesh(new THREE.TubeGeometry(neckCurve, 26, 0.64 * s, 11, false), skinMat);
+      neckPivot.add(neckMesh);
+
+      const topPt = neckPts[neckPts.length - 1];
+      const headRig = makeCobraHoodAndHead((posture === 'strike' ? 1.24 : 1.15) * s, skinMat, gemCol);
+      headRig.grp.position.set(topPt.x, topPt.y + 0.35 * s, topPt.z + 0.22 * s);
+      if (posture === 'strike') headRig.grp.rotation.x = 0.24;
+      neckPivot.add(headRig.grp);
+
+      // Optional twin-hooded variant (e.g. Kaliya lineage)
+      if (posture === 'twin') {
+        [-1, 1].forEach((side) => {
+          const sideCurve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(0, 0.4 * s, -0.2 * s),
+            new THREE.Vector3(side * 1.45 * s, 2.8 * s, -0.75 * s),
+            new THREE.Vector3(side * 2.15 * s, 5.1 * s, 0.35 * s)
+          ]);
+          const sideNeck = new THREE.Mesh(new THREE.TubeGeometry(sideCurve, 18, 0.50 * s, 10, false), skinMat);
+          const sideHead = makeCobraHoodAndHead(0.92 * s, skinMat, gemCol);
+          sideHead.grp.position.set(side * 2.15 * s, 5.45 * s, 0.55 * s);
+          sideHead.grp.rotation.y = side * 0.28;
+          neckPivot.add(sideNeck, sideHead.grp);
+        });
+      }
+
+      return { grp: g, neckPivot, headGrp: headRig.grp, tongueG: headRig.tongueG };
     }
 
     // =========================================================================
@@ -4069,48 +4120,65 @@
     mahRim.rotation.x = Math.PI / 2; mahRim.position.y = 1.5;
     mahatalGrp.add(mahDisc, mahRim);
 
-    // Central Glowing Naga Sanctum Pool + Monumental 5-Hooded Emerald King Cobra (Takshaka / Kuhaka)
+    // Central Glowing GLSL Emerald Naga Sanctum Pool + Monumental 5-Hooded Living 3D King Cobra (Takshaka)
+    // (Removed 2D humanoid mahatal_naga_king.jpg card — authentic Bhagavata Purana 5.24 actual serpent Nagas!)
     const nagaPool = new THREE.Mesh(
-      new THREE.CylinderGeometry(13.5, 14.2, 0.6, 32),
-      new THREE.MeshStandardMaterial({ color: 0x14b8a6, emissive: 0x0d9488, emissiveIntensity: 0.36, roughness: 0.14 })
+      new THREE.CylinderGeometry(13.8, 14.4, 0.45, 42),
+      makeSacredWaterShaderMat(0x064e3b, 0x2dd4bf, 0.92)
     );
-    nagaPool.position.y = 1.7;
-    const nagaThrone = makeLotusPedestal(7.6, 12, brightGoldMat, emeraldMat);
-    nagaThrone.position.y = 2.0;
-    const mahatalNagaKing3D = makeSculpted3DCADStatue('./avatars/mahatal_naga_king.jpg', 13.6, 16.8, { volumetric: true, reliefDepth: 1.75, haloColor: 0x2dd4bf, backColor: 0xd4a437 });
-    mahatalNagaKing3D.grp.position.set(0, 3.6, 9.2);
-    mahatalGrp.add(nagaPool, nagaThrone, mahatalNagaKing3D.grp);
+    nagaPool.position.y = 1.65;
+    const nagaPoolRim = new THREE.Mesh(new THREE.TorusGeometry(14.1, 0.42, 8, 48), brightGoldMat);
+    nagaPoolRim.rotation.x = Math.PI / 2;
+    nagaPoolRim.position.y = 1.85;
+    const nagaThrone = makeLotusPedestal(8.2, 12, brightGoldMat, emeraldMat);
+    nagaThrone.position.y = 1.9;
+    mahatalGrp.add(nagaPool, nagaPoolRim, nagaThrone);
 
-    // Massive coiled emerald serpent base for the 5-Hooded Naga King
-    const kingCoil1 = new THREE.Mesh(new THREE.TorusGeometry(6.8, 1.55, 14, 42), emeraldNagaMat);
+    // Massive coiled emerald-gold serpent base for the central 5-Hooded Naga Sovereign (Takshaka)
+    const kingCoil1 = new THREE.Mesh(new THREE.TorusGeometry(7.2, 1.65, 14, 44), emeraldNagaMat);
     kingCoil1.rotation.x = Math.PI / 2; kingCoil1.position.y = 3.5;
-    const kingCoil2 = new THREE.Mesh(new THREE.TorusGeometry(4.8, 1.35, 14, 36), emeraldNagaMat);
-    kingCoil2.rotation.x = Math.PI / 2; kingCoil2.position.y = 5.4;
-    mahatalGrp.add(kingCoil1, kingCoil2);
+    const kingCoil2 = new THREE.Mesh(new THREE.TorusGeometry(5.2, 1.45, 14, 38), emeraldNagaMat);
+    kingCoil2.rotation.x = Math.PI / 2; kingCoil2.position.y = 5.6;
+    const kingCoil3 = new THREE.Mesh(new THREE.TorusGeometry(3.4, 1.15, 12, 32), emeraldNagaMat);
+    kingCoil3.rotation.x = Math.PI / 2; kingCoil3.position.y = 7.4;
+    mahatalGrp.add(kingCoil1, kingCoil2, kingCoil3);
 
     const mahatalCobras = [];
     for (let nh = -2; nh <= 2; nh++) {
+      const neckPivot = new THREE.Group();
+      neckPivot.position.set(nh * 1.45, 7.0, -0.8);
       const nc = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(nh * 1.6, 5.2, -1.6),
-        new THREE.Vector3(nh * 2.8, 9.8, -2.6),
-        new THREE.Vector3(nh * 3.3, 13.8 - Math.abs(nh) * 0.85, 0.2)
+        new THREE.Vector3(0, 0, 0),
+        new THREE.Vector3(nh * 1.35, 4.6, -1.6),
+        new THREE.Vector3(nh * 2.1, 8.8 - Math.abs(nh) * 0.9, 1.15)
       ]);
-      const nNeck = new THREE.Mesh(new THREE.TubeGeometry(nc, 18, 0.82, 10, false), emeraldNagaMat);
-      const cHead = makeCobraHoodAndHead(1.25 - Math.abs(nh) * 0.08, emeraldNagaMat, 0x5eead4);
-      cHead.grp.position.set(nh * 3.3, 14.2 - Math.abs(nh) * 0.85, 0.45);
-      cHead.grp.rotation.y = nh * 0.16;
-      mahatalGrp.add(nNeck, cHead.grp);
-      mahatalCobras.push({ headGrp: cHead.grp, tongueG: cHead.tongueG, baseY: cHead.grp.position.y, ph: nh * 0.9 });
+      const nNeck = new THREE.Mesh(new THREE.TubeGeometry(nc, 20, 0.88, 11, false), emeraldNagaMat);
+      const cHead = makeCobraHoodAndHead(1.38 - Math.abs(nh) * 0.08, emeraldNagaMat, 0x5eead4);
+      cHead.grp.position.set(nh * 2.1, 9.25 - Math.abs(nh) * 0.9, 1.4);
+      cHead.grp.rotation.y = nh * 0.18;
+      neckPivot.add(nNeck, cHead.grp);
+      mahatalGrp.add(neckPivot);
+      mahatalCobras.push({ neckPivot, headGrp: cHead.grp, tongueG: cHead.tongueG, baseY: cHead.grp.position.y, ph: nh * 0.9 });
     }
 
-    // 6 Full Coiled & Rearing Sculpted 3D Emerald King Cobras encircling Mahatal + Emerald Groves!
+    // 6 Distinct Multi-Species Coiled & Rearing Sculpted 3D King Cobras encircling Mahatal
+    // (Takshaka, Kaliya, Kuhaka, Sushena, Vasuki-kin, & Amethyst-Obsidian Naga — different species & cobra postures!)
+    const mahatalSpecies = [
+      { skinMat: obsidianNagaMat, gemCol: 0x38bdf8, scale: 1.32, posture: 'twin' },    // Kaliya (twin-hooded obsidian-sapphire)
+      { skinMat: copperNagaMat,   gemCol: 0xf59e0b, scale: 1.24, posture: 'strike' },  // Kuhaka (rearing strike copper-gold)
+      { skinMat: silverNagaMat,   gemCol: 0x5eead4, scale: 1.28, posture: 'sway' },    // Sushena (graceful pearl-jade sway)
+      { skinMat: rubyNagaMat,     gemCol: 0xfb7185, scale: 1.26, posture: 'rearing' }, // Crimson-ruby hooded cobra
+      { skinMat: goldenNagaMat,   gemCol: 0xfde047, scale: 1.30, posture: 'strike' },  // Golden-amber sovereign cobra
+      { skinMat: sapphireNagaMat, gemCol: 0x60a5fa, scale: 1.25, posture: 'sway' }     // Sapphire hooded cobra
+    ];
     for (let s = 0; s < 6; s++) {
       const a = (s / 6) * Math.PI * 2;
-      const cobra = makeCoiledKingCobra({ scale: 1.25, skinMat: emeraldNagaMat, gemCol: 0x5eead4 });
-      cobra.grp.position.set(Math.cos(a) * 28, 1.6, Math.sin(a) * 28);
+      const spec = mahatalSpecies[s];
+      const cobra = makeCoiledKingCobra(spec);
+      cobra.grp.position.set(Math.cos(a) * 28, 1.55, Math.sin(a) * 28);
       cobra.grp.rotation.y = -a - Math.PI / 2; // Face majestically toward the center/viewer
       mahatalGrp.add(cobra.grp);
-      mahatalCobras.push({ headGrp: cobra.headGrp, tongueG: cobra.tongueG, baseY: cobra.headGrp.position.y, ph: s * 1.15 });
+      mahatalCobras.push({ neckPivot: cobra.neckPivot, headGrp: cobra.headGrp, tongueG: cobra.tongueG, baseY: cobra.headGrp.position.y, ph: s * 1.15 });
 
       const grove = makeFineTree(1.15, barkMat, new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x065f46, emissiveIntensity: 0.25 }), 0x5eead4);
       grove.position.set(Math.cos(a + Math.PI / 6) * 37, 1.5, Math.sin(a + Math.PI / 6) * 37);
@@ -4149,11 +4217,18 @@
     }
 
     registerAnim(12, (time, step) => {
-      // Hypnotic King Cobra figure-8 hood weave + natural burst forked-tongue flicks!
+      // Hypnotic King Cobra full rearing-neck S-weave, hood breathing flare, & burst forked-tongue flicks!
       mahatalCobras.forEach((cb) => {
-        cb.headGrp.position.y = cb.baseY + Math.sin(time * 2.2 + cb.ph) * 0.42;
-        cb.headGrp.rotation.z = Math.sin(time * 1.5 + cb.ph) * 0.14;
-        cb.headGrp.rotation.y = Math.sin(time * 0.9 + cb.ph) * 0.28;
+        if (cb.neckPivot) {
+          cb.neckPivot.rotation.z = Math.sin(time * 1.35 + cb.ph) * 0.11;
+          cb.neckPivot.rotation.x = Math.sin(time * 1.85 + cb.ph * 0.7) * 0.08;
+          cb.neckPivot.rotation.y = Math.sin(time * 0.85 + cb.ph) * 0.18;
+        }
+        cb.headGrp.position.y = cb.baseY + Math.sin(time * 2.2 + cb.ph) * 0.32;
+        cb.headGrp.rotation.z = Math.sin(time * 1.5 + cb.ph) * 0.10;
+        cb.headGrp.rotation.y = Math.sin(time * 0.9 + cb.ph) * 0.22;
+        const flare = 1.0 + Math.sin(time * 2.4 + cb.ph) * 0.05;
+        cb.headGrp.scale.set(flare, 1.0, 1.0);
         const burst = (time * 0.8 + cb.ph) % 1;
         cb.tongueG.scale.z = burst < 0.25 ? (0.4 + Math.abs(Math.sin(time * 24 + cb.ph)) * 1.2) : 0.15;
       });
