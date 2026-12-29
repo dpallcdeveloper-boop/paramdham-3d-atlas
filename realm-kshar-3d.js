@@ -2164,9 +2164,6 @@
       const rPulse = 1 + ((time * 0.35) % 1) * 0.35;
       hamsaOuterRipple.scale.setScalar(rPulse);
       hamsaOuterRipple.material.opacity = 0.28 * (1 - ((time * 0.35) % 1));
-      // Gentle living breathing Nandi bull
-      const nb = Math.sin(time * 1.65);
-      nandiFauna.scale.set(1 - nb * 0.006, 1 + nb * 0.016, 1);
     });
 
     orderedLayers.push({ idx: 1, grp: satyaGrp });
@@ -2646,8 +2643,6 @@
         ap.kg.rotation.y += step * 0.9;
       });
       parijataPetals.update(time);
-      const ab = Math.sin(time * 1.45) * 0.5 + 0.5;
-      airavataFauna.scale.set(1 - ab * 0.005, 1 + ab * 0.014, 1);
     });
 
     orderedLayers.push({ idx: 5, grp: svarGrp });
@@ -3998,69 +3993,36 @@
     mahatalNagaKing3D.grp.position.set(0, 3.6, 9.2);
     mahatalGrp.add(nagaPool, nagaPoolRim, nagaThrone, mahatalNagaKing3D.grp);
 
-    // Massive coiled emerald-gold serpent base for the central 5-Hooded Naga Sovereign (Takshaka)
-    const kingCoil1 = new THREE.Mesh(new THREE.TorusGeometry(7.2, 1.65, 14, 44), emeraldNagaMat);
-    kingCoil1.rotation.x = Math.PI / 2; kingCoil1.position.y = 3.5;
-    const kingCoil2 = new THREE.Mesh(new THREE.TorusGeometry(5.2, 1.45, 14, 38), emeraldNagaMat);
-    kingCoil2.rotation.x = Math.PI / 2; kingCoil2.position.y = 5.6;
-    const kingCoil3 = new THREE.Mesh(new THREE.TorusGeometry(3.4, 1.15, 12, 32), emeraldNagaMat);
-    kingCoil3.rotation.x = Math.PI / 2; kingCoil3.position.y = 7.4;
-    mahatalGrp.add(kingCoil1, kingCoil2, kingCoil3);
+    // Reusable `rigType: 'serpent'` 3D Articulated Nagas & Cobras (backed by src/scene/animals/buildSerpentRig.ts & serpentAnimator.ts!)
+    // Centerpiece: Monumental 5-Hooded Sovereign Naga Takshaka perched cleanly on the central lotus throne (rounded tail tip, curved organic hoods!)
+    spawnArticulatedAnimal(mahatalGrp, 'naga_takshaka', 0, -1.6, 0, 1.25, () => 2.55, { probeGlb: false });
 
-    const mahatalCobras = [];
-    for (let nh = -2; nh <= 2; nh++) {
-      const neckPivot = new THREE.Group();
-      neckPivot.position.set(nh * 1.45, 7.0, -0.8);
-      const nc = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(0, 0, 0),
-        new THREE.Vector3(nh * 1.35, 4.6, -1.6),
-        new THREE.Vector3(nh * 2.1, 8.8 - Math.abs(nh) * 0.9, 1.15)
-      ]);
-      const nNeck = new THREE.Mesh(new THREE.TubeGeometry(nc, 20, 0.88, 11, false), emeraldNagaMat);
-      const cHead = makeCobraHoodAndHead(1.38 - Math.abs(nh) * 0.08, emeraldNagaMat, 0x5eead4);
-      cHead.grp.position.set(nh * 2.1, 9.25 - Math.abs(nh) * 0.9, 1.4);
-      cHead.grp.rotation.y = nh * 0.18;
-      neckPivot.add(nNeck, cHead.grp);
-      mahatalGrp.add(neckPivot);
-      mahatalCobras.push({ neckPivot, headGrp: cHead.grp, tongueG: cHead.tongueG, baseY: cHead.grp.position.y, ph: nh * 0.9 });
-    }
-
-    // 6 Distinct Multi-Species Coiled & Rearing Sculpted 3D King Cobras encircling Mahatal
-    // (Takshaka, Kaliya, Kuhaka, Sushena, Vasuki-kin, & Amethyst-Obsidian Naga — different species & cobra postures!)
-    const mahatalSpecies = [
-      { skinMat: obsidianNagaMat, gemCol: 0x38bdf8, scale: 1.32, posture: 'twin' },    // Kaliya (twin-hooded obsidian-sapphire)
-      { skinMat: copperNagaMat,   gemCol: 0xf59e0b, scale: 1.24, posture: 'strike' },  // Kuhaka (rearing strike copper-gold)
-      { skinMat: silverNagaMat,   gemCol: 0x5eead4, scale: 1.28, posture: 'sway' },    // Sushena (graceful pearl-jade sway)
-      { skinMat: rubyNagaMat,     gemCol: 0xfb7185, scale: 1.26, posture: 'rearing' }, // Crimson-ruby hooded cobra
-      { skinMat: goldenNagaMat,   gemCol: 0xfde047, scale: 1.30, posture: 'strike' },  // Golden-amber sovereign cobra
-      { skinMat: sapphireNagaMat, gemCol: 0x60a5fa, scale: 1.25, posture: 'sway' }     // Sapphire hooded cobra
+    // 6 Distinct Multi-Species Coiled & Rearing Serpent Guardians encircling Mahatal (grounded flush at y = 1.52 with soft contact shadows!)
+    const mahatalSerpentPresets = [
+      'naga_kaliya',     // 3-hooded obsidian-sapphire Naga
+      'naga_kuhaka',     // Copper-gold strike-display King Cobra
+      'naga_sushena',    // Pearl-jade celestial-frill Cobra
+      'cobra_ruby',      // Crimson-ruby hooded Cobra
+      'cobra_gold',      // Golden-amber strike-display Cobra
+      'cobra_sapphire'   // Sapphire hooded Cobra
     ];
     for (let s = 0; s < 6; s++) {
       const a = (s / 6) * Math.PI * 2;
-      const spec = mahatalSpecies[s];
-      const cobra = makeCoiledKingCobra(spec);
-      cobra.grp.position.set(Math.cos(a) * 28, 1.55, Math.sin(a) * 28);
-      cobra.grp.rotation.y = -a - Math.PI / 2; // Face majestically toward the center/viewer
-      mahatalGrp.add(cobra.grp);
-      mahatalCobras.push({ neckPivot: cobra.neckPivot, headGrp: cobra.headGrp, tongueG: cobra.tongueG, baseY: cobra.headGrp.position.y, ph: s * 1.15 });
+      const sx = Math.cos(a) * 28.5;
+      const sz = Math.sin(a) * 28.5;
+      spawnArticulatedAnimal(mahatalGrp, mahatalSerpentPresets[s], sx, sz, -a - Math.PI / 2, 1.18, () => 1.52, { probeGlb: false });
 
       const grove = makeFineTree(1.15, barkMat, new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x065f46, emissiveIntensity: 0.25 }), 0x5eead4);
-      grove.position.set(Math.cos(a + Math.PI / 6) * 37, 1.5, Math.sin(a + Math.PI / 6) * 37);
+      grove.position.set(Math.cos(a + Math.PI / 6) * 37.5, 1.5, Math.sin(a + Math.PI / 6) * 37.5);
       mahatalGrp.add(grove);
     }
 
-    // Swimming Bioluminescent Naga Light-Trails & Rising Emerald Cavern Spores
-    const nagaSwimmers = new THREE.Group();
-    nagaSwimmers.position.y = 2.6;
-    for (let ns = 0; ns < 10; ns++) {
-      const a = (ns / 10) * Math.PI * 2;
-      const orb = new THREE.Mesh(new THREE.SphereGeometry(0.75, 10, 8), new THREE.MeshStandardMaterial({ color: 0x5eead4, emissive: 0x14b8a6, emissiveIntensity: 0.85 }));
-      orb.position.set(Math.cos(a) * 18.5, Math.sin(ns) * 0.6, Math.sin(a) * 18.5);
-      nagaSwimmers.add(orb);
-    }
-    const mahatalSpores = makeRisingParticles(85, 42, 15, 0x5eead4, 1.25, 1212);
-    mahatalSpores.pts.position.y = 2.2;
-    mahatalGrp.add(nagaSwimmers, mahatalSpores.pts);
+    // 2 Finned Aquatic Water Cobras (`finStyle: 'aquatic-ribbon'`) swimming in traveling head->tail sine waves around the emerald pool!
+    spawnArticulatedAnimal(mahatalGrp, 'water_cobra', 0, 0, 0, 0.92, () => 1.72, { swimRadius: 15.8, probeGlb: false });
+    spawnArticulatedAnimal(mahatalGrp, 'water_cobra', 0, 0, Math.PI, 0.86, () => 1.72, { swimRadius: 18.2, probeGlb: false });
+
+    // Clean Mahatal atmosphere: removed boxy white particle squares (`mahatalSpores`) & floating spheres (`nagaSwimmers`)!
+    const mahatalCobras = [];
 
     // Realistic King Cobra Chevron & Dorsal Scale Texture Generator (from cobra_anaconda.html spec!)
     function makeCobraChevronTex(baseHex, darkHex, chevronHex) {
@@ -4316,8 +4278,6 @@
         const tBurst = (time * 1.1 + sn.ph) % 1;
         sn.tongueG.scale.z = (striking || tBurst < 0.28) ? (0.5 + Math.abs(Math.sin(time * 24 + sn.ph)) * 1.35) : 0.12;
       });
-      nagaSwimmers.rotation.y += step * 0.65;
-      mahatalSpores.update(time);
     });
 
     orderedLayers.push({ idx: 12, grp: mahatalGrp });
