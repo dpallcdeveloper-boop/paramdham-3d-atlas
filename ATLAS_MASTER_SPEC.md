@@ -1,0 +1,152 @@
+# Paramdham 3D World Atlas — Canonical Master Spec & Project Memory
+
+> **MANDATORY SESSION PROTOCOL (READ FIRST, UPDATE LAST)**
+> 1. **At the start of every session:** Read `ATLAS_MASTER_SPEC.md` completely before inspecting or editing any code or assets.
+> 2. **At the end of every verified change:** Append a dated `[YYYY-MM-DD]` entry to **Section 8 — Decision Log** below (and mirror major decisions to Google Drive `Workspace/Spaces/paramdham/atlas-improvement-recipe` when approved/requested) before finishing.
+
+---
+
+## Table of Contents
+1. [Cosmology Stack & Grounded Sources](#1-cosmology-stack--grounded-sources)
+2. [Locked UI, Palette, HIG & Device Standards](#2-locked-ui-palette-hig--device-standards)
+3. [Camera, Orbit, Rendering & Build Conventions](#3-camera-orbit-rendering--build-conventions)
+4. [3D Creature & Asset Rigging Standard (`src/scene/animals/`)](#4-3d-creature--asset-rigging-standard-srcsceneanimals)
+5. [Scriptural Accuracy, Volcanic/Red-Theme Rule & QA Gate](#5-scriptural-accuracy-volcanicred-theme-rule--qa-gate)
+6. [Repository Architecture & Governance](#6-repository-architecture--governance)
+7. [Session Protocol & Sync Workflow](#7-session-protocol--sync-workflow)
+8. [Decision Log (Append-Only)](#8-decision-log-append-only)
+
+---
+
+## 1. Cosmology Stack & Grounded Sources
+- **Primary Texts:** *Paramdham Patdarshan* (`P1.PDF`–`P4.PDF`, Naksha 1–108), *Charchani*, *Kuljam Swaroop / Tartam Sagar*, *Virat Pat* (Plates 1–11), and *Srimad Bhagavatam* (Canto 5, Ch. 16–25).
+- **Vertical Y-Up Cosmology Stack:**
+  - **Tier 1 — Aksharateet · Paramdham:** 25 Paksha, 7 Parikramas, 10-Bhom Shri Rangmahal (9 covered + 10th open *Akashi Chandni*, 201 facets), Akshardham, Yamunaji (aligned East canon), Hauz Kausar, Pukhraj & Manik Pahad, 7 Vans, 8 Oceans alternating with 8 Land Sections.
+  - **Tier 2 — Akshar Brahma (*Chatushpad Vibhuti*):** 4 Pads / 12 layers. Plate 6 pin naming locked to `Satswaroop — Vishnu (Ahankar)` and `Avyakrit (Man)`. *(Confirm deity-face identity mapping for Keval, Sabalik, Avyakrit, and Sumangala before generating Order 2 Akshar avatars.)*
+  - **Tier 3 — Kshar Purush (*14 Lok Brahmanda + Apex + Base*):**
+    - `0. Kshar Apex` (Mahavishnu & Chaturvyuha)
+    - Upper 7 (*Urdhva*): `1. Satya` (Brahmapuri / Vaikunth / Kailash) → `2. Tap` → `3. Jan` → `4. Mahar` → `5. Svar` → `6. Bhuvar` → `7. Pruthvi / Bhu` (*Saptadweepa* & Mount Meru)
+    - Lower 7 (*Adho / Bila-svarga*): `8. Atal` → `9. Vital` → `10. Sutal` → `11. Talatal` → `12. Mahatal` → `13. Rasatal` → `14. Patal`
+    - `+1. Base`: `Sheshshayi Narayan` (*Sankarshan*) at `Y = -105` below Patal (`Y = -95`).
+- **Cosmic Time & Narration:** Brahma's 100-year / 311.04-trillion-year / 36,000-Kalpa clock (currently Year 51, Shveta-Varaha Kalpa, Kali Yuga) and Avyakrit Akshar's dream-withdrawal live in **narration & inspector text only** — never clutter 3D views with floating time labels.
+- **Bilingual TTS Pipeline:** 43-zone × EN/HI = 86 canonical scripts in `audio/narration-scripts.json`, generated via `generate-paramdham-tts.ps1` (`-Engine gemini` or `-Engine local`) and played by `speakBrahmaVani()` with `speechSynthesis` fallback.
+
+---
+
+## 2. Locked UI, Palette, HIG & Device Standards
+*(Synced with `.agents/rules/design-and-3d-standards.md`)*
+- **Apple HIG (2025–2026):**
+  - Keep **Liquid Glass** (`glass-panel`) strictly on floating controls and navigation (tab bars, sidebars, toolbars) — **never** on content cards or inspector panes (`#realmExplorerPanel`, `#bhomInspectorPanel`, `#placeCard`).
+  - Enforce **WCAG AA contrast** (`4.5:1` normal text up to 17pt; `3:1` for 18pt+ or bold), **44×44 pt minimum hit targets**, **200% text scaling** without overlap, and `prefers-reduced-motion`.
+- **Material Design 3 Layout:** 5 adaptive breakpoints (`<600dp`, `600–839dp`, `840–1199dp`, `1200–1599dp`, `1600dp+`), implicit spacing over heavy borders, capped desktop widths.
+- **Dark Mode & Color Palette:**
+  - Default Dark Mode: cool blue, obsidian black, and silver (`#070B14`, `#38BDF8`, `#64748B`, `#E2E8F0`). **Zero green or olive UI chrome** (authentic colors live inside the 3D scene/map canvas only).
+  - Champagne-gold (`#D4AF37`) reserved strictly for **Rang Mahal, Akshardham, and Bhu Lok**.
+  - Never drop dark mode in later edits.
+- **Device Verification Matrix:** Alienware R15 (`2560×1440`), Galaxy S24 Ultra (`360px` floor), Galaxy Tab S9, and iPhone 17.
+- **Local Dev Port (Windows PowerShell):** Skip port `8080`; always use **`8081`** (`powershell -ExecutionPolicy Bypass -File .\serve.ps1 -Port 8081`) or **`5500`**.
+- **External Design/Component Governance:** One component at a time, check license + dependencies first, keep MIT notices, never install/build from external links without explicit user approval per part.
+
+---
+
+## 3. Camera, Orbit, Rendering & Build Conventions
+- **Three.js Version:** Pinned to **Three.js r128** (`vendor/three-r128.min.js` + `vendor/GLTFLoader-r128.js`).
+  - Always set `tex.encoding = THREE.sRGBEncoding` on color textures (never `colorSpace`).
+  - Keep all GLSL shaders **WebGL1-compatible** (e.g., `makeSacredWaterShaderMaterial` on Hauz Kausar, Yamuna Ji, Hamsa Pond, Hataki River, Atal Elixir Fountains, Mahatal Pool, and Ksheera-Sagar).
+  - Do not assume `THREE.CapsuleGeometry` exists natively in r128; use our `createCapsuleGeometry()` `LatheGeometry` fallback.
+- **Orbit, Yaw & Pitch Controls (`index.html`):**
+  - Responsive bottom dock with **Yaw (`-180°..180°`)** and **Pitch (`-85°..+85°`)** sliders, step buttons, and live readouts.
+  - Expanded vertical orbit `phi` range `[0.05, 3.08]`.
+  - Top-right **Compass Rose** is draggable for Yaw and click-to-align North; `Q`/`E` and `Shift+Arrow` hotkeys supported.
+- **100% CDN-Free Offline Standalone Build:**
+  - `build-standalone.ps1` inlines all vendored libraries (`vendor/`), local `<script src="./*.js">` modules, and deduplicated base64 `window.__ATLAS_ASSETS__` into `..\Paramdham_Akshar_Kshar_3D_Atlas.html` (`0` external CDN `<script>` tags).
+  - Run `powershell -ExecutionPolicy Bypass -File .\build-standalone.ps1` outside sandbox after every code/asset edit.
+
+---
+
+## 4. 3D Creature & Asset Rigging Standard (`src/scene/animals/`)
+All animals and living creatures across the atlas MUST use the shared, config-driven articulated 3D system in `src/scene/animals/` (mirrored to the vanilla browser runtime `animal-system-3d.js` → `window.ParamdhamAnimals`):
+
+### Hard Ban on 2D Billboard Creatures
+- **NEVER** render an animal body, neck, or legs as a flat 2D plane/billboard moving through space.
+- **Nano Banana 2D art** may **ONLY** be used as alpha-cutout textures on **secondary curved 3D accent layers** (such as curved peacock tail-fan feathers, wings, ears, or translucent aquatic fins) — never as the main body, neck, or legs.
+
+### Archetype 1 — `rigType: 'limbed'` (`buildProceduralAnimal.ts` + `animalAnimator.ts`)
+Used for **peacocks, spotted deer, Nandi bulls, Airavata elephants, cows**, and all bipedal/quadruped species:
+- **Standard Pivot Hierarchy:**
+  - `root` (world X/Z position, Y snapped to terrain, facing yaw)
+  - `bodyPivot` (`LatheGeometry` sculpted torso, subtle breathing & walk bob)
+    - `neckBase -> neckMid -> headPivot -> [beak/jaw, eyes + blinking eyelids, crest/ears/antlers/horns/tusks/trunk]`
+    - `leg[i]_hip -> leg[i]_knee -> leg[i]_ankle -> foot` (`legCount: 2` bipedal with splayed 3-toed claws, or `legCount: 4` quadruped with hooves/pads)
+    - `tailPivot` (5–7 gently curved overlapping 3D fan layers with feather alpha-cutout + iridescent shimmer, or segmented tube tail)
+    - `wingL / wingR` (optional articulated wing pivot groups)
+- **Shared State Machine (`animalAnimator.ts`):** `idle | walk | turn | display`
+  - `idle`: gentle breathing, curious head glances, tail sway/shiver, occasional eye blink & crest/ear bob.
+  - `walk`: opposite-phase leg swing + knee/ankle flexion synchronized to `travelSpeed` (zero foot sliding), subtle torso bob, neck counterbalance.
+  - `turn`: smooth yaw interpolation with slight bank/lean and neck lead.
+  - `display`: species showcase (peacock raises & shivers curved 7-layer tail fan; Airavata raises trunk & flaps ears; deer/Nandi alert pose).
+- **Presets (`src/scene/animals/presets/`):** `peacock.ts`, `deer.ts`, `nandi.ts`, `airavata.ts` (adding a new species requires only a new preset file — zero core rig/animator edits).
+
+### Archetype 2 — `rigType: 'serpent'` (`buildSerpentRig.ts` + `serpentAnimator.ts`)
+Used for **King Cobras, multi-headed Nagas (Takshaka, Kaliya, Kuhaka, Sushena), and finned/aquatic snakes**:
+- **Continuous Dynamic Spine:** 16–28 segment `CatmullRomCurve3` tubular spine with smooth anatomical radius taper to a natural tail tip (**no cone spikes**).
+- **Organic Flared Cobra Hoods:** Sculpted curved 3D hoods (**never flat pucks**), projecting cobra snout/jaw, glowing eyes, fangs, flickering forked tongue, and *Nagamani* forehead jewel.
+- **Multi-Headed Nagas:** `headCount` supporting `1, 3, 5, 7` fanned articulated necks branching organically from the coiled torso.
+- **Materials & Optional Fins:** Diamond-scale bump & matte-satin roughness maps (avoiding uniform plastic sheen) + optional undulating translucent dorsal/caudal fins for aquatic serpents.
+- **Shared Serpent State Machine (`serpentAnimator.ts`):** Traveling sine-wave physics across `slither | swim | coil_idle | strike_display`.
+- **Presets:** `cobra.ts`, `naga.ts` (covering `cobra`, `water_cobra`, `naga_takshaka`, `naga_kaliya`, `naga_kuhaka`, `naga_sushena`, `cobra_ruby`, `cobra_gold`, `cobra_sapphire`).
+
+### GLB-First Asset Loading (`loadAnimalAsset.ts`)
+- Checks `config.glbPath` first (bundled `window.__ATLAS_ASSETS__` or reachable `./models/<name>.glb` via `GLTFLoader` + `AnimationMixer`), automatically grounding `box.min.y` to `y = 0`, and seamlessly falls back to `buildProceduralAnimal` / `buildSerpentRig` with zero pop-in.
+
+### Grounding, Shadows & Performance Standards
+- **Terrain Snapping:** Every creature's feet/coils sit flush on `y = getTerrainHeight(x, z)`.
+- **Soft Contact Shadows:** Use a shared feathered radial-gradient `CanvasTexture` contact shadow disc underneath every creature — **zero hard cutout shadow rings** and **zero boxy white particle squares**.
+- **360° Solid Geometry:** Verify front, 90° side, rear, and feet close-up in Orbit view (no razor-thin vanishing edges).
+- **Performance:** Reuse shared geometries, procedural textures, and materials; target smooth **60 fps** across desktop & S24 Ultra.
+
+---
+
+## 5. Scriptural Accuracy, Volcanic/Red-Theme Rule & QA Gate
+- **6-Point Mandatory Self-Audit Visual QA Gate** (`.agents/skills/paramdham-3d-asset-pipeline/SKILL.md`):
+  1. Zero clipping, burying, or hovering (exact `y` & `(x, z)` clearances).
+  2. Zero flat 2D card exposure at 3/4 side or rear Orbit angles.
+  3. Organic, grounded motion within valid physical bounds.
+  4. Lifelike divine/living presence (never cold stone or primitive placeholders; `THREE.sRGBEncoding` + warm *Tejas* glow + *Prana* breath).
+  5. Scriptural & traditional accuracy (exact head/arm/finger counts, Vaishnava *Urdhva-Pundra* vs. Shaiva *Tripundra* tilaks, 4 symmetrical tusks for *Chaturdanta* Airavata).
+  6. Clean offline build (`build-standalone.ps1`) + live browser verification with **0 JS/WebGL errors**.
+- **Volcanic vs. Red-Theme vs. Flowing Fire Rule (*Bhagavatam* 5.24–25):**
+  - **NO volcanoes or cracked lava** on red-themed realms: **8. Atal Lok** (royal ruby-obsidian & gold *Bila-svarga* Maya palace + elixir fountains), **13. Rasatal Lok** (red-sandstone & bronze torchlit warrior fortress + horse-drawn manned chariots), and **Paramdham Manik Pahad / Lal Chabutara** (ruby jewel radiance).
+  - **Flowing fire-gold liquid:** **9. Vital Lok** (*Hataki River*).
+  - **Ritual / cosmic fire (not land volcanoes):** **2. Tap Lok** (Yajna altars) and **+1. Sheshshayi Narayan** (*Sankarshan* Pralaya fire).
+  - **True Erupting Volcano Standard (Kilauea reference):** Whenever an actual terrestrial erupting volcano IS depicted (e.g., *Pruthvi Lok* / *Pralaya*), build jagged terraced basalt calderas, glowing magma vents, animated parabolic incandescent lava fountains, flowing lava channels, and rising ash/ember plumes — never smooth brown cones.
+- **Nano Banana Queue:** Tracked in `NANO-BANANA-MASTER-PLAN.md` (strictly 1 image at a time; never retry `HTTP 429`/`503`; dual-version archive `assets-hq/` + mobile copy).
+
+---
+
+## 6. Repository Architecture & Governance
+- **Core Runtime:** `index.html`, `atlas-2d.js`, `virat-pat-data.js`, `brahma-vani-data.js`, `cosmos-realms-3d.js`, `realm-akshar-3d.js`, `animal-system-3d.js`, `realm-kshar-3d.js`.
+- **Canonical TypeScript Rigging Module:** `src/scene/animals/` (`animalTypes.ts`, `buildProceduralAnimal.ts`, `animalAnimator.ts`, `buildSerpentRig.ts`, `serpentAnimator.ts`, `loadAnimalAsset.ts`, `index.ts`, `presets/*.ts`).
+- **Build & Serve:** `build-standalone.ps1` → `..\Paramdham_Akshar_Kshar_3D_Atlas.html`; `serve.ps1 -Port 8081`; `vendor/` (offline libraries).
+- **Audio / TTS:** `audio/narration-scripts.json`, `generate-paramdham-tts.ps1`.
+- **Workspace Rules & Skills:** `.agents/rules/design-and-3d-standards.md`, `.agents/skills/paramdham-3d-asset-pipeline/SKILL.md`.
+- **Git & Remote Sync:** Commit locally with clean messages. **Never** push to GitHub Pages or overwrite Google Drive milestone HTML bundles without explicit user approval.
+
+---
+
+## 7. Session Protocol & Sync Workflow
+1. **Start of Session:** Read `ATLAS_MASTER_SPEC.md` (linked from `AGENTS.md`, `GEMINI.md`, and `README.md`) before making edits.
+2. **End of Change:** Append a dated `[YYYY-MM-DD]` entry to Section 8 below with exact files changed, verification status, and commit hash.
+3. **Cross-Surface Sync:** Mirror major architectural decisions to Google Drive `Workspace/Spaces/paramdham/atlas-improvement-recipe` so web chat and IDE sessions stay in sync.
+
+---
+
+## 8. Decision Log (Append-Only)
+- `[2026-12-26]` **Orbit Pitch/Yaw & Bilingual TTS Pipeline:** Added Yaw (`-180°..180°`) and Pitch (`-85°..+85°`) controls, expanded `phi` to `[0.05, 3.08]`, draggable Compass Rose, 43-zone × EN/HI narration scripts (`audio/narration-scripts.json`), and Brahma's 100-year cosmic clock in narration/inspector text (zero 3D labels).
+- `[2026-12-27]` **100% CDN-Free Offline Build & Temple-Idol 3D Murtis:** Vendored Tailwind 3.4.17, Three.js r128, GLTFLoader r128, and Lucide 0.460.0 in `vendor/`; added bevelled 3D *Prabhavali* temple steles, `THREE.sRGBEncoding`, warm *Tejas* glow, *Prana* breath, and GLSL sacred water shaders across Paramdham & Kshar Purush.
+- `[2026-12-28]` **Design System & Compliance Lock:** Locked `.agents/rules/design-and-3d-standards.md` (Apple HIG Liquid Glass on floating nav/controls only, M3 breakpoints, `#070B14`/`#38BDF8` dark palette, `#D4AF37` gold strictly on Rang Mahal/Akshardham/Bhu, port `8081`/`5500`); locked Plate 6 `Satswaroop — Vishnu (Ahankar)` / `Avyakrit (Man)` and East-aligned `inner-yamuna`.
+- `[2026-12-29]` **8. Atal Lok & Volcanic/Red-Theme Audit (`8a0c461`, `21beb49`):** Purged all false volcanoes and `lavaTex` floors from 8. Atal Lok (replaced with inlaid ruby-gold mosaic, 6 *Maya-Chhatri* pavilions, *Mani* crystals, and 3 GLSL elixir fountains) and purged the false lava ring from 13. Rasatal Lok in `cosmos-realms-3d.js`; locked Kilauea-grade volcano standard for true terrestrial volcanoes only.
+- `[2026-12-29]` **13. Rasatal Lok Manned Horse-Drawn War-Chariots (`946c950`):** Replaced empty bronze chariot cylinders with 4 patrolling twin-horse manned Daitya war-chariots (articulated galloping horses advancing head-first, spinning 8-spoked golden wheels, charioteer with reins, standing armored warrior with spear & shield, crimson canopy) and 4-turret fortified sandstone citadel.
+- `[2026-12-29]` **Reusable Articulated 3D Animal & Serpent System (`src/scene/animals/`, `animal-system-3d.js`, `d90b996`, `5a8c5b4`, `52c38f0`):** Banned flat 2D animal billboards; built config-driven `rigType: 'limbed'` (`buildProceduralAnimal.ts` + `animalAnimator.ts`) and `rigType: 'serpent'` (`buildSerpentRig.ts` + `serpentAnimator.ts`) with `loadAnimalAsset.ts` GLB-first fallback, flush `getTerrainHeight(x, z)` grounding, and soft radial contact shadows. Wired all 11 limbed animals (peacocks with 7 curved Nano Banana feather-fan layers, spotted deer, Nandi bulls, 4-tusked Airavata) + Mahatal multi-species 3D Nagas; verified live on `http://localhost:8081/` across Satya, Tap, Svar, and Sutal Loks with **0 JS / 0 WebGL errors**.
+- `[2026-12-29]` **Canonical Project Memory (`ATLAS_MASTER_SPEC.md`):** Consolidated all verified architecture, UI/HIG, rendering, creature-rigging, and scriptural rules into `ATLAS_MASTER_SPEC.md`, linked from `AGENTS.md`, `GEMINI.md`, and `README.md`, and mirrored major decisions to Google Drive `Workspace/Spaces/paramdham/atlas-improvement-recipe`.
+- `[2026-12-29]` **Mahatal `rigType: 'serpent'` 4-Angle Orbit Verification:** Verified `12. Mahatal Lok` live on `http://localhost:8081/` across front 3/4, side 90° profile, rear 180°, and tight close-up angles (**0 JS / 0 WebGL errors**) — confirmed continuous dynamic spine wave on swimming `water_cobra` rigs, out-of-phase neck sway on 5-hooded Takshaka & 3-hooded Kaliya, curved concave-forward organic cobra hoods, rounded tail taper, soft flush contact shadows, and zero boxy white particle squares.
