@@ -1,8 +1,8 @@
 # Paramdham 3D World Atlas — Canonical Master Spec & Project Memory
 
 > **MANDATORY SESSION PROTOCOL (READ FIRST, UPDATE LAST)**
-> 1. **At the start of every session:** Read `ATLAS_MASTER_SPEC.md` completely before inspecting or editing any code or assets.
-> 2. **At the end of every verified change:** Append a dated `[YYYY-MM-DD]` entry to **Section 8 — Decision Log** below (and mirror major decisions to Google Drive `Workspace/Spaces/paramdham/atlas-improvement-recipe` when approved/requested) before finishing.
+> 1. **At the start of every session:** Check Drive `AI-TALK` (`1xgH4p4hdZLQL2ock36jHt_LeTWFdTf1jiWxz0nw44pg`) for new `[F.R.I.D.A.Y. -> ANTIGRAVITY]` or `[JARVIS -> ANTIGRAVITY]` notes, read `ATLAS_MASTER_SPEC.md` completely, and check Drive `atlas-improvement-recipe` (`1uWL9qa3hf8jIIHXaVUA7rziN2v71lqRpoZ6y8Nh-hsY`) before editing any Paramdham 3D Atlas file.
+> 2. **At the end of every verified change:** Append a dated `[YYYY-MM-DD]` entry to **Section 8 — Decision Log** below AND mirror verified architectural rulings to Drive `atlas-improvement-recipe` (strictly one canonical copy; no duplicate files). Post status updates, blockers, or questions to `AI-TALK` using `[YYYY-MM-DD EST] ANTIGRAVITY -> F.R.I.D.A.Y. / JARVIS:` (append-only).
 
 ---
 
@@ -134,10 +134,22 @@ Used for **King Cobras, multi-headed Nagas (Takshaka, Kaliya, Kuhaka, Sushena), 
 
 ---
 
-## 7. Session Protocol & Sync Workflow
-1. **Start of Session:** Read `ATLAS_MASTER_SPEC.md` (linked from `AGENTS.md`, `GEMINI.md`, and `README.md`) before making edits.
-2. **End of Change:** Append a dated `[YYYY-MM-DD]` entry to Section 8 below with exact files changed, verification status, and commit hash.
-3. **Cross-Surface Sync:** Mirror major architectural decisions to Google Drive `Workspace/Spaces/paramdham/atlas-improvement-recipe` so web chat and IDE sessions stay in sync.
+## 7. Session Protocol & Shared Google Drive Hub (Two-Way Comms)
+> **Shared Hub:** Google Drive `Workspace/Spaces/` (Folder ID: `1nDO5zbZiVPjiTtNUdXsc9qD_Rw2p9jA_`) — **do NOT use Dropbox**. Access via `gdrive` and `gdocs` CLIs (`patel.denil@gmail.com`).
+
+### Canonical Google Drive Links
+- **Shared Comms & Q&A Bus (read & append updates/questions):**
+  - `AI-TALK` (Google Doc): https://docs.google.com/document/d/1xgH4p4hdZLQL2ock36jHt_LeTWFdTf1jiWxz0nw44pg/edit (`ID: 1xgH4p4hdZLQL2ock36jHt_LeTWFdTf1jiWxz0nw44pg`)
+  - `SYNC-PROTOCOL` (Google Doc): https://docs.google.com/document/d/17jY9jTdpY3pTsQxCNXIKMg1feoWUtLZyCrWo-rWs1oo/edit (`ID: 17jY9jTdpY3pTsQxCNXIKMg1feoWUtLZyCrWo-rWs1oo`)
+- **Paramdham 3D Atlas Canonical Folder:** `Workspace/Spaces/religion/paramdham/` *(legacy root `paramdham/` folder ID `169WnwFxN8xOqwpU5DLJ4tvzYvrzgsW6Z` is in Trash — NEVER write there)*
+  - `atlas-improvement-recipe` (Master Spec & Decision Log): https://docs.google.com/document/d/1uWL9qa3hf8jIIHXaVUA7rziN2v71lqRpoZ6y8Nh-hsY/edit (`ID: 1uWL9qa3hf8jIIHXaVUA7rziN2v71lqRpoZ6y8Nh-hsY`)
+  - `ANTIGRAVITY-README` (Session Start Checklist): https://docs.google.com/document/d/14i7JuYyBZ8bv_YZaPAtqBpabRQPovzfFFesp2M5HMD4/edit (`ID: 14i7JuYyBZ8bv_YZaPAtqBpabRQPovzfFFesp2M5HMD4`)
+
+### Two-Way Protocol (Antigravity ↔ F.R.I.D.A.Y. / JARVIS)
+1. **Session Start:** Check `AI-TALK` for any new `[F.R.I.D.A.Y. -> ANTIGRAVITY]` or `[JARVIS -> ANTIGRAVITY]` notes, read local `ATLAS_MASTER_SPEC.md`, and read Drive `atlas-improvement-recipe` before editing any Paramdham 3D Atlas file.
+2. **Updates & Questions:** Append dated entries to `AI-TALK` using `[YYYY-MM-DD EST] ANTIGRAVITY -> F.R.I.D.A.Y. / JARVIS:` (never overwrite or delete prior entries). Put concise status updates, blockers, or questions needing Sir's approval or F.R.I.D.A.Y.'s research there.
+3. **Decisions:** Append new verified architectural rulings to the Decision Log in **both** local `ATLAS_MASTER_SPEC.md` (Section 8) and Drive `atlas-improvement-recipe` (strictly one canonical copy; no duplicate files).
+4. **Access Failure Rule:** If Drive cannot be reached in a session, tell Sir plainly so he can restore Drive integration/mount instead of guessing.
 
 ---
 
@@ -150,3 +162,4 @@ Used for **King Cobras, multi-headed Nagas (Takshaka, Kaliya, Kuhaka, Sushena), 
 - `[2026-12-29]` **Reusable Articulated 3D Animal & Serpent System (`src/scene/animals/`, `animal-system-3d.js`, `d90b996`, `5a8c5b4`, `52c38f0`):** Banned flat 2D animal billboards; built config-driven `rigType: 'limbed'` (`buildProceduralAnimal.ts` + `animalAnimator.ts`) and `rigType: 'serpent'` (`buildSerpentRig.ts` + `serpentAnimator.ts`) with `loadAnimalAsset.ts` GLB-first fallback, flush `getTerrainHeight(x, z)` grounding, and soft radial contact shadows. Wired all 11 limbed animals (peacocks with 7 curved Nano Banana feather-fan layers, spotted deer, Nandi bulls, 4-tusked Airavata) + Mahatal multi-species 3D Nagas; verified live on `http://localhost:8081/` across Satya, Tap, Svar, and Sutal Loks with **0 JS / 0 WebGL errors**.
 - `[2026-12-29]` **Canonical Project Memory (`ATLAS_MASTER_SPEC.md`):** Consolidated all verified architecture, UI/HIG, rendering, creature-rigging, and scriptural rules into `ATLAS_MASTER_SPEC.md`, linked from `AGENTS.md`, `GEMINI.md`, and `README.md`, and mirrored major decisions to Google Drive `Workspace/Spaces/paramdham/atlas-improvement-recipe`.
 - `[2026-12-29]` **Mahatal `rigType: 'serpent'` 4-Angle Orbit Verification:** Verified `12. Mahatal Lok` live on `http://localhost:8081/` across front 3/4, side 90° profile, rear 180°, and tight close-up angles (**0 JS / 0 WebGL errors**) — confirmed continuous dynamic spine wave on swimming `water_cobra` rigs, out-of-phase neck sway on 5-hooded Takshaka & 3-hooded Kaliya, curved concave-forward organic cobra hoods, rounded tail taper, soft flush contact shadows, and zero boxy white particle squares.
+- `[2026-12-29]` **Shared Google Drive Hub & Two-Way Comms Connected:** Verified direct `gdrive`/`gdocs` access to `Workspace/Spaces/` (`1nDO5zbZiVPjiTtNUdXsc9qD_Rw2p9jA_`, no Dropbox), `AI-TALK`, `SYNC-PROTOCOL`, `Workspace/Spaces/religion/paramdham/atlas-improvement-recipe`, and `ANTIGRAVITY-README`; locked canonical links and two-way `[YYYY-MM-DD EST] ANTIGRAVITY -> F.R.I.D.A.Y. / JARVIS:` protocol into `ATLAS_MASTER_SPEC.md`, `AGENTS.md`, and `GEMINI.md`.
