@@ -1803,7 +1803,7 @@
     const shadowR = config.coilTurns > 0.1 ? config.coilRadius * s * 1.15 : config.length * s * 0.32;
     const contactShadow = new THREE.Mesh(
       new THREE.PlaneGeometry(shadowR * 2.35, shadowR * 2.35),
-      new THREE.MeshBasicMaterial({ map: getSoftShadowTex(THREE), transparent: true, depthWrite: false })
+      new THREE.MeshBasicMaterial({ map: getSoftContactShadowTexture(THREE), transparent: true, depthWrite: false })
     );
     contactShadow.rotation.x = -Math.PI / 2;
     contactShadow.position.y = 0.03;
