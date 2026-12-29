@@ -173,16 +173,18 @@
           '  float caustic = smoothstep(0.25, 1.15, abs(w1 + w2 + w3));',
           '  vec3 n = normalize(vWorldNormal + vec3((w1 + w2) * 0.14, 0.0, (w2 - w3) * 0.14));',
           '  vec3 viewDir = normalize(cameraPosition - vWorldPos);',
-          '  float fresnel = pow(1.0 - max(dot(n, viewDir), 0.0), 2.8);',
+          '  float ndv = clamp(dot(n, viewDir), 0.0, 0.999);',
+          '  float fresnel = pow(max(1.0 - ndv, 0.001), 2.8);',
           '  vec3 lightDir = normalize(vec3(0.45, 0.82, 0.36));',
           '  vec3 halfDir = normalize(lightDir + viewDir);',
-          '  float spec = pow(max(dot(n, halfDir), 0.0), 42.0);',
+          '  float spec = pow(max(dot(n, halfDir), 0.001), 42.0);',
           '  vec3 col = mix(uDeepColor, uShallowColor, clamp(0.32 + caustic * 0.42 + fresnel * 0.48, 0.0, 1.0));',
           '  col += uHighlightColor * (spec * 0.72 + fresnel * 0.24 + caustic * 0.10);',
           '  gl_FragColor = vec4(col, uOpacity);',
           '}'
         ].join('\n'),
-        transparent: true
+        transparent: true,
+        side: THREE.DoubleSide
       });
       waterShaders.push(mat);
       return mat;
