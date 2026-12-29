@@ -100,90 +100,136 @@
     const waterShaders = [];
     const animatedPeacocks = [];
 
-    // True 360° 3D Sculpted & Animated Royal Indian Peacock (cobalt body, S-neck, kalgi crown, 15-plume radial eyespot fan & auto .glb override!)
+    // Photorealistic 3D Volumetric & Living Animated Indian Peacock (built from SH-06 Nano Banana ./fauna-flora/peacock.jpg
+    // with sculpted front/back 3D relief shells, cupped 3D tail-fan curvature, vertex-level feather shimmer,
+    // organic garden strut/patrol movement, grounded shadow & optional ./models/peacock.glb override!)
+    let _peacockTexCache = null;
+    function getPeacockTextures() {
+      if (_peacockTexCache) return _peacockTexCache;
+      const url = './fauna-flora/peacock.jpg';
+      const src = (window.__ATLAS_ASSETS__ && window.__ATLAS_ASSETS__[url]) || url;
+      const colorTex = new THREE.Texture();
+      const alphaTex = new THREE.Texture();
+      colorTex.encoding = THREE.sRGBEncoding;
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        const S = 512;
+        const cCan = document.createElement('canvas'); cCan.width = S; cCan.height = S;
+        const cCtx = cCan.getContext('2d');
+        cCtx.drawImage(img, 0, 0, S, S);
+        const aCan = document.createElement('canvas'); aCan.width = S; aCan.height = S;
+        const aCtx = aCan.getContext('2d');
+        const id = cCtx.getImageData(0, 0, S, S);
+        const ad = aCtx.createImageData(S, S);
+        const d = id.data, o = ad.data;
+        for (let i = 0; i < d.length; i += 4) {
+          const r = d[i], g = d[i + 1], b = d[i + 2];
+          const mx = Math.max(r, g, b);
+          // Crisp feather-preserving alpha key off pure #000000 studio background
+          const a = mx < 14 ? 0 : mx < 38 ? Math.round(((mx - 14) / 24) * 255) : 255;
+          o[i] = a; o[i + 1] = a; o[i + 2] = a; o[i + 3] = 255;
+        }
+        aCtx.putImageData(ad, 0, 0);
+        colorTex.image = cCan; colorTex.needsUpdate = true;
+        alphaTex.image = aCan; alphaTex.needsUpdate = true;
+      };
+      img.src = src;
+      _peacockTexCache = { colorTex, alphaTex };
+      return _peacockTexCache;
+    }
+
+    function makeVolumetricPeacockShell(w, h, segs, isBack) {
+      const geo = new THREE.PlaneGeometry(w, h, segs, segs);
+      const pos = geo.attributes.position;
+      const baseZ = new Float32Array(pos.count);
+      const fanWeight = new Float32Array(pos.count);
+      const bodyWeight = new Float32Array(pos.count);
+
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i);
+        const y = pos.getY(i);
+        const u = x / w + 0.5; // 0..1 left-to-right
+        const v = y / h + 0.5; // 0..1 bottom-to-top
+
+        // 1. Convex 3D body & neck volume (centered around u=0.47, v=0.38)
+        const duB = (u - 0.47) / 0.14;
+        const dvB = (v - 0.38) / 0.24;
+        const bDist2 = duB * duB + dvB * dvB;
+        const bBulge = Math.exp(-bDist2 * 1.45);
+        bodyWeight[i] = bBulge;
+
+        // 2. Cupped 3D peacock tail-fan curvature (upper radial arc around u=0.50, v=0.52)
+        const duF = (u - 0.50) * 2.0;
+        const dvF = (v - 0.44) * 1.85;
+        const rFan = Math.sqrt(duF * duF + dvF * dvF);
+        const isFan = v > 0.30 ? Math.min(1, Math.max(0, (rFan - 0.22) * 1.35)) : 0;
+        fanWeight[i] = isFan;
+
+        // Sculpt real front/back 3D thickness + cupped fan dish
+        const dir = isBack ? -1 : 1;
+        const bodyDepth = bBulge * 0.58 * dir;
+        const fanCup = -0.38 * (rFan * rFan) * isFan + (isBack ? -0.14 : 0.04);
+        const z = bodyDepth + fanCup;
+        pos.setZ(i, z);
+        baseZ[i] = z;
+      }
+      geo.computeVertexNormals();
+      geo.userData = { baseZ, fanWeight, bodyWeight, isBack };
+      return geo;
+    }
+
     function makeSculpted3DPeacock(scale) {
       const sc = scale || 1.0;
       const g = new THREE.Group();
       const bodyGrp = new THREE.Group();
-      const cobaltMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, emissive: 0x1e3a8a, emissiveIntensity: 0.28, roughness: 0.28, metalness: 0.35 });
-      const tealMat = new THREE.MeshStandardMaterial({ color: 0x0d9488, emissive: 0x0f766e, emissiveIntensity: 0.22, roughness: 0.32, metalness: 0.3 });
-      const plumeMat = new THREE.MeshStandardMaterial({ color: 0x15803d, emissive: 0x166534, emissiveIntensity: 0.22, roughness: 0.34, metalness: 0.32, side: THREE.DoubleSide });
-      const eyeOuterMat = new THREE.MeshStandardMaterial({ color: 0xd97706, emissive: 0xb45309, emissiveIntensity: 0.38, roughness: 0.22, metalness: 0.55 });
-      const eyeInnerMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, emissive: 0x38bdf8, emissiveIntensity: 0.52, roughness: 0.16, metalness: 0.45 });
-      const legMat = new THREE.MeshStandardMaterial({ color: 0x78716c, roughness: 0.65 });
-      const beakMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.35 });
+      const { colorTex, alphaTex } = getPeacockTextures();
 
-      // Slender grounded legs & feet (y = 0 at ground!)
-      [-0.22, 0.22].forEach((lx) => {
-        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.045, 1.35, 8), legMat);
-        leg.position.set(lx, 0.68, 0.06);
-        const foot = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.08, 4), legMat);
-        foot.position.set(lx, 0.04, 0.14);
-        bodyGrp.add(leg, foot);
+      const W = 5.4 * sc, H = 5.4 * sc;
+      const frontMat = new THREE.MeshStandardMaterial({
+        map: colorTex, alphaMap: alphaTex,
+        emissiveMap: colorTex, emissive: 0xfff8e7, emissiveIntensity: 0.24,
+        transparent: true, alphaTest: 0.18,
+        roughness: 0.42, metalness: 0.14, side: THREE.FrontSide
+      });
+      const backMat = new THREE.MeshStandardMaterial({
+        map: colorTex, alphaMap: alphaTex,
+        color: 0xb8d4c8,
+        emissiveMap: colorTex, emissive: 0x0f3d2e, emissiveIntensity: 0.18,
+        transparent: true, alphaTest: 0.18,
+        roughness: 0.52, metalness: 0.12, side: THREE.BackSide
       });
 
-      // Sculpted teardrop cobalt-teal body
-      const torso = new THREE.Mesh(new THREE.SphereGeometry(0.68, 18, 14), cobaltMat);
-      torso.scale.set(0.76, 0.82, 1.38);
-      torso.position.set(0, 1.55, 0);
-      const wingL = new THREE.Mesh(new THREE.SphereGeometry(0.56, 14, 10), tealMat);
-      wingL.scale.set(0.26, 0.64, 1.15); wingL.position.set(-0.46, 1.58, -0.08);
-      const wingR = wingL.clone(); wingR.position.x = 0.46;
-      bodyGrp.add(torso, wingL, wingR);
+      const frontGeo = makeVolumetricPeacockShell(W, H, 26, false);
+      const backGeo = makeVolumetricPeacockShell(W, H, 26, true);
+      const frontMesh = new THREE.Mesh(frontGeo, frontMat);
+      const backMesh = new THREE.Mesh(backGeo, backMat);
+      // Ground feet cleanly at y = 0 (peacock claws sit at ~5% from bottom of texture)
+      frontMesh.position.y = H * 0.46;
+      backMesh.position.y = H * 0.46;
 
-      // Graceful curved cobalt neck, head, beak & 3-feather Kalgi crown crest
-      const neckGrp = new THREE.Group();
-      neckGrp.position.set(0, 1.85, 0.62);
-      const nCurve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(0, 0, 0),
-        new THREE.Vector3(0, 0.42, 0.18),
-        new THREE.Vector3(0, 0.92, 0.06),
-        new THREE.Vector3(0, 1.24, 0.18)
-      ]);
-      const neck = new THREE.Mesh(new THREE.TubeGeometry(nCurve, 16, 0.14, 10, false), cobaltMat);
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.21, 14, 10), cobaltMat);
-      head.scale.set(0.85, 0.88, 1.15); head.position.set(0, 1.30, 0.24);
-      const beak = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.28, 8), beakMat);
-      beak.rotation.x = Math.PI * 0.54; beak.position.set(0, 1.26, 0.48);
-      neckGrp.add(neck, head, beak);
-      // 3-plume royal Kalgi crown crest
-      [-0.22, 0, 0.22].forEach((ka) => {
-        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.34, 6), cobaltMat);
-        stem.position.set(ka * 0.4, 1.56, 0.20); stem.rotation.z = -ka;
-        const tip = new THREE.Mesh(new THREE.SphereGeometry(0.048, 8, 6), eyeInnerMat);
-        tip.position.set(ka * 0.56, 1.72, 0.20);
-        neckGrp.add(stem, tip);
+      // Subtle angled side-volume fan shell so 90° side profile stays lush & 3D
+      const sideMat = new THREE.MeshStandardMaterial({
+        map: colorTex, alphaMap: alphaTex,
+        emissiveMap: colorTex, emissive: 0x164e63, emissiveIntensity: 0.16,
+        transparent: true, alphaTest: 0.24, opacity: 0.72,
+        roughness: 0.48, metalness: 0.12, side: THREE.DoubleSide
       });
-      bodyGrp.add(neckGrp);
+      const sideShell = new THREE.Mesh(frontGeo, sideMat);
+      sideShell.position.set(0, H * 0.46, -0.10 * sc);
+      sideShell.rotation.y = 0.28;
+      sideShell.scale.set(0.92, 0.98, 0.85);
 
-      // Majestic 15-Plume 3D Radial Fanned Tail with iridescent sapphire-gold Ocelli eyespots
-      const fanGrp = new THREE.Group();
-      fanGrp.position.set(0, 1.68, -0.72);
-      fanGrp.rotation.x = -0.18;
-      const plumeCount = 15;
-      for (let p = 0; p < plumeCount; p++) {
-        const frac = (p / (plumeCount - 1)) * 2 - 1; // -1..+1
-        const ang = frac * (Math.PI * 0.48);
-        const len = 2.65 - Math.abs(frac) * 0.42;
-        const pPivot = new THREE.Group();
-        pPivot.rotation.z = -ang;
-        const quill = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.045, len, 6), plumeMat);
-        quill.position.y = len * 0.5;
-        const feather = new THREE.Mesh(new THREE.PlaneGeometry(0.42, len * 0.86), plumeMat);
-        feather.position.set(0, len * 0.54, -0.02);
-        const ocellusOuter = new THREE.Mesh(new THREE.CircleGeometry(0.21, 14), eyeOuterMat);
-        ocellusOuter.position.set(0, len * 0.88, 0.02);
-        const ocellusInner = new THREE.Mesh(new THREE.CircleGeometry(0.11, 12), eyeInnerMat);
-        ocellusInner.position.set(0, len * 0.88, 0.035);
-        // Back-face eyespot so fan looks rich from behind too
-        const ocellusBack = ocellusOuter.clone();
-        ocellusBack.rotation.y = Math.PI; ocellusBack.position.z = -0.045;
-        pPivot.add(quill, feather, ocellusOuter, ocellusInner, ocellusBack);
-        fanGrp.add(pPivot);
-      }
-      bodyGrp.add(fanGrp);
-      bodyGrp.scale.setScalar(sc);
-      g.add(bodyGrp);
+      // Grounded soft shadow disc that moves WITH the walking peacock
+      const shadow = new THREE.Mesh(
+        new THREE.CircleGeometry(1.75 * sc, 20),
+        new THREE.MeshBasicMaterial({ color: 0x052e16, transparent: true, opacity: 0.38, depthWrite: false })
+      );
+      shadow.rotation.x = -Math.PI / 2;
+      shadow.position.y = 0.03;
+
+      bodyGrp.add(frontMesh, backMesh, sideShell);
+      g.add(bodyGrp, shadow);
 
       // Optional rigged .glb override if ./models/peacock.glb is provided
       if (typeof THREE.GLTFLoader === 'function') {
@@ -196,7 +242,7 @@
             const box = new THREE.Box3().setFromObject(model);
             const size = new THREE.Vector3(), center = new THREE.Vector3();
             box.getSize(size); box.getCenter(center);
-            const s = (4.2 * sc) / Math.max(0.001, size.y || size.x || size.z);
+            const s = (4.6 * sc) / Math.max(0.001, size.y || size.x || size.z);
             model.scale.setScalar(s);
             model.position.set(-center.x * s, -box.min.y * s, -center.z * s);
             if (gltf.animations && gltf.animations.length && typeof THREE.AnimationMixer === 'function') {
@@ -212,7 +258,11 @@
         else if (typeof fetch === 'function') fetch(glbSrc, { method: 'HEAD' }).then((r) => { if (r.ok) loadGlbP(); }).catch(() => {});
       }
 
-      const rec = { grp: g, bodyGrp, neckGrp, fanGrp, baseRotY: 0, phase: animatedPeacocks.length * 1.7 };
+      const rec = {
+        grp: g, bodyGrp, frontGeo, backGeo, shadow,
+        baseRotY: 0, phase: animatedPeacocks.length * 1.9,
+        patrolRad: 2.6 * sc
+      };
       animatedPeacocks.push(rec);
       return rec;
     }
@@ -2672,20 +2722,14 @@
     kalpaGrp.add(kalpaTree, kalpaAura);
     svarGrp.add(kalpaGrp);
 
-    // 2 True 360° 3D Sculpted & Animated Royal Indian Peacocks grounded cleanly on Svar Lok Nandana-Vana floor (y = 1.42)
+    // 2 Photorealistic Volumetric & Living Animated Indian Peacocks grounded on Svar Lok Nandana-Vana floor (y = 1.42)
     [[26, 22, -0.55], [-23, 19, 0.6]].forEach(([px, pz, rotY]) => {
       const pGrp = new THREE.Group();
       pGrp.position.set(px, 1.42, pz);
       pGrp.rotation.y = rotY;
       const peacock = makeSculpted3DPeacock(1.18);
       peacock.baseRotY = rotY;
-      const pShadow = new THREE.Mesh(
-        new THREE.CircleGeometry(1.85, 20),
-        new THREE.MeshBasicMaterial({ color: 0x1c1917, transparent: true, opacity: 0.36, depthWrite: false })
-      );
-      pShadow.rotation.x = -Math.PI / 2;
-      pShadow.position.y = 0.03;
-      pGrp.add(peacock.grp, pShadow);
+      pGrp.add(peacock.grp);
       svarGrp.add(pGrp);
     });
 
@@ -3648,20 +3692,14 @@
       sutalGrp.add(tr);
     }
 
-    // 2 True 360° 3D Sculpted & Animated Royal Indian Peacocks grounded on Sutal Lok emerald garden floor (y = 1.52, clear of fountains & shrine)
+    // 2 Photorealistic Volumetric & Living Animated Indian Peacocks grounded on Sutal Lok emerald garden floor (y = 1.52, clear of fountains & shrine)
     [[14, 24, -0.45], [-14, 24, 0.45]].forEach(([px, pz, rotY]) => {
       const pGrp = new THREE.Group();
       pGrp.position.set(px, 1.52, pz);
       pGrp.rotation.y = rotY;
       const peacock = makeSculpted3DPeacock(1.18);
       peacock.baseRotY = rotY;
-      const pSh = new THREE.Mesh(
-        new THREE.CircleGeometry(1.85, 20),
-        new THREE.MeshBasicMaterial({ color: 0x052e16, transparent: true, opacity: 0.38, depthWrite: false })
-      );
-      pSh.rotation.x = -Math.PI / 2;
-      pSh.position.y = 0.03;
-      pGrp.add(peacock.grp, pSh);
+      pGrp.add(peacock.grp);
       sutalGrp.add(pGrp);
     });
 
@@ -4981,16 +5019,43 @@
         for (let m = 0; m < glbMixers.length; m++) {
           glbMixers[m].update(step);
         }
-        // Living 3D Royal Peacocks (shimmering fanned plumes, curious head turning & gentle display sway)
+        // Living Photorealistic Volumetric 3D Peacocks (organic garden strut + vertex-level tail-fan courtship shimmer & breathing!)
         for (let p = 0; p < animatedPeacocks.length; p++) {
           const pk = animatedPeacocks[p];
           const ph = pk.phase;
-          pk.neckGrp.rotation.y = Math.sin(time * 1.15 + ph) * 0.32;
-          pk.neckGrp.rotation.x = Math.sin(time * 1.9 + ph) * 0.11;
-          pk.fanGrp.rotation.x = -0.18 + Math.sin(time * 2.2 + ph) * 0.06;
-          pk.fanGrp.rotation.z = Math.sin(time * 1.3 + ph) * 0.05;
-          pk.fanGrp.scale.set(1 + Math.sin(time * 2.8 + ph) * 0.035, 1 + Math.sin(time * 2.2 + ph) * 0.025, 1);
-          pk.grp.rotation.y = Math.sin(time * 0.45 + ph) * 0.28;
+          const R = pk.patrolRad || 2.6;
+          // Graceful meandering figure-8 garden patrol with rhythmic walking bob
+          const px = Math.sin(time * 0.28 + ph) * R;
+          const pz = Math.sin(time * 0.56 + ph) * (R * 0.52);
+          const vx = Math.cos(time * 0.28 + ph) * R * 0.28;
+          const vz = Math.cos(time * 0.56 + ph) * (R * 0.52) * 0.56;
+          pk.grp.position.x = px;
+          pk.grp.position.z = pz;
+          pk.grp.rotation.y = Math.atan2(vx, vz) * 0.55 + Math.sin(time * 0.65 + ph) * 0.35;
+          // Subtle living stride bob + proud chest sway
+          pk.bodyGrp.position.y = Math.abs(Math.sin(time * 3.4 + ph)) * 0.14;
+          pk.bodyGrp.rotation.z = Math.sin(time * 1.7 + ph) * 0.045;
+          pk.bodyGrp.scale.set(
+            1 + Math.sin(time * 2.1 + ph) * 0.025,
+            1 + Math.sin(time * 1.8 + ph) * 0.018,
+            1
+          );
+          // Vertex-level courtship tail-fan shimmer wave (front + back 3D relief shells!)
+          [pk.frontGeo, pk.backGeo].forEach((geo) => {
+            if (!geo || !geo.userData || !geo.userData.baseZ) return;
+            const pos = geo.attributes.position;
+            const { baseZ, fanWeight } = geo.userData;
+            for (let vi = 0; vi < pos.count; vi++) {
+              const fw = fanWeight[vi];
+              if (fw > 0.01) {
+                const vx0 = pos.getX(vi);
+                const vy0 = pos.getY(vi);
+                const shimmer = Math.sin(time * 6.5 + vx0 * 2.2 + vy0 * 1.6 + ph) * 0.16 * fw;
+                pos.setZ(vi, baseZ[vi] + shimmer);
+              }
+            }
+            pos.needsUpdate = true;
+          });
         }
         // Living Prana breath, warm Tejas inner glow & rising divine aura motes across ALL Kshar deities!
         for (let i = 0; i < sculptedHalos.length; i++) {
