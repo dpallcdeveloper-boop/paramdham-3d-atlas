@@ -103,14 +103,23 @@
 
     // Reusable config-driven articulated 3D animal spawner (backed by src/scene/animals/ -> animal-system-3d.js)
     // Hard rule: ZERO flat 2D billboard animal bodies; feet snapped flush to y = getTerrainHeight(x, z).
-    function spawnArticulatedAnimal(species, parentGrp, x, z, rotY, getTerrainHeight, opts) {
+    // Supports both (species, parentGrp, x, z, rotY, getTerrainHeight, opts) and (parentGrp, species, x, z, rotY, scale, getTerrainHeight, opts).
+    function spawnArticulatedAnimal(a0, a1, a2, a3, a4, a5, a6, a7) {
       const api = window.ParamdhamAnimals;
-      const terrainFn = typeof getTerrainHeight === 'function' ? getTerrainHeight : () => Number(getTerrainHeight || 0);
       if (!api) return null;
+      let species, parentGrp, x, z, rotY, getTerrainHeight, opts;
+      if (typeof a0 === 'string') {
+        species = a0; parentGrp = a1; x = a2; z = a3; rotY = a4; getTerrainHeight = a5; opts = a6 || {};
+      } else {
+        parentGrp = a0; species = a1; x = a2; z = a3; rotY = a4;
+        getTerrainHeight = a6;
+        opts = Object.assign({ scale: a5 }, a7 || {});
+      }
+      const terrainFn = typeof getTerrainHeight === 'function' ? getTerrainHeight : () => Number(getTerrainHeight || 0);
       const rig = api.loadAnimalAsset(THREE, species, Object.assign({
         gltfLoader: _sharedGltfLoader,
         probeGlb: false
-      }, opts || {}));
+      }, opts));
       rig.root.position.set(x, terrainFn(x, z), z);
       rig.root.rotation.y = rotY || 0;
       parentGrp.add(rig.root);
@@ -5002,11 +5011,15 @@
         for (let m = 0; m < glbMixers.length; m++) {
           glbMixers[m].update(step);
         }
-        // Shared config-driven articulated 3D animal state-machine animator (idle, walk, turn, display)
+        // Shared config-driven articulated 3D animal & serpent state-machine animator (idle, walk, turn, display)
         if (window.ParamdhamAnimals) {
           for (let a = 0; a < articulatedAnimals.length; a++) {
             const item = articulatedAnimals[a];
-            window.ParamdhamAnimals.updateAnimalAnimator(item.rig, step, item.state);
+            if (item.rig && item.rig.config && item.rig.config.rigType === 'serpent' && window.ParamdhamAnimals.updateSerpentAnimator) {
+              window.ParamdhamAnimals.updateSerpentAnimator(item.rig, step, item.state);
+            } else {
+              window.ParamdhamAnimals.updateAnimalAnimator(item.rig, step, item.state);
+            }
           }
         }
         // Living Prana breath, warm Tejas inner glow & rising divine aura motes across ALL Kshar deities!
