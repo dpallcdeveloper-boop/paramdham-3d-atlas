@@ -149,7 +149,7 @@
           '  vUv = uv;',
           '  vec4 wp = modelMatrix * vec4(position, 1.0);',
           '  vWorldPos = wp.xyz;',
-          '  vWorldNormal = normalize(mat3(modelMatrix) * normal);',
+          '  vWorldNormal = normalize((modelMatrix * vec4(normal, 0.0)).xyz);',
           '  gl_Position = projectionMatrix * viewMatrix * wp;',
           '}'
         ].join('\n'),
