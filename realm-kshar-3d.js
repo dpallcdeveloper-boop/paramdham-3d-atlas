@@ -4699,10 +4699,11 @@
       const a = (q * Math.PI) / 2 + Math.PI / 4;
       const px = Math.cos(a) * 21, pz = Math.sin(a) * 21;
       const pool = new THREE.Mesh(
-        new THREE.CylinderGeometry(5.2, 5.5, 0.45, 28),
+        new THREE.CircleGeometry(5.25, 36),
         q % 2 === 0 ? patalSapphireWaterMat : patalAmethystWaterMat
       );
-      pool.position.set(px, 1.75, pz);
+      pool.rotation.x = -Math.PI / 2;
+      pool.position.set(px, 1.78, pz);
       const pRim = new THREE.Mesh(new THREE.TorusGeometry(5.35, 0.24, 8, 32), brightGoldMat);
       pRim.rotation.x = Math.PI / 2;
       pRim.position.set(px, 1.92, pz);
