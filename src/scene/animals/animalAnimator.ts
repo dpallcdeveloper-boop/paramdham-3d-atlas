@@ -153,29 +153,51 @@ export function updateAnimalAnimator(
   rig.bodyPivot.rotation.x = lerp(rig.bodyPivot.rotation.x, walkBlend * 0.05, step * 6);
 
   // 5. Jointed Legs (hip -> knee -> ankle -> foot)
+  const isDeer = rig.config.species === 'deer';
+  const deerPhase = isDeer && state.behavior === 'display'
+    ? Math.min(1, state.stateTimer / Math.max(0.1, state.stateDuration))
+    : -1;
+  // Matches Gemini_Generated_Gif.gif: 0..0.46 graze -> 0.46..0.70 graceful bent-knee foreleg step -> 0.70..1.00 alert look-up
+  const deerGraze = deerPhase >= 0 && deerPhase < 0.48
+    ? Math.sin((deerPhase / 0.48) * Math.PI)
+    : 0;
+  const deerForeStep = deerPhase >= 0.46 && deerPhase < 0.72
+    ? Math.sin(((deerPhase - 0.46) / 0.26) * Math.PI)
+    : 0;
+  const deerAlertLook = deerPhase >= 0.70
+    ? Math.sin(((deerPhase - 0.70) / 0.30) * Math.PI)
+    : 0;
+
   for (const leg of rig.legs) {
     const ph = state.walkCycle + leg.phaseOffset;
-    const swing = Math.sin(ph) * g.strideAngle * walkBlend;
-    const lift = Math.max(0, Math.cos(ph)) * walkBlend;
+    let swing = Math.sin(ph) * g.strideAngle * walkBlend;
+    let lift = Math.max(0, Math.cos(ph)) * walkBlend;
+    if (deerForeStep > 0.01 && leg.frontBack > 0 && leg.side > 0) {
+      swing = 0.36 * deerForeStep;
+      lift = Math.max(lift, 1.15 * deerForeStep);
+    }
     leg.hip.rotation.x = lerp(leg.hip.rotation.x, swing, step * 14);
     leg.knee.rotation.x = lerp(leg.knee.rotation.x, -lift * g.kneeFlexion * (leg.frontBack > 0 ? 1 : -0.8), step * 14);
     leg.ankle.rotation.x = lerp(leg.ankle.rotation.x, lift * g.ankleFlexion, step * 14);
     leg.foot.rotation.x = lerp(leg.foot.rotation.x, -swing * 0.45, step * 14);
   }
 
-  // 6. Neck Counterbalance, Turn Lead & Curious Head Glances
+  // 6. Neck Counterbalance, Turn Lead & Curious Head Glances (plus Chital Deer Graze -> Step -> Alert Look)
   const basePitch = rig.config.bodyProportions.neckPitch ?? -0.25;
   const neckCounterBob = Math.sin(state.walkCycle * 2.0) * 0.09 * walkBlend;
-  const glanceYaw = Math.sin(t * 0.72) * 0.28 + Math.sin(t * 1.9) * 0.08;
+  const glanceYaw = Math.sin(t * 0.72) * 0.28 + Math.sin(t * 1.9) * 0.08 + deerAlertLook * 0.58;
   const turnLead = Math.max(-0.4, Math.min(0.4, yawRate * 0.24));
-  const displayNeckLift = state.behavior === 'display' ? -0.14 : 0;
+  const displayNeckLift = isDeer
+    ? deerGraze * 0.92 + deerForeStep * 0.36 - deerAlertLook * 0.14
+    : state.behavior === 'display' ? -0.14 : 0;
+  const deerNibble = deerGraze > 0.2 ? Math.sin(t * 5.6) * 0.09 * deerGraze : 0;
 
-  rig.neckBase.rotation.x = lerp(rig.neckBase.rotation.x, basePitch + neckCounterBob + displayNeckLift, step * 7);
+  rig.neckBase.rotation.x = lerp(rig.neckBase.rotation.x, basePitch + neckCounterBob + displayNeckLift + deerNibble, step * 6.5);
   rig.neckBase.rotation.y = lerp(rig.neckBase.rotation.y, turnLead * 0.6 + glanceYaw * 0.35, step * 6);
-  rig.neckMid.rotation.x = lerp(rig.neckMid.rotation.x, -neckCounterBob * 0.7 + Math.sin(t * 1.4) * 0.06, step * 7);
+  rig.neckMid.rotation.x = lerp(rig.neckMid.rotation.x, -neckCounterBob * 0.7 + Math.sin(t * 1.4) * 0.06 + deerGraze * 0.46 + deerNibble * 0.7, step * 6.5);
   rig.neckMid.rotation.y = lerp(rig.neckMid.rotation.y, turnLead * 0.4 + glanceYaw * 0.45, step * 6);
-  rig.headPivot.rotation.y = lerp(rig.headPivot.rotation.y, glanceYaw * 0.55, step * 8);
-  rig.headPivot.rotation.x = lerp(rig.headPivot.rotation.x, Math.sin(t * 1.15) * 0.08, step * 8);
+  rig.headPivot.rotation.y = lerp(rig.headPivot.rotation.y, glanceYaw * 0.55 + deerAlertLook * 0.34, step * 8);
+  rig.headPivot.rotation.x = lerp(rig.headPivot.rotation.x, Math.sin(t * 1.15) * 0.08 - deerGraze * 0.22 - deerAlertLook * 0.10, step * 8);
 
   // 7. Occasional Eye Blink & Crest / Ear Motion
   state.blinkTimer -= step;
@@ -190,6 +212,10 @@ export function updateAnimalAnimator(
     if (rig.config.ornaments?.earStyle === 'elephant') {
       const flapAmp = state.behavior === 'display' ? 0.34 : 0.14;
       obj.rotation.y = side * (0.18 + Math.sin(t * (state.behavior === 'display' ? 4.2 : 1.8)) * flapAmp);
+    } else if (isDeer) {
+      // Independent alert Chital ear swivels & listening flicks
+      obj.rotation.y = side * (0.15 + Math.sin(t * 2.4 + i * 2.1) * (0.24 + deerAlertLook * 0.28));
+      obj.rotation.z = Math.sin(t * 4.2 + i * 1.7) * (0.08 + deerAlertLook * 0.10);
     } else {
       obj.rotation.z = Math.sin(t * 3.2 + i) * 0.06;
     }
