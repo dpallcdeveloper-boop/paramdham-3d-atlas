@@ -4690,13 +4690,34 @@
     vasuki3D.grp.position.set(0, 3.2, 8.6);
     patalGrp.add(vasuki3D.grp);
 
-    // 4 Glowing Subterranean Jewel Pools (GLSL Sacred Water Shader with golden rims!)
-    const patalSapphireWaterMat = makeSacredWaterShaderMaterial({
-      deepColor: 0x1e3a8a, shallowColor: 0x38bdf8, highlightColor: 0xe0f2fe, speed: 0.95, scale: 0.36, opacity: 0.94
+    // 4 Glowing Subterranean Jewel Pools (Animated Procedural Caustic Sapphire & Amethyst Water with Golden Rims!)
+    function makeJewelPoolTex(deepHex, midHex, glowHex) {
+      return makeTex(THREE, 256, 1, 1, (ctx, s) => {
+        const g = ctx.createRadialGradient(s / 2, s / 2, s * 0.04, s / 2, s / 2, s * 0.5);
+        g.addColorStop(0, glowHex); g.addColorStop(0.55, midHex); g.addColorStop(1, deepHex);
+        ctx.fillStyle = g; ctx.fillRect(0, 0, s, s);
+        ctx.strokeStyle = 'rgba(255,255,255,0.42)'; ctx.lineWidth = 2.2;
+        for (let r = 18; r < s * 0.48; r += 22) {
+          ctx.beginPath(); ctx.arc(s / 2, s / 2, r, 0, Math.PI * 2); ctx.stroke();
+        }
+        for (let i = 0; i < 24; i++) {
+          const a = (i / 24) * Math.PI * 2;
+          ctx.fillStyle = 'rgba(255,255,255,0.55)';
+          ctx.beginPath();
+          ctx.arc(s / 2 + Math.cos(a) * (35 + (i % 4) * 20), s / 2 + Math.sin(a) * (35 + (i % 4) * 20), 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      });
+    }
+    const patalSapphireTex = makeJewelPoolTex('#1e3a8a', '#0284c7', '#7dd3fc');
+    const patalAmethystTex = makeJewelPoolTex('#581c87', '#db2777', '#f9a8d4');
+    const patalSapphireWaterMat = new THREE.MeshStandardMaterial({
+      map: patalSapphireTex, emissiveMap: patalSapphireTex, emissive: 0x38bdf8, emissiveIntensity: 0.72, roughness: 0.14, metalness: 0.28
     });
-    const patalAmethystWaterMat = makeSacredWaterShaderMaterial({
-      deepColor: 0x581c87, shallowColor: 0xf472b6, highlightColor: 0xfce7f3, speed: 0.95, scale: 0.36, opacity: 0.94
+    const patalAmethystWaterMat = new THREE.MeshStandardMaterial({
+      map: patalAmethystTex, emissiveMap: patalAmethystTex, emissive: 0xf472b6, emissiveIntensity: 0.72, roughness: 0.14, metalness: 0.28
     });
+    const patalPools = [];
     for (let q = 0; q < 4; q++) {
       const a = (q * Math.PI) / 2 + Math.PI / 4;
       const px = Math.cos(a) * 21, pz = Math.sin(a) * 21;
@@ -4705,10 +4726,11 @@
         q % 2 === 0 ? patalSapphireWaterMat : patalAmethystWaterMat
       );
       pool.rotation.x = -Math.PI / 2;
-      pool.position.set(px, 1.78, pz);
-      const pRim = new THREE.Mesh(new THREE.TorusGeometry(5.35, 0.24, 8, 32), brightGoldMat);
+      pool.position.set(px, 1.82, pz);
+      const pRim = new THREE.Mesh(new THREE.TorusGeometry(5.35, 0.28, 8, 32), brightGoldMat);
       pRim.rotation.x = Math.PI / 2;
       pRim.position.set(px, 1.92, pz);
+      patalPools.push(pool);
       patalGrp.add(pool, pRim);
     }
 
@@ -4757,6 +4779,7 @@
     registerAnim(14, (time, step) => {
       pCrystalDome.rotation.y += step * 0.35;
       patalOrbs.rotation.y -= step * 0.52;
+      patalPools.forEach((p, idx) => { p.rotation.z += step * (idx % 2 === 0 ? 0.24 : -0.24); });
       patalGems.forEach((g) => {
         g.mat.emissiveIntensity = 0.42 + Math.abs(Math.sin(time * 3.2 + g.ph)) * 0.68;
         g.spire.rotation.y += step * 0.55;
