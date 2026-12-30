@@ -272,7 +272,7 @@ def load_and_normalize_triposr_obj(
         sy = (tl / cur_l) if tl else 1.0
         # Clamp mild calibration so geometry never distorts unnaturally
         sx = float(np.clip(sx, 0.72, 1.45))
-        sy = float(np.clip(sy, 0.72, 1.92))
+        sy = float(np.clip(sy, 0.72, 2.35))
         vs[:, 0] *= sx
         vs[:, 1] *= sy
         obj.data.vertices.foreach_set("co", vs.ravel())

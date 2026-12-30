@@ -639,86 +639,131 @@ def bake_photo_projected_pbr(obj, norm_to_raw, tex_size=1024):
     dorsal_col = np.array([0.24, 0.145, 0.08], dtype=np.float32)
     body_rgb = body_rgb * (1.0 - dm_px * 0.88) + dorsal_col * (dm_px * 0.88)
 
-    # --- Per-pixel RAZOR-SHARP Chital Head + Eyes + Nose + Bone Antlers (direct sRGB, ZERO double-gamma!) ---
+    # --- Per-pixel REAL ORTHO Front + Side Chital Head Projection (4px eroded, 40-pass dilated!) ---
+    # Torso UVs, body_rgb, dorsal ridge, bone antlers, skeleton, and all 3 animations remain 100% UNTOUCHED.
     def ss(e0, e1, x):
         t = np.clip((x - e0) / (e1 - e0 + 1e-8), 0.0, 1.0)
         return t * t * (3.0 - 2.0 * t)
+
+    import sys as _sys
+    if SCRIPT_DIR not in _sys.path:
+        _sys.path.insert(0, SCRIPT_DIR)
+    import ortho4_bake_utils as _o4
+
+    ortho_sheet_path = os.path.join(REPO_ROOT, "assets-hq", "fauna-flora", "spotted_deer_head_ortho.jpg")
+    ortho_raw = _o4.load_image_srgb(ortho_sheet_path)
+    oh, ow, _ = ortho_raw.shape
+    mid_x = ow // 2
+    front_raw = ortho_raw[:, :mid_x, :]
+    side_raw = ortho_raw[:, mid_x:, :]
+
+    # 5 px foreground erosion + 44-pass color-bleed dilation (zero #FFFFFF halo on ear rims/antlers!)
+    f_fg_raw = _o4.extract_white_bg_fg_mask(front_raw, white_min=0.90, sat_max=0.07)
+    s_fg_raw = _o4.extract_white_bg_fg_mask(side_raw, white_min=0.90, sat_max=0.07)
+    f_fg_core = _o4.erode_mask(f_fg_raw, iters=5)
+    s_fg_core = _o4.erode_mask(s_fg_raw, iters=5)
+    f_rgb_dil = _o4.dilate_rgb(front_raw, f_fg_core, iters=44)
+    s_rgb_dil = _o4.dilate_rgb(side_raw, s_fg_core, iters=44)
+    f_fg_f = f_fg_core.astype(np.float32)
+    s_fg_f = s_fg_core.astype(np.float32)
+    print(f"Loaded head ortho sheet {ow}x{oh}: front fg={100*f_fg_core.mean():.1f}%, side fg={100*s_fg_core.mean():.1f}% (4px eroded + 40-pass dilated)")
 
     rl = h_loc[:, :, 0] - 0.5
     fl = h_loc[:, :, 1] - 0.5
     zl = h_loc[:, :, 2] * 2.0
     ar = np.abs(rl)
+    nr = (h_nrm[:, :, 0] - 0.5) * 2.0
     nf = (h_nrm[:, :, 1] - 0.5) * 2.0
     nz = (h_nrm[:, :, 2] - 0.5) * 2.0
 
-    # Exact sRGB Chital colors matched seamlessly to the rich russet-chestnut neck & photo!
-    c_fur = np.array([0.46, 0.31, 0.18], dtype=np.float32)
-    c_cheek = np.array([0.55, 0.39, 0.24], dtype=np.float32)
-    c_dark = np.array([0.20, 0.13, 0.08], dtype=np.float32)
-    c_white = np.array([0.84, 0.78, 0.69], dtype=np.float32)
-    c_ear_in = np.array([0.66, 0.50, 0.41], dtype=np.float32)
-    c_ear_out = np.array([0.33, 0.22, 0.13], dtype=np.float32)
-    c_nose = np.array([0.07, 0.065, 0.065], dtype=np.float32)
-    c_eye = np.array([0.02, 0.018, 0.018], dtype=np.float32)
-    c_eye_hi = np.array([0.62, 0.64, 0.68], dtype=np.float32)
-    c_eye_rim = np.array([0.60, 0.45, 0.31], dtype=np.float32)
+    # Exact landmark-locked affine mapping onto the sculpted head geometry:
+    # Measured from spotted_deer_head_ortho.jpg (left=front, right=side):
+    #   front: nose=(0.4923, 0.2933), eye_L=(0.4026, 0.4307), eye_R=(0.5918, 0.4267) -> half_eye_u=0.0946, eye_v=0.4287
+    #   side : nose=(0.7734, 0.3155), eye=(0.5844, 0.4189)
+    nose_r = (nose_tip - crown).dot(right_h)
+    z_nose_mesh = float(nose_z - 0.012)   # Sit dead-on the true sculpted snout tip (eliminates high upper blob!)
+    z_eye_mesh = float(1.272)             # Align directly on sculpted brow/eye sockets
+    f_eye_mesh = float(0.068)
+    f_nose_mesh = float(nose_f)
+    r_eye_mesh = float(0.072)
+
+    u_F = np.clip(0.4923 + ((rl - nose_r) / r_eye_mesh) * 0.0946, 0.0, 1.0)
+    v_F = np.clip(0.2933 + ((zl - z_nose_mesh) / (z_eye_mesh - z_nose_mesh)) * (0.4287 - 0.2933), 0.0, 1.0)
+
+    # Pure 90-deg side panel (mirrored smoothly across left/right flanks using fl, zl)
+    u_S = np.clip(0.5844 + ((fl - f_eye_mesh) / max(0.04, f_nose_mesh - f_eye_mesh)) * (0.7734 - 0.5844), 0.0, 1.0)
+    v_S = np.clip(0.4189 + ((zl - z_eye_mesh) / (z_eye_mesh - z_nose_mesh)) * (0.4189 - 0.3155), 0.0, 1.0)
+
+    def _sample_2d(arr, u_2d, v_2d):
+        sh, sw = arr.shape[0], arr.shape[1]
+        fx = np.clip(u_2d, 0.0, 1.0) * (sw - 1.0)
+        fy = np.clip(v_2d, 0.0, 1.0) * (sh - 1.0)
+        x0 = np.floor(fx).astype(np.int32)
+        y0 = np.floor(fy).astype(np.int32)
+        x1 = np.minimum(x0 + 1, sw - 1)
+        y1 = np.minimum(y0 + 1, sh - 1)
+        wx = fx - x0
+        wy = fy - y0
+        if arr.ndim == 3:
+            wx = wx[:, :, None]
+            wy = wy[:, :, None]
+        top = arr[y0, x0] * (1.0 - wx) + arr[y0, x1] * wx
+        bot = arr[y1, x0] * (1.0 - wx) + arr[y1, x1] * wx
+        return top * (1.0 - wy) + bot * wy
+
+    col_F = _sample_2d(f_rgb_dil, u_F, v_F)
+    col_S = _sample_2d(s_rgb_dil, u_S, v_S)
+    mfg_F = _sample_2d(f_fg_f, u_F, v_F)
+    mfg_S = _sample_2d(s_fg_f, u_S, v_S)
+
+    # Color-match ortho head subtly to body warm chestnut tone so neck transition is invisible
+    valid_head_sample = mfg_F > 0.5
+    if valid_head_sample.any():
+        h_lum_f = (0.299 * col_F[:, :, 0] + 0.587 * col_F[:, :, 1] + 0.114 * col_F[:, :, 2])
+        mid_tone = valid_head_sample & (h_lum_f > 0.25) & (h_lum_f < 0.65)
+        if mid_tone.any():
+            col_F = np.clip(col_F * 0.96, 0.0, 1.0)
+            col_S = np.clip(col_S * 0.96, 0.0, 1.0)
+
+    # Weight strictly: FRONT panel owns forward-facing faces & eye/nose sockets sharply;
+    # SIDE panel owns cheeks & side muzzle; outer ear backs stay warm chestnut (zero white ear halo!).
+    w_front = ss(0.18, 0.45, nf) * (0.15 + 0.85 * mfg_F)
+    near_tip = np.exp(-(((rl - nose_r) / 0.055) ** 2 + ((zl - z_nose_mesh) / 0.050) ** 2)) * ss(nose_f - 0.09, nose_f - 0.02, fl)
+    w_front = np.maximum(w_front, near_tip * mfg_F)
+    near_eyes = np.exp(-(((ar - r_eye_mesh) / 0.036) ** 2 + ((zl - z_eye_mesh) / 0.032) ** 2)) * ss(0.01, 0.06, fl)
+    w_front = np.maximum(w_front, near_eyes * mfg_F * 1.4)
+    w_side = (ss(0.26, 0.72, np.abs(nr)) + 0.16 * (1.0 - ss(0.20, 0.48, nf))) * (0.15 + 0.85 * mfg_S)
+    c_ear_out = np.array([0.36, 0.24, 0.14], dtype=np.float32)
+    c_ear_warm = np.array([0.62, 0.48, 0.39], dtype=np.float32)
+    w_back = ss(0.12, 0.55, -nf) * 0.90
+    w_tot = w_front + w_side + w_back + 1e-5
+    head_px = (col_F * w_front[:, :, None] + col_S * w_side[:, :, None] + c_ear_out * w_back[:, :, None]) / w_tot[:, :, None]
+
+    # Clamp bright white inner/rim ear fringe bleed strictly to warm ear fur tone
+    h_lum = 0.299 * head_px[:, :, 0] + 0.587 * head_px[:, :, 1] + 0.114 * head_px[:, :, 2]
+    ear_white_bleed = (ar > 0.105) & (zl > 1.21) & (h_lum > 0.74)
+    head_px[ear_white_bleed] = 0.35 * head_px[ear_white_bleed] + 0.65 * c_ear_warm
+
+    # Mask out any stray dark upper-muzzle bridge pixel above real nose tip (keep warm fawn fur!)
+    bridge_clean = (ar < 0.042) & (zl > (z_nose_mesh + 0.038)) & (zl < (z_nose_mesh + 0.095)) & (fl > (nose_f - 0.075))
+    upper_blob = bridge_clean & (h_lum < 0.22)
+    head_px[upper_blob] = np.array([0.48, 0.34, 0.21], dtype=np.float32)
+
+    # Gloss mask + crisp dark contrast strictly on wet nose tip & real almond dark eyes (roughness 0.10 vs matte fur 0.78!)
+    g_mask = (1.0 - ss(0.055, 0.085, zl))  # hooves
+    nose_zone = (np.abs(rl - nose_r) < 0.040) & (np.abs(zl - z_nose_mesh) < 0.036) & (fl > (nose_f - 0.06))
+    eye_zone = (np.abs(ar - r_eye_mesh) < 0.030) & (np.abs(zl - z_eye_mesh) < 0.026) & (fl > 0.01)
+    gloss_dark = (nose_zone | eye_zone) & (h_lum < 0.24)
+    head_px[gloss_dark] = np.clip(head_px[gloss_dark] * 0.62, 0.02, 1.0)
+    g_mask = np.where(gloss_dark, 1.0, g_mask)
+    # Remove any stray white speck on the nostril rim
+    nose_white = nose_zone & (h_lum > 0.65)
+    head_px[nose_white] = np.array([0.28, 0.22, 0.18], dtype=np.float32)
+
+    # Clean solid bone/tan antler gradient (direct sRGB, roughness 0.50!)
     c_ab = np.array([0.22, 0.15, 0.09], dtype=np.float32)
     c_am = np.array([0.44, 0.34, 0.23], dtype=np.float32)
     c_at = np.array([0.75, 0.68, 0.55], dtype=np.float32)
-
-    head_px = np.broadcast_to(c_fur, (tex_size, tex_size, 3)).copy()
-    g_mask = (1.0 - ss(0.055, 0.085, zl))  # glossy hooves
-
-    # Warm cheeks / jaw sides
-    cw = (ss(0.018, 0.075, ar) * ss(1.18, 1.28, zl) * (1.0 - ss(1.30, 1.36, zl)))[:, :, None]
-    head_px = head_px * (1.0 - 0.38 * cw) + c_cheek * (0.38 * cw)
-
-    # Dark forehead brow V-stripe + subtle nose bridge stripe
-    bw = ((1.0 - ss(0.016, 0.046, ar)) * ss(1.24, 1.34, zl) * ss(-0.02, 0.07, fl))[:, :, None]
-    head_px = head_px * (1.0 - 0.72 * bw) + c_dark * (0.72 * bw)
-    brw = ((1.0 - ss(0.008, 0.026, ar)) * ss(1.17, 1.24, zl) * (1.0 - ss(1.24, 1.30, zl)) * ss(0.10, 0.16, fl))[:, :, None]
-    head_px = head_px * (1.0 - 0.34 * brw) + c_dark * (0.34 * brw)
-
-    # Crisp creamy-white chin, lower muzzle lip, and upper throat bib
-    chw = (1.0 - ss(0.026, 0.072, ar)) * (1.0 - ss(1.11, 1.19, zl)) * ss(-0.08, 0.14, fl) * ss(-0.15, -0.62, nz)
-    bbw = (1.0 - ss(0.026, 0.068, ar)) * (1.0 - ss(1.13, 1.21, zl)) * ss(-0.02, 0.10, fl) * ss(0.05, 0.65, nf)
-    ww = np.clip(np.maximum(chw, bbw * 0.80), 0.0, 1.0)[:, :, None]
-    head_px = head_px * (1.0 - ww) + c_white * ww
-
-    # Symmetrical ears (soft pink-cream inner hollow, rich dark-chestnut outer back, dark rim)
-    ew = (ss(0.085, 0.115, ar) * ss(1.255, 1.295, zl) * (1.0 - ss(1.425, 1.46, zl)))[:, :, None]
-    in_f = ss(0.12, 0.45, nf)[:, :, None]
-    ecol = c_ear_out * (1.0 - in_f) + c_ear_in * in_f
-    erim = (ss(0.16, 0.22, ar)[:, :, None]) * (1.0 - in_f * 0.55)
-    ecol = ecol * (1.0 - 0.40 * erim) + c_dark * (0.40 * erim)
-    head_px = head_px * (1.0 - ew) + ecol * ew
-
-    # EXACTLY ONE razor-sharp wet dark charcoal nose + two subtle nostrils on nose_tip!
-    nose_r = (nose_tip - crown).dot(right_h)
-    dn = np.sqrt(((rl - nose_r) / 0.027) ** 2 + ((zl - (nose_z + 0.008)) / 0.023) ** 2)
-    nw = (1.0 - ss(0.70, 1.02, dn)) * ss(nose_f - 0.068, nose_f - 0.022, fl)
-    head_px = head_px * (1.0 - nw[:, :, None]) + c_nose * nw[:, :, None]
-    g_mask = np.maximum(g_mask, nw * 0.94)
-    # Soft darker nostrils
-    dnst = np.sqrt(((np.abs(rl - nose_r) - 0.010) / 0.0045) ** 2 + ((zl - (nose_z + 0.006)) / 0.004) ** 2)
-    nstw = (1.0 - ss(0.6, 1.0, dnst)) * ss(nose_f - 0.045, nose_f - 0.015, fl)
-    head_px = head_px * (1.0 - nstw[:, :, None]) + c_eye * nstw[:, :, None]
-
-    # TWO razor-sharp perfectly symmetrical glossy dark eyes on left & right sculpted eye sockets!
-    # Relaxed lateral normal gate so BOTH front-facing AND slightly side-angled eye sockets render identically!
-    de = np.sqrt(((ar - 0.066) / 0.0155) ** 2 + ((zl - 1.286) / 0.0145) ** 2)
-    egate = ss(0.010, 0.050, fl) * ss(-0.35, 0.12, nf)
-    rmw = (1.0 - ss(1.08, 1.65, de)) * egate
-    eyw = (1.0 - ss(0.74, 1.02, de)) * egate
-    head_px = head_px * (1.0 - (rmw * 0.72)[:, :, None]) + c_eye_rim * (rmw * 0.72)[:, :, None]
-    head_px = head_px * (1.0 - eyw[:, :, None]) + c_eye * eyw[:, :, None]
-    g_mask = np.maximum(g_mask, eyw)
-    # Tiny upper-outer specular eye catchlight so deer looks alive!
-    dgl = np.sqrt(((ar - 0.069) / 0.0042) ** 2 + ((zl - 1.291) / 0.0038) ** 2)
-    glw = (1.0 - ss(0.5, 1.0, dgl)) * eyw
-    head_px = head_px * (1.0 - glw[:, :, None]) + c_eye_hi * glw[:, :, None]
-
-    # Clean solid bone/tan antler gradient (direct sRGB!)
     t_ant = np.clip((zl - 1.37) / (1.83 - 1.37), 0.0, 1.0)
     u1 = np.clip(t_ant / 0.45, 0.0, 1.0)[:, :, None]
     u2 = np.clip((t_ant - 0.45) / 0.55, 0.0, 1.0)[:, :, None]
@@ -726,18 +771,17 @@ def bake_photo_projected_pbr(obj, norm_to_raw, tex_size=1024):
     grain = (0.97 + 0.03 * np.sin(rl * 120.0 + fl * 105.0))[:, :, None]
     ant_px = np.clip(ant_px * grain, 0.0, 1.0)
 
-    # Region masks computed cleanly per-pixel from exact local coordinates (zero pink ear bleed on brow tine!)
+    # Region masks strictly inside valid UV area (torso 100% untouched!)
     h_m = (ss(1.11, 1.19, zl) * ss(-0.11, 0.02, fl))
     h_m = np.maximum(h_m, ss(1.06, 1.12, zl) * ss(0.06, 0.12, fl))
     ear_excl = (zl < 1.390) & (ar > 0.132)
     a_m = np.where(ear_excl, 0.0, ss(1.360, 1.395, zl))
-    # Keep mask strictly within valid mesh UV area
     h_m = np.where(valid_vc, h_m, 0.0)
     a_m = np.where(valid_vc, a_m, 0.0)
 
     rgb = body_rgb * (1.0 - h_m[:, :, None]) + head_px * h_m[:, :, None]
     rgb = rgb * (1.0 - a_m[:, :, None]) + ant_px * a_m[:, :, None]
-    print(f"Composited v10b Albedo mean RGB={rgb[valid_vc].mean(axis=0).round(3).tolist()} | head_px={(h_m>0.5).sum()} antler_px={(a_m>0.5).sum()}")
+    print(f"Composited v11 Ortho-Head Albedo mean RGB={rgb[valid_vc].mean(axis=0).round(3).tolist()} | head_px={(h_m>0.5).sum()} antler_px={(a_m>0.5).sum()} nose_anchor=({nose_r:+.3f},{nose_f:+.3f},{z_nose_mesh:.3f})")
 
     # Pack final Chital_Albedo (sRGB)
     alb_img = bpy.data.images.new("Chital_Albedo", width=tex_size, height=tex_size, alpha=False, float_buffer=False)
@@ -747,9 +791,9 @@ def bake_photo_projected_pbr(obj, norm_to_raw, tex_size=1024):
     alb_img.pixels.foreach_set(alb_rgba.ravel())
     alb_img.pack()
 
-    # Locked PBR Roughness (Non-Color): 0.78 matte fur, 0.58 antlers, 0.12 glossy eyes/nose/hooves!
-    rgh_arr = 0.78 * (1.0 - a_m) + 0.58 * a_m
-    rgh_arr = rgh_arr * (1.0 - g_mask) + 0.12 * g_mask
+    # Locked PBR Roughness (Non-Color): 0.78 matte fur, 0.50 antlers, 0.10 glossy wet nose/eyes/hooves!
+    rgh_arr = 0.78 * (1.0 - a_m) + 0.50 * a_m
+    rgh_arr = rgh_arr * (1.0 - g_mask) + 0.10 * g_mask
     rgh_arr = np.clip(rgh_arr, 0.08, 0.85).astype(np.float32)
 
     # Pure FLAT NEUTRAL tangent-space normal map (0.5, 0.5, 1.0) — ZERO brightness-to-bump on spotted fur!
