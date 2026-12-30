@@ -13,18 +13,20 @@ Use this workflow whenever generating, auditing, refining, or wiring visual asse
 
 ---
 
-## 1. Execution Priority Order (Common First → Special Elements)
+## 1. Execution Priority Order (Non-Fauna Queue — Common First → Special Elements)
 
-Work continuously through unchecked `[ ]` items in `NANO-BANANA-MASTER-PLAN.md` following this locked order **until the Nano Banana quota (`HTTP 429`) or server capacity (`HTTP 503`) is reached** — utilize the full available quota on every run:
+> **Fauna Separation Rule:** Skip every item tagged `[OWNED BY FAUNA CHAT]` (`SH-01, 02, 04, 06, 07, 08, 11, 12`, `REV-07b/c/d`, `PD-F1`). Those are handled in the separate 4-view ortho + local RTX `TripoSR` → Blender `.glb` Fauna chat so runs never collide.
 
-1. **Priority Refinements (`REV-*`)** — Any flagged scriptural/visual reworks at the top of the plan.
-2. **Phase 0 — Shared Common Elements (`SH-02`–`SH-15`) FIRST:**
-   - Reusable animals (`fauna-flora/`: Nandi Bull, Deer, Peacock, Airavata, Songbirds, Kamdhenu Cow, Jeweled Naga)
-   - Reusable trees, grass & flowers (`fauna-flora/`: Kalpa/Kadamba Tree, Bat-Pipal, Celestial Meadow Grass, Sacred Lotuses)
-   - Reusable temple architecture (`shared-arch/`: Carved Golden Dome, Carved Lotus Pedestal & Pillar Relief, Sacred Celestial Water)
-3. **Phase 1 — Kshar Purush** (remaining Loks 2–14 + Sheshshayi Base)
-4. **Phase 2 — Akshar Purush** (Pads I–IV)
-5. **Phase 3 — Paramdham** (Rangmahal 10 Bhoms + 25 Pakshas)
+Work continuously through unchecked **non-fauna** `[ ]` items in `NANO-BANANA-MASTER-PLAN.md` following this locked order **until the Nano Banana quota (`HTTP 429`) or server capacity (`HTTP 503`) is reached** — utilize the full available quota on every run:
+
+1. **Priority Refinements (`REV-08`)** — Lifelike Mahatal Naga King (`avatars/mahatal_naga_king.jpg`, zero painted background hoods).
+2. **Phase 0 — Shared Arch & Flora (`SH-13..15` & `SH-09..10`) FIRST:**
+   - Temple architecture (`shared-arch/`): `SH-13` Carved Golden Dome (`makePavilion`, `makeOrnateDome`, `cosmos-realms-3d.js`), `SH-14` Carved Lotus Pedestal (`makeLotusPedestal`), `SH-15` Sacred Celestial Water.
+   - Reusable flora (`fauna-flora/`): `SH-09` Celestial Meadow Grass, `SH-10` Sacred Lotuses/Flowers.
+3. **Hero 3D Architectural & Vehicle Props (`ARCH-04..08`)** — Bhuvar 7-horse Surya Chariot, Rasatal war-chariot PBR (zero lava), Bhom 7–8 *Hindolas*, Bhom 6 *Sukhpal/Viman*, and Pruthvi-only Kilauea caldera.
+4. **Phase 1 — Kshar Purush** (`K7-HEAD` Pruthvi Earth/Meru, remaining `K2..K15` palaces/rivers, and `cos_lok02..15` + wire existing `cos_kshar_apex.jpg` / `cos_lok01_satya.jpg` into `cosmos-realms-3d.js`).
+5. **Phase 2 — Akshar Purush** (Pad I `A1-HEAD` `Satswaroop — Vishnu (Ahankar)` is **`[READY — IDENTITY LOCKED]`**; hold `Keval`, `Sabalik`, `Avyakrit`, and `Sumangala` until Sir confirms deity-face identities).
+6. **Phase 3 — Paramdham** (`PD-COS`, Rangmahal 10 Bhoms `PD-A0..A12`, 25 Paksha textures `PD-B1..B15` & `PD-C1..C8` cross-referenced to the 25/25 live `LANDMARKS` pins).
 
 ---
 
