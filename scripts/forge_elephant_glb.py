@@ -330,7 +330,7 @@ def build_elephant_mesh(mats):
     ]
     add_lofted_tube(bm, jaw_st, segs=12, mat_idx=mi["hide"], weight_fn=lambda _v, _t: {vg["Jaw"]: 1.0}, dl=dl)
 
-    # Embossed golden `nettipattam` forehead ornament draped cleanly ACROSS the front forehead slope!
+    # Embossed golden `nettipattam` forehead ornament gleaming cleanly OUTSIDE the front forehead dome!
     np_grid = []
     for iv in range(10):
         vf = iv / 9.0  # 0 = lower brow above trunk -> 1 = top crown
@@ -340,21 +340,21 @@ def build_elephant_mesh(mats):
             a = math.radians(-38.0 + uf * 76.0)
             w_taper = 0.52 + 0.48 * math.sin(vf * math.pi * 0.85)
             x = math.sin(a) * 0.34 * w_taper
-            z = 1.54 + vf * 0.58
-            # Sit comfortably OUTSIDE the front face (+Y) sloping back smoothly over the crown!
-            y = 1.36 - (vf ** 1.35) * 0.38 + math.cos(a) * 0.11
+            z = 1.54 + vf * 0.60
+            # Push +0.10 m cleanly outside front rounded dome so entire shield gleams at 10-15 ft!
+            y = 1.44 - (vf ** 1.32) * 0.36 + math.cos(a) * 0.13
             v = bm.verts.new((x, y, z))
             v[dl][vg["Head"]] = 1.0
             row.append((v, (uf, vf)))
         np_grid.append(row)
-    for iv in range(8):
+    for iv in range(9):
         for iu in range(8):
             v00, uv00 = np_grid[iv][iu]
             v10, uv10 = np_grid[iv][iu + 1]
             v11, uv11 = np_grid[iv + 1][iu + 1]
             v01, uv01 = np_grid[iv + 1][iu]
             f = bm.faces.new((v00, v10, v11, v01))
-            f.material_index = mi["gold"]
+            f.material_index = mi["trim"]
             f.smooth = True
             for lp, uvc in zip(f.loops, (uv00, uv10, uv11, uv01)):
                 lp[uv].uv = uvc
@@ -614,7 +614,7 @@ def set_trunk(p, frame, angles, yaw_base=0.0):
 
 
 def author_animations(arm_obj):
-    # 1. `walk` (48f / 1.6s) — Heavy 4-beat elephant amble (RL -> FL -> RR -> FR)
+    # 1. `walk` (48f / 1.6s) — Heavy 4-beat elephant amble with ALWAYS >= 12° shock-absorbing knee bend!
     def build_walk(ao, fe):
         p = ao.pose.bones
         steps = 12
@@ -624,11 +624,14 @@ def author_animations(arm_obj):
             ph = (st / steps) * math.tau
             for pref, off in phases.items():
                 lp = ph + off * math.tau
-                swing = math.sin(lp) * 16.0
-                knee = max(0.0, math.cos(lp)) * 18.0
+                lift = max(0.0, math.sin(lp))
+                swing = math.cos(lp) * 16.0
+                knee = -(12.0 + lift * 22.0)   # ALWAYS >= 12° stance bend -> -34° mid-swing!
+                foot = -14.0 * lift + 6.0 * max(0.0, -math.cos(lp))
                 set_bone_leg_rot(p[f"{pref}_Upper"], f, swing_deg=swing)
-                set_bone_leg_rot(p[f"{pref}_Lower"], f, swing_deg=-knee)
-            set_bone_world_loc(p["Body"], f, dz=math.sin(ph * 2.0) * 0.025)
+                set_bone_leg_rot(p[f"{pref}_Lower"], f, swing_deg=knee)
+                set_bone_leg_rot(p[f"{pref}_Foot"],  f, swing_deg=foot)
+            set_bone_world_loc(p["Body"], f, dz=-0.015 + math.sin(ph * 2.0) * 0.025)
             set_bone_world_rot(p["Body"], f, roll_deg=math.sin(ph) * 2.6)
             set_bone_world_rot(p["Head"], f, pitch_deg=math.sin(ph * 2.0) * 3.0)
             set_bone_world_rot(p["Ear_L"], f, yaw_deg= 10.0 + math.sin(ph) * 12.0)

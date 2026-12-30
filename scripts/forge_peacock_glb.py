@@ -781,24 +781,30 @@ def author_animations(arm_obj):
             set_bone_world_rot(p["Neck_Mid"],  f, yaw_deg=nmy)
             set_bone_world_rot(p["Head"],      f, yaw_deg=hdy, pitch_deg=hdp, roll_deg=hdr)
 
-    # 4. `walk` (36f / 1.2s) — Crisp bipedal peacock strut with authentic head-bob & strictly closed folded train!
+    # 4. `walk` (36f / 1.2s) — Crisp bipedal peacock strut with ALWAYS >= 12° knee bend, 42° lift & foot flex!
     def build_walk(ao, fe):
         p = ao.pose.bones
         steps = 12
         for i in range(steps + 1):
             f = 1 + int(round((i / steps) * (fe - 1)))
             ph = (i / steps) * math.tau
-            ls = math.sin(ph) * 24.0
-            ll = max(0.0, math.cos(ph)) * 28.0
-            rs = math.sin(ph + math.pi) * 24.0
-            rl = max(0.0, math.cos(ph + math.pi)) * 28.0
+            l_lift = max(0.0, math.sin(ph))
+            r_lift = max(0.0, math.sin(ph + math.pi))
+            ls = math.cos(ph) * 24.0
+            ll = -(13.0 + l_lift * 29.0)     # ALWAYS >= 13° bent, folds to -42° mid-swing!
+            lf = -18.0 * l_lift + 8.0 * max(0.0, -math.cos(ph))
+            rs = math.cos(ph + math.pi) * 24.0
+            rl = -(13.0 + r_lift * 29.0)
+            rf = -18.0 * r_lift + 8.0 * max(0.0, -math.cos(ph + math.pi))
 
             set_bone_leg_rot(p["LegL_Upper"], f, swing_deg=ls)
-            set_bone_leg_rot(p["LegL_Lower"], f, swing_deg=-ll)
+            set_bone_leg_rot(p["LegL_Lower"], f, swing_deg=ll)
+            set_bone_leg_rot(p["LegL_Foot"],  f, swing_deg=lf)
             set_bone_leg_rot(p["LegR_Upper"], f, swing_deg=rs)
-            set_bone_leg_rot(p["LegR_Lower"], f, swing_deg=-rl)
+            set_bone_leg_rot(p["LegR_Lower"], f, swing_deg=rl)
+            set_bone_leg_rot(p["LegR_Foot"],  f, swing_deg=rf)
 
-            bob = abs(math.sin(ph)) * 0.025
+            bob = -0.012 + abs(math.sin(ph)) * 0.025
             set_bone_world_loc(p["Body"],      f, dz=bob)
             set_bone_world_rot(p["Neck_Base"], f, pitch_deg=math.sin(ph * 2.0) * 8.0) # classic bird walk head-bob
             set_bone_world_rot(p["Neck_Mid"],  f, pitch_deg=-math.sin(ph * 2.0) * 5.0)

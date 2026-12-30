@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate" />
   <title>3D Animal Sandbox — Blank Plane QA Bench</title>
   <style>
     :root {
@@ -91,19 +92,20 @@
       <div class="dot"></div>
       <div>
         <div class="brand-title">3D Animal Sandbox &middot; Blank Plane QA</div>
-        <div class="brand-sub">Isolated test bench (outside Paramdham atlas) &middot; 7 photo-skinned GLBs &middot; 10&ndash;15 ft view</div>
+        <div class="brand-sub">Isolated test bench (outside Paramdham atlas) &middot; 8 photo-skinned GLBs &middot; 10&ndash;15 ft view</div>
       </div>
     </div>
 
     <div class="controls-row">
       <select id="modelSelect" aria-label="Select 3D Animal GLB">
-        <option value="./models/peacock.glb?v=4">Peacock (Indian Mayura &middot; Open/Closed &amp; Graze)</option>
-        <option value="./models/spotted_deer.glb?v=6">Spotted Deer (Chital)</option>
+        <option value="./models/spotted_deer.glb?v=7">Spotted Deer (Chital &middot; Photo-Projected + Bending Legs)</option>
+        <option value="./models/peacock.glb?v=5">Peacock (Indian Mayura &middot; Open/Closed &amp; Graze)</option>
+        <option value="./models/nandi_bull.glb?v=1">Sacred Nandi Bull (Reclining &middot; Shiva Tripundra)</option>
         <option value="./models/naga_standing.glb?v=2">Standing King Cobra (Hood + Jewel &middot; 1-Axis Sway)</option>
-        <option value="./models/naga_slither.glb?v=2">Slithering Snake (Crawling S-Wave)</option>
+        <option value="./models/naga_slither.glb?v=2">Slithering Snake (Continuous Crawling S-Wave)</option>
         <option value="./models/naga_multihead.glb?v=2">5-Headed Naga (Takshaka &middot; Hoods + Jewels &middot; 1-Axis Sway)</option>
         <option value="./models/hamsa_swan.glb?v=2">Hamsa Swan (Swimming + Head Dip)</option>
-        <option value="./models/airavata_elephant.glb?v=2">Airavata Elephant (Walk + Trunk Pull &amp; Chew)</option>
+        <option value="./models/airavata_elephant.glb?v=3">Airavata Elephant (Walk + Trunk Pull &amp; Chew)</option>
       </select>
       <button id="autoRoutineBtn" class="active" type="button">Auto Routine</button>
       <button id="followCamBtn" class="active" type="button">Follow Cam</button>
@@ -351,6 +353,7 @@
 
       function detectSpecies(url, clips) {
         const u = (url || '').toLowerCase();
+        if (u.includes('nandi') || clips.idle_recline) return 'nandi';
         if (u.includes('naga_slither') || clips.slither) return 'slither';
         if (u.includes('naga_multihead')) return 'naga_multi';
         if (u.includes('naga_standing') || clips.sway_1axis) return 'naga_stand';
@@ -449,6 +452,16 @@
             routine.walkedDist = 0; routine.targetWalkDist = 4.0; routine.walkSpeed = 1.33;
             playClipByName('walk', 1.05, false);
           }
+        } else if (currentSpecies === 'nandi') {
+          if (phase === 'RECLINING') {
+            statPhase.textContent = 'RECLINING (idle)';
+            routine.targetWalkDist = 0; routine.walkedDist = 0;
+            playClipByName('idle_recline', 1.0, false);
+          } else if (phase === 'LOOK_180') {
+            statPhase.textContent = 'LOOK 180\u00B0';
+            routine.targetWalkDist = 0; routine.walkedDist = 0;
+            playClipByName('look_180', 1.0, false);
+          }
         } else if (currentSpecies === 'naga_stand' || currentSpecies === 'naga_multi') {
           statPhase.textContent = '1-AXIS SWAY';
           routine.targetWalkDist = 0; routine.walkedDist = 0;
@@ -506,6 +519,7 @@
       function startDefaultRoutine() {
         if (currentSpecies === 'peacock') enterRoutinePhase('WALK_SHORT');
         else if (currentSpecies === 'deer') enterRoutinePhase('GRAZE');
+        else if (currentSpecies === 'nandi') enterRoutinePhase('RECLINING');
         else if (currentSpecies === 'naga_stand' || currentSpecies === 'naga_multi') enterRoutinePhase('SWAY');
         else if (currentSpecies === 'slither') enterRoutinePhase('SLITHER_FWD');
         else if (currentSpecies === 'swan') enterRoutinePhase('DIP_HEAD');
@@ -577,6 +591,8 @@
               baseDist = 3.1; baseTargetY = 0.38; orbit.yaw = 58; orbit.pitch = 16;
             } else if (currentSpecies === 'naga_multi') {
               baseDist = 4.3; baseTargetY = 0.85; orbit.yaw = 20; orbit.pitch = 14;
+            } else if (currentSpecies === 'nandi') {
+              baseDist = 3.8; baseTargetY = 0.65; orbit.yaw = 34; orbit.pitch = 14;
             } else if (currentSpecies === 'naga_stand') {
               baseDist = 3.4; baseTargetY = 0.68; orbit.yaw = 22; orbit.pitch = 14;
             } else {
@@ -702,9 +718,16 @@
               else if (routine.phase === 'LOOK_180' && routine.timer >= 3.5) enterRoutinePhase('TURN_60');
               else if (routine.phase === 'TURN_60' && stepTurn(dt)) enterRoutinePhase('WALK_4SQ');
               else if (routine.phase === 'WALK_4SQ' && advanceForward(dt)) enterRoutinePhase('GRAZE');
+            } else if (currentSpecies === 'nandi') {
+              if (routine.phase === 'RECLINING' && routine.timer >= 6.0) enterRoutinePhase('LOOK_180');
+              else if (routine.phase === 'LOOK_180' && routine.timer >= 3.5) enterRoutinePhase('RECLINING');
             } else if (currentSpecies === 'slither') {
               if (routine.phase === 'SLITHER_FWD' && advanceForward(dt)) enterRoutinePhase('SLITHER_TURN');
-              else if (routine.phase === 'SLITHER_TURN' && stepTurn(dt)) enterRoutinePhase('SLITHER_FWD');
+              else if (routine.phase === 'SLITHER_TURN') {
+                // Continuously crawl forward while curving (never pauses!)
+                advanceForward(dt * 0.65);
+                if (stepTurn(dt)) enterRoutinePhase('SLITHER_FWD');
+              }
             } else if (currentSpecies === 'swan') {
               if (routine.phase === 'DIP_HEAD' && routine.timer >= 4.5) enterRoutinePhase('SWIM_TURN');
               else if (routine.phase === 'SWIM_TURN' && stepTurn(dt)) enterRoutinePhase('SWIM_RANDOM');
@@ -741,7 +764,7 @@
       }
       animate();
 
-      loadModel('./models/peacock.glb?v=4');
+      loadModel('./models/spotted_deer.glb?v=7');
     })();
   </script>
 </body>
