@@ -578,46 +578,6 @@
       return g;
     }
 
-    // Paramdham-Grade Botanical Alpha-Cutout Fine-Leaf Foliage Texture (Zero Dodecahedron Blobs!)
-    const fineLeafTex = (() => {
-      const c = document.createElement('canvas');
-      c.width = 256; c.height = 256;
-      const ctx = c.getContext('2d');
-      ctx.clearRect(0, 0, 256, 256);
-      ctx.strokeStyle = 'rgba(72, 46, 26, 0.88)';
-      ctx.lineCap = 'round';
-      for (let b = 0; b < 8; b++) {
-        const ang = (b / 8) * Math.PI * 2 + seeded(b * 5.3) * 0.4;
-        ctx.lineWidth = 2.4;
-        ctx.beginPath(); ctx.moveTo(128, 134);
-        ctx.quadraticCurveTo(128 + Math.cos(ang + 0.2) * 44, 132 + Math.sin(ang + 0.2) * 44, 128 + Math.cos(ang) * 96, 128 + Math.sin(ang) * 96);
-        ctx.stroke();
-      }
-      const greens = ['#15803d', '#16a34a', '#22c55e', '#166534', '#4ade80'];
-      for (let i = 0; i < 190; i++) {
-        const r = Math.pow(seeded(i * 3.7), 0.58) * 108;
-        const a = seeded(i * 9.1) * Math.PI * 2;
-        const lx = 128 + Math.cos(a) * r;
-        const ly = 128 + Math.sin(a) * r;
-        const lLen = 10 + seeded(i * 2.3) * 11;
-        const lWid = 4 + seeded(i * 4.7) * 4;
-        ctx.save();
-        ctx.translate(lx, ly);
-        ctx.rotate(a + (seeded(i * 7.1) - 0.5) * 1.1);
-        ctx.fillStyle = greens[i % greens.length];
-        ctx.beginPath();
-        ctx.ellipse(0, 0, lLen, lWid, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      }
-      const t = new THREE.CanvasTexture(c);
-      t.anisotropy = 4;
-      return t;
-    })();
-    const fineLeafAlphaMat = new THREE.MeshStandardMaterial({
-      map: fineLeafTex, alphaTest: 0.35, side: THREE.DoubleSide, roughness: 0.72, metalness: 0.04
-    });
-
     // Traditional Indian Temple Mandap (Stepped Plinth, Fluted Columns, Curved Torana Arches, Chhajja Eaves & Amalaka-Kalasha Finial!)
     function makePavilion(w, h, d, roofMat, pillarMat, plinthMat) {
       const g = new THREE.Group();
@@ -674,47 +634,6 @@
       const finial = new THREE.Mesh(new THREE.ConeGeometry(0.36, 1.8, 10), brightGoldMat);
       finial.position.y = 1.44 + h + 1.15 + drumR * 1.12 + 0.95;
       g.add(eave, drum, dome, amalaka, finial);
-      return g;
-    }
-
-    // Botanical 5-Plane Alpha-Cutout Fine-Leaf Tree with Forked Woody Branches (Zero Cotton-Ball Blobs!)
-    function makeFineTree(scale, tMat, fMat, blossomCol) {
-      const s = scale || 1.0;
-      const g = new THREE.Group();
-      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.26 * s, 0.48 * s, 3.6 * s, 8), tMat || barkMat);
-      trunk.position.y = 1.8 * s;
-      g.add(trunk);
-      // 3 Forked woody upper branches supporting the leafy canopy
-      for (let br = 0; br < 3; br++) {
-        const ba = (br / 3) * Math.PI * 2 + 0.4;
-        const branch = new THREE.Mesh(new THREE.CylinderGeometry(0.10 * s, 0.20 * s, 1.9 * s, 6), tMat || barkMat);
-        branch.position.set(Math.cos(ba) * 0.55 * s, 3.6 * s, Math.sin(ba) * 0.55 * s);
-        branch.rotation.z = -Math.cos(ba) * 0.52;
-        branch.rotation.x = Math.sin(ba) * 0.52;
-        g.add(branch);
-      }
-      // 5 intersecting alpha-cutout botanical leaf planes for lush 360° real-leaf canopy!
-      const leafMat = fMat && fMat.color ? fineLeafAlphaMat.clone() : fineLeafAlphaMat;
-      if (fMat && fMat.color && leafMat !== fineLeafAlphaMat) {
-        leafMat.color.copy(fMat.color).lerp(new THREE.Color(0xffffff), 0.45);
-      }
-      const canopyGeo = new THREE.PlaneGeometry(4.4 * s, 4.0 * s);
-      for (let p = 0; p < 5; p++) {
-        const pl = new THREE.Mesh(canopyGeo, leafMat);
-        pl.position.set(0, 4.4 * s + (p % 2) * 0.35 * s, 0);
-        pl.rotation.y = (p / 5) * Math.PI;
-        pl.rotation.x = (p % 2 === 0 ? 0.14 : -0.14);
-        g.add(pl);
-      }
-      if (blossomCol) {
-        const bMat = new THREE.MeshStandardMaterial({ color: blossomCol, emissive: blossomCol, emissiveIntensity: 0.42, roughness: 0.3 });
-        for (let b = 0; b < 6; b++) {
-          const a = (b / 6) * Math.PI * 2;
-          const fl = new THREE.Mesh(new THREE.OctahedronGeometry(0.26 * s, 0), bMat);
-          fl.position.set(Math.cos(a) * 1.55 * s, (4.1 + (b % 2) * 0.75) * s, Math.sin(a) * 1.55 * s);
-          g.add(fl);
-        }
-      }
       return g;
     }
 
