@@ -543,6 +543,56 @@
     const pinkLotusMat = new THREE.MeshStandardMaterial({ color: 0xf472b6, emissive: 0xdb2777, emissiveIntensity: 0.25, roughness: 0.35 });
     const goldLotusMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xb45309, emissiveIntensity: 0.28, roughness: 0.28, metalness: 0.65 });
 
+    // Shared Seamless 1024x1024 Procedural Arch PBR Maps (SH-13/14/15 — Zero Nano Banana!)
+    const _archTexLoader = new THREE.TextureLoader();
+    function loadArchTex(url, isColor, repX, repY) {
+      const t = _archTexLoader.load(url);
+      t.wrapS = THREE.RepeatWrapping;
+      t.wrapT = THREE.RepeatWrapping;
+      t.repeat.set(repX || 1, repY || 1);
+      if (isColor) t.encoding = THREE.sRGBEncoding;
+      return t;
+    }
+    const goldenDomeMap = loadArchTex('./shared-arch/golden_dome.jpg', true, 1, 1);
+    const goldenDomeNrm = loadArchTex('./shared-arch/golden_dome_nrm.jpg', false, 1, 1);
+    const lotusPedMap = loadArchTex('./shared-arch/lotus_pedestal.jpg', true, 2, 1);
+    const lotusPedNrm = loadArchTex('./shared-arch/lotus_pedestal_nrm.jpg', false, 2, 1);
+    const sacredWaterMap = loadArchTex('./shared-arch/sacred_water.jpg', true, 2, 2);
+
+    const ornateGoldenDomeMat = new THREE.MeshStandardMaterial({
+      map: goldenDomeMap, normalMap: goldenDomeNrm, normalScale: new THREE.Vector2(0.85, 0.85),
+      color: 0xffffff, emissive: 0x78350f, emissiveIntensity: 0.14, roughness: 0.24, metalness: 0.78
+    });
+    const lotusDrumMat = new THREE.MeshStandardMaterial({
+      map: lotusPedMap, normalMap: lotusPedNrm, normalScale: new THREE.Vector2(0.95, 0.95),
+      color: 0xf8f4ec, roughness: 0.42, metalness: 0.18
+    });
+    const sharedSacredWaterMat = new THREE.MeshStandardMaterial({
+      map: sacredWaterMap, color: 0xe0f2fe, emissive: 0x0369a1, emissiveIntensity: 0.20, roughness: 0.16, metalness: 0.36
+    });
+    // Reusable sculpted Indian lotus-onion Shikhara dome LatheGeometry profile (unit radius)
+    const shikharaDomeGeo = new THREE.LatheGeometry([
+      new THREE.Vector2(0.92, 0.00),
+      new THREE.Vector2(1.02, 0.14),
+      new THREE.Vector2(1.06, 0.32),
+      new THREE.Vector2(0.98, 0.56),
+      new THREE.Vector2(0.80, 0.78),
+      new THREE.Vector2(0.55, 0.96),
+      new THREE.Vector2(0.28, 1.09),
+      new THREE.Vector2(0.12, 1.16),
+      new THREE.Vector2(0.02, 1.18)
+    ], 28);
+    // Reusable sculpted curved lotus petal profile (unit height, gently cupped outward)
+    const sculptedPetalGeo = new THREE.LatheGeometry([
+      new THREE.Vector2(0.02, 0.00),
+      new THREE.Vector2(0.26, 0.12),
+      new THREE.Vector2(0.32, 0.32),
+      new THREE.Vector2(0.24, 0.56),
+      new THREE.Vector2(0.09, 0.76),
+      new THREE.Vector2(0.005, 0.86)
+    ], 10, 0, Math.PI);
+    sculptedPetalGeo.rotateY(-Math.PI / 2);
+
     // =========================================================================
     // REALM LIGHTING (Full-Audit Calibrated Studio Lighting — Zero Overexposure!)
     // Individual realm localLights handle each isolated Lok without stacking!
@@ -559,22 +609,41 @@
     // =========================================================================
     function makeLotusPedestal(radius, petalCount, petalMat, baseMat) {
       const g = new THREE.Group();
-      const plinth = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.92, radius * 1.04, radius * 0.24, 24), baseMat || marbleMat);
-      plinth.position.y = radius * 0.12;
-      g.add(plinth);
-      const petalGeo = new THREE.ConeGeometry(radius * 0.34, radius * 0.72, 6);
-      for (let i = 0; i < petalCount; i++) {
-        const a = (i / petalCount) * Math.PI * 2;
-        const p = new THREE.Mesh(petalGeo, petalMat || goldLotusMat);
-        p.position.set(Math.cos(a) * radius * 0.68, radius * 0.38, Math.sin(a) * radius * 0.68);
-        p.rotation.z = -Math.cos(a) * 0.72;
-        p.rotation.x = Math.sin(a) * 0.72;
-        p.scale.set(1.0, 0.95, 0.45);
+      // Carved stepped marble plinth + embossed Padma-Peetha relief drum (SH-14 / ARCH-02)
+      const plinth = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.94, radius * 1.06, radius * 0.18, 28), baseMat || marbleMat);
+      plinth.position.y = radius * 0.09;
+      const drum = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.84, radius * 0.90, radius * 0.28, 28), [lotusDrumMat, brightGoldMat, baseMat || marbleMat]);
+      drum.position.y = radius * 0.30;
+      g.add(plinth, drum);
+
+      const n = Math.max(8, petalCount || 12);
+      const pMat = petalMat || goldLotusMat;
+      // Outer downward-flaring sculpted lotus petal tier
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2;
+        const p = new THREE.Mesh(sculptedPetalGeo, pMat);
+        p.scale.set(radius * 0.56, radius * 0.62, radius * 0.30);
+        p.position.set(Math.cos(a) * radius * 0.72, radius * 0.32, Math.sin(a) * radius * 0.72);
+        p.rotation.y = -a + Math.PI / 2;
+        p.rotation.x = 1.05;
         g.add(p);
       }
-      const cushion = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.62, radius * 0.68, radius * 0.22, 20), brightGoldMat);
-      cushion.position.y = radius * 0.36;
-      g.add(cushion);
+      // Inner alternating upward-cupped gilded lotus petal tier
+      for (let i = 0; i < n; i++) {
+        const a = ((i + 0.5) / n) * Math.PI * 2;
+        const p = new THREE.Mesh(sculptedPetalGeo, i % 2 === 0 ? brightGoldMat : pMat);
+        p.scale.set(radius * 0.46, radius * 0.58, radius * 0.26);
+        p.position.set(Math.cos(a) * radius * 0.60, radius * 0.32, Math.sin(a) * radius * 0.60);
+        p.rotation.y = -a + Math.PI / 2;
+        p.rotation.x = 0.58;
+        g.add(p);
+      }
+      const collar = new THREE.Mesh(new THREE.TorusGeometry(radius * 0.62, radius * 0.055, 8, 28), brightGoldMat);
+      collar.rotation.x = Math.PI / 2;
+      collar.position.y = radius * 0.44;
+      const cushion = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.60, radius * 0.66, radius * 0.16, 24), brightGoldMat);
+      cushion.position.y = radius * 0.48;
+      g.add(collar, cushion);
       return g;
     }
 
@@ -618,21 +687,30 @@
         g.add(ar);
       });
 
-      // Sloped projecting Chhajja eaves + stepped lotus drum + ribbed dome + Amalaka & Kalasha finial
-      const eave = new THREE.Mesh(new THREE.CylinderGeometry(Math.max(w, d) * 0.66, Math.max(w, d) * 0.78, 0.55, 4), roofMat || goldMat);
+      // Sloped projecting Chhajja eaves + carved lotus drum + sculpted ribbed Shikhara dome (SH-13 / ARCH-01)
+      const eave = new THREE.Mesh(new THREE.CylinderGeometry(Math.max(w, d) * 0.66, Math.max(w, d) * 0.78, 0.55, 4), roofMat || ornateGoldenDomeMat);
       eave.rotation.y = Math.PI / 4;
       eave.position.y = 1.44 + h + 0.28;
       const drumR = Math.min(w, d) * 0.44;
-      const drum = new THREE.Mesh(new THREE.CylinderGeometry(drumR, drumR * 1.08, 0.72, 16), goldMat);
+      const drum = new THREE.Mesh(new THREE.CylinderGeometry(drumR, drumR * 1.08, 0.72, 24), [lotusDrumMat, brightGoldMat, goldMat]);
       drum.position.y = 1.44 + h + 0.85;
-      const dome = new THREE.Mesh(new THREE.SphereGeometry(drumR, 20, 14, 0, Math.PI * 2, 0, Math.PI / 2), roofMat || goldMat);
-      dome.scale.set(1, 1.12, 1);
-      dome.position.y = 1.44 + h + 1.15;
-      const amalaka = new THREE.Mesh(new THREE.TorusGeometry(drumR * 0.24, 0.20, 8, 16), brightGoldMat);
+      const domeUseMat = (roofMat && roofMat !== goldMat && roofMat !== brightGoldMat)
+        ? (() => {
+            const tm = ornateGoldenDomeMat.clone();
+            if (roofMat.color) tm.color.copy(roofMat.color).lerp(new THREE.Color(0xffffff), 0.25);
+            if (roofMat.emissive) tm.emissive.copy(roofMat.emissive);
+            return tm;
+          })()
+        : ornateGoldenDomeMat;
+      const dome = new THREE.Mesh(shikharaDomeGeo, domeUseMat);
+      dome.scale.set(drumR, drumR * 1.15, drumR);
+      dome.position.y = 1.44 + h + 1.18;
+      const amalakaY = 1.44 + h + 1.18 + drumR * 1.15 * 1.18;
+      const amalaka = new THREE.Mesh(new THREE.TorusGeometry(drumR * 0.24, 0.20, 8, 18), brightGoldMat);
       amalaka.rotation.x = Math.PI / 2;
-      amalaka.position.y = 1.44 + h + 1.15 + drumR * 1.12;
+      amalaka.position.y = amalakaY;
       const finial = new THREE.Mesh(new THREE.ConeGeometry(0.36, 1.8, 10), brightGoldMat);
-      finial.position.y = 1.44 + h + 1.15 + drumR * 1.12 + 0.95;
+      finial.position.y = amalakaY + 0.95;
       g.add(eave, drum, dome, amalaka, finial);
       return g;
     }
@@ -2626,24 +2704,184 @@
       wisps.push({ holder, baseY: holder.position.y, ph: w * 0.9 });
       wispGrp.add(holder);
     }
-    // Orbiting Sun & Moon Celestial Chariots + Rotating Starry Constellation Rings in Bhuvar Lok
-    const sunChariot = new THREE.Mesh(new THREE.SphereGeometry(2.6, 16, 14), new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: 0xf59e0b, emissiveIntensity: 0.95 }));
-    const moonChariot = new THREE.Mesh(new THREE.SphereGeometry(2.1, 16, 14), new THREE.MeshStandardMaterial({ color: 0xe0f2fe, emissive: 0x7dd3fc, emissiveIntensity: 0.85 }));
+    // Orbiting Sculpted Ekachakra Surya Ratha (7-Horse Solar Chariot) & Chandra Ratha (3-Horse Lunar Chariot)
+    function makeSpokedWheel(radius, spokeCount, mat) {
+      const wg = new THREE.Group();
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(radius, radius * 0.09, 8, 28), mat);
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.22, radius * 0.22, radius * 0.28, 12), mat);
+      hub.rotation.x = Math.PI / 2;
+      wg.add(rim, hub);
+      const spGeo = new THREE.BoxGeometry(radius * 0.08, radius * 1.92, radius * 0.08);
+      for (let k = 0; k < spokeCount / 2; k++) {
+        const sp = new THREE.Mesh(spGeo, mat);
+        sp.rotation.z = (k / (spokeCount / 2)) * Math.PI;
+        wg.add(sp);
+      }
+      return wg;
+    }
+    function makeCelestialSteed(coatMat, accentMat) {
+      const h = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.72, 1.85), coatMat);
+      body.position.set(0, 1.15, 0);
+      const neck = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.98, 0.56), coatMat);
+      neck.position.set(0, 1.72, 0.85);
+      neck.rotation.x = -0.45;
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.36, 0.76), coatMat);
+      head.position.set(0, 2.08, 1.24);
+      head.rotation.x = 0.28;
+      const mane = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.78, 0.22), accentMat);
+      mane.position.set(0, 1.84, 0.62);
+      mane.rotation.x = -0.42;
+      const tail = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.95, 6), accentMat);
+      tail.position.set(0, 1.05, -1.16);
+      tail.rotation.x = 0.85;
+      h.add(body, neck, head, mane, tail);
+      const legGeo = new THREE.BoxGeometry(0.18, 0.92, 0.18);
+      const legs = [];
+      [[-0.24, 0.64], [0.24, 0.64], [-0.24, -0.64], [0.24, -0.64]].forEach(([lx, lz]) => {
+        const pivot = new THREE.Group();
+        pivot.position.set(lx, 0.86, lz);
+        const leg = new THREE.Mesh(legGeo, coatMat);
+        leg.position.y = -0.44;
+        pivot.add(leg);
+        h.add(pivot);
+        legs.push(pivot);
+      });
+      return { grp: h, legs };
+    }
+
+    function buildRathaChariot(opts) {
+      const grp = new THREE.Group();
+      const s = opts.scale || 1.0;
+      const frameMat = opts.frameMat;
+      const trimMat = opts.trimMat;
+      const canopyMat = opts.canopyMat;
+      // Curved golden/silver boat chassis + raised prow
+      const base = new THREE.Mesh(new THREE.BoxGeometry(4.2 * s, 0.75 * s, 5.2 * s), frameMat);
+      base.position.y = 1.65 * s;
+      const prow = new THREE.Mesh(new THREE.ConeGeometry(2.2 * s, 2.2 * s, 4), trimMat);
+      prow.rotation.x = Math.PI / 2;
+      prow.rotation.y = Math.PI / 4;
+      prow.scale.set(1.0, 1.0, 0.42);
+      prow.position.set(0, 1.75 * s, 3.2 * s);
+      grp.add(base, prow);
+      // Side rails & 4 canopy pillars
+      [-1.95 * s, 1.95 * s].forEach((rx) => {
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.24 * s, 0.95 * s, 4.8 * s), trimMat);
+        rail.position.set(rx, 2.45 * s, 0);
+        grp.add(rail);
+      });
+      [[-1.6 * s, -1.6 * s], [1.6 * s, -1.6 * s], [-1.6 * s, 1.2 * s], [1.6 * s, 1.2 * s]].forEach(([px, pz]) => {
+        const col = new THREE.Mesh(new THREE.CylinderGeometry(0.16 * s, 0.20 * s, 3.2 * s, 8), trimMat);
+        col.position.set(px, 3.6 * s, pz);
+        grp.add(col);
+      });
+      // Sculpted Shikhara canopy + kalash
+      const roof = new THREE.Mesh(shikharaDomeGeo, canopyMat);
+      roof.scale.set(2.2 * s, 1.85 * s, 2.2 * s);
+      roof.position.set(0, 5.1 * s, -0.2 * s);
+      const kal = new THREE.Mesh(new THREE.ConeGeometry(0.28 * s, 1.2 * s, 8), trimMat);
+      kal.position.set(0, 7.6 * s, -0.2 * s);
+      // Glowing celestial halo behind seat
+      const halo = new THREE.Mesh(new THREE.TorusGeometry(2.3 * s, 0.22 * s, 10, 36), opts.haloMat);
+      halo.position.set(0, 4.2 * s, -1.9 * s);
+      const core = new THREE.Mesh(new THREE.SphereGeometry(1.05 * s, 16, 12), opts.haloMat);
+      core.position.set(0, 3.4 * s, -0.6 * s);
+      // Aruna / Sarathi charioteer silhouette
+      const driver = new THREE.Mesh(new THREE.CylinderGeometry(0.32 * s, 0.42 * s, 1.65 * s, 8), opts.driverMat);
+      driver.position.set(0, 2.8 * s, 1.15 * s);
+      const dHead = new THREE.Mesh(new THREE.SphereGeometry(0.30 * s, 10, 8), opts.driverMat);
+      dHead.position.set(0, 3.85 * s, 1.15 * s);
+      grp.add(roof, kal, halo, core, driver, dHead);
+
+      // Spoked wheel(s)
+      const wheels = [];
+      if (opts.singleWheel) {
+        const w = makeSpokedWheel(2.35 * s, 12, trimMat);
+        w.rotation.y = Math.PI / 2;
+        w.position.set(0, 1.75 * s, -0.1 * s);
+        grp.add(w);
+        wheels.push(w);
+      } else {
+        [-2.25 * s, 2.25 * s].forEach((wx) => {
+          const w = makeSpokedWheel(1.55 * s, 8, trimMat);
+          w.rotation.y = Math.PI / 2;
+          w.position.set(wx, 1.55 * s, -0.2 * s);
+          grp.add(w);
+          wheels.push(w);
+        });
+      }
+
+      // Harnessed steeds fanned out in front (+Z forward)
+      const steeds = [];
+      const count = opts.steedCount || 7;
+      const spread = (count - 1) * 0.92 * s;
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(spread + 0.6 * s, 0.16 * s, 0.2 * s), trimMat);
+      beam.position.set(0, 1.55 * s, 4.9 * s);
+      grp.add(beam);
+      for (let i = 0; i < count; i++) {
+        const fx = count === 1 ? 0 : (i / (count - 1) - 0.5) * spread;
+        const st = makeCelestialSteed(opts.steedMat, trimMat);
+        const arcZ = 6.2 * s + Math.cos((i / Math.max(1, count - 1) - 0.5) * Math.PI) * 0.9 * s;
+        st.grp.scale.setScalar(0.95 * s);
+        st.grp.position.set(fx, 0.0, arcZ);
+        grp.add(st.grp);
+        steeds.push({ ...st, ph: i * 0.82 });
+        // Golden rein connecting chariot beam to steed collar
+        const rein = new THREE.Mesh(new THREE.CylinderGeometry(0.04 * s, 0.04 * s, 3.6 * s, 4), trimMat);
+        rein.rotation.x = Math.PI / 2;
+        rein.position.set(fx * 0.65, 2.25 * s, 3.9 * s);
+        grp.add(rein);
+      }
+      return { grp, wheels, steeds, halo };
+    }
+
+    const sunSteedMat = new THREE.MeshStandardMaterial({ color: 0xfffbeb, emissive: 0xfde68a, emissiveIntensity: 0.28, roughness: 0.35 });
+    const sunHaloMat = new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: 0xf59e0b, emissiveIntensity: 0.95, roughness: 0.15 });
+    const moonSteedMat = new THREE.MeshStandardMaterial({ color: 0xf0f9ff, emissive: 0xbae6fd, emissiveIntensity: 0.28, roughness: 0.32 });
+    const moonHaloMat = new THREE.MeshStandardMaterial({ color: 0xe0f2fe, emissive: 0x7dd3fc, emissiveIntensity: 0.85, roughness: 0.15 });
+    const crimsonVelvetMat = new THREE.MeshStandardMaterial({ color: 0x991b1b, emissive: 0x450a0a, emissiveIntensity: 0.18, roughness: 0.55 });
+
+    const sunRatha = buildRathaChariot({
+      scale: 0.82, singleWheel: true, steedCount: 7,
+      frameMat: goldMat, trimMat: brightGoldMat, canopyMat: ornateGoldenDomeMat,
+      haloMat: sunHaloMat, driverMat: crimsonVelvetMat, steedMat: sunSteedMat
+    });
+    const moonRatha = buildRathaChariot({
+      scale: 0.72, singleWheel: false, steedCount: 3,
+      frameMat: silverMat, trimMat: silverMat, canopyMat: silverMat,
+      haloMat: moonHaloMat, driverMat: marbleMat, steedMat: moonSteedMat
+    });
     const constellationRing = new THREE.Mesh(new THREE.TorusGeometry(46, 0.25, 8, 64), new THREE.MeshBasicMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.45 }));
     constellationRing.rotation.x = Math.PI / 2; constellationRing.position.y = 9.5;
-    bhuvarGrp.add(sunChariot, moonChariot, constellationRing);
+    bhuvarGrp.add(sunRatha.grp, moonRatha.grp, constellationRing);
 
     const bhuvarDust = makeRisingParticles(90, 56, 12, 0xe2e8f0, 1.1, 606);
     bhuvarDust.pts.position.y = 1.6;
     bhuvarGrp.add(wispGrp, bhuvarDust.pts);
+
+    function animateRatha(ratha, time, step, ang, radius, yBase) {
+      ratha.grp.position.set(Math.cos(ang) * radius, yBase, Math.sin(ang) * radius);
+      // Tangent heading along counter-clockwise circle so steeds (+Z local) advance head-first!
+      ratha.grp.rotation.y = -ang;
+      ratha.wheels.forEach((w) => { w.rotation.x += step * 2.4; });
+      ratha.halo.rotation.z += step * 0.7;
+      ratha.steeds.forEach((st) => {
+        st.legs[0].rotation.x = Math.sin(time * 6.5 + st.ph) * 0.55;
+        st.legs[1].rotation.x = Math.sin(time * 6.5 + st.ph + Math.PI) * 0.55;
+        st.legs[2].rotation.x = Math.sin(time * 6.5 + st.ph + Math.PI * 0.6) * 0.50;
+        st.legs[3].rotation.x = Math.sin(time * 6.5 + st.ph + Math.PI * 1.6) * 0.50;
+        st.grp.position.y = Math.abs(Math.sin(time * 6.5 + st.ph)) * 0.28;
+      });
+    }
 
     registerAnim(6, (time, step) => {
       wispGrp.rotation.y += step * 0.16;
       wisps.forEach((w) => {
         w.holder.position.y = w.baseY + Math.sin(time * 1.7 + w.ph) * 1.25;
       });
-      sunChariot.position.set(Math.cos(time * 0.45) * 46, 9.5 + Math.sin(time * 1.2) * 1.4, Math.sin(time * 0.45) * 46);
-      moonChariot.position.set(Math.cos(time * 0.45 + Math.PI) * 46, 9.5 + Math.cos(time * 1.2) * 1.4, Math.sin(time * 0.45 + Math.PI) * 46);
+      animateRatha(sunRatha, time, step, time * 0.42, 46, 8.2 + Math.sin(time * 1.2) * 0.9);
+      animateRatha(moonRatha, time, step, time * 0.42 + Math.PI, 46, 8.2 + Math.cos(time * 1.2) * 0.9);
       constellationRing.rotation.z += step * 0.15;
       bhuvarDust.update(time);
     });

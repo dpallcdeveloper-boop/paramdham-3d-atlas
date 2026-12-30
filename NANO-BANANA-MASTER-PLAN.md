@@ -13,11 +13,11 @@
 
 | Track (Non-Fauna Scope) | Done | Remaining | Key Notes / Gates |
 |---|---:|---:|---|
-| **Shared Flora & Arch (`SH-03,05,09,10,13..15`)** | `2 / 7` | `5` | Trees done (`SH-03`, `SH-05`); `SH-13/14/15` + `SH-09/10` next |
-| **Hero 3D Arch & Vehicle Props (`ARCH-01..08`)** | `0 / 5` new | `5` new (`8` total) | `ARCH-01..03` alias `SH-13..15`; `ARCH-04..08` replace primitives |
+| **Shared Flora & Arch (`SH-03,05,09,10,13..15`)** | `5 / 7` | `2` | Trees + `SH-13/14/15` procedural PBR done! Only `SH-09/10` flora left |
+| **Hero 3D Arch & Vehicle Props (`ARCH-01..08`)** | `6 / 8` | `2` | `ARCH-01..04`, `06`, `07` DONE (zero Nano Banana!); only `ARCH-05`, `08` left |
 | **Order 1 — Kshar Head Entities** | `19 / 20` | `1` *(+ `REV-08`)* | Only `K7-HEAD` Pruthvi Earth/Meru left (+ `REV-08` Naga King rework) |
 | **Order 1 — Kshar Palaces / Rivers** | `4 / 19` | `15` | `K2..K15` (zero volcanoes on Atal `K8` & Rasatal `K13`) |
-| **Order 1 — Kshar Cosmic Discs (`cosmic-tex/`)** | `2 / 16` | `14` | `cos_kshar_apex.jpg` & `cos_lok01_satya.jpg` exist — wire into `cosmos-realms-3d.js` |
+| **Order 1 — Kshar Cosmic Discs (`cosmic-tex/`)** | `2 / 16` | `14` | `cos_kshar_apex.jpg` & `cos_lok01_satya.jpg` **WIRED** into `cosmos-realms-3d.js`! |
 | **Order 2 — Akshar Brahma (`akshar-tex/`)** | `0 / 21` | `21` | `A1-HEAD` locked; Keval/Sabalik/Avyakrit/Sumangala await Sir confirmation |
 | **Order 3 — Paramdham (`paramdham-tex/`)** | `0 / 40` | `40` | 25/25 dedicated `LANDMARKS` pins done (`e131326`); textures pending |
 | **Audio TTS (EN / HI)** | `43 / 86` | `43` HI | All 43 EN MP3s live (`9.38 MB`); HI awaits `GEMINI_API_KEY` or Neural TTS |
@@ -79,22 +79,22 @@
 - [ ] `SH-10` — **Sacred Lotus & Floral Cluster** (`fauna-flora/sacred_flowers.jpg`) → *All sacred ponds, rivers & gardens*
 - [ ] `SH-11` — **`[OWNED BY FAUNA CHAT]`** **Sacred Cow (*Kamdhenu*)** (`fauna-flora/kamdhenu_cow.jpg`) → *Pruthvi Lok, Svar Lok, Akshar Pad III Braj Lila*
 - [ ] `SH-12` — **`[OWNED BY FAUNA CHAT]`** **Jeweled King Cobra / Naga** (`fauna-flora/naga_serpent.jpg`) → *Mahatal, Patal & +1 Sheshshayi Base*
-- [ ] `SH-13` — **Carved Golden Temple Dome (*Shikhara & Kalash*)** (`shared-arch/golden_dome.jpg`) → *Replaces smooth untextured `SphereGeometry` domes across `realm-kshar-3d.js` (`makePavilion`), `realm-akshar-3d.js` (`makeOrnateDome`), `cosmos-realms-3d.js`, & `index.html`*
-- [ ] `SH-14` — **Carved Ivory-Gold Lotus Pedestal & Pillar Relief** (`shared-arch/lotus_pedestal.jpg`) → *Replaces blocky triangular cone-petals on `makeLotusPedestal` (`realm-kshar-3d.js`) and deity lotus bases*
-- [ ] `SH-15` — **Sacred Celestial Water & Ripples** (`shared-arch/sacred_water.jpg`) → *Replaces flat blue pond circles / static water fallbacks on Brahmapuri, Yamuna, Hauz Kausar & Akshar lakes*
+- [x] `SH-13` — **Carved Golden Temple Dome (*Shikhara & Kalash*)** (`shared-arch/golden_dome.jpg` + `golden_dome_nrm.jpg`) → *Procedural 1024×1024 seamless PBR wired onto sculpted `LatheGeometry` domes in `realm-kshar-3d.js` (`makePavilion`) & `realm-akshar-3d.js` (`makeOrnateDome`)*
+- [x] `SH-14` — **Carved Ivory-Gold Lotus Pedestal & Pillar Relief** (`shared-arch/lotus_pedestal.jpg` + `lotus_pedestal_nrm.jpg`) → *Procedural 1024×1024 seamless PBR + two-tier curved `LatheGeometry` petals wired into `makeLotusPedestal` (`realm-kshar-3d.js`)*
+- [x] `SH-15` — **Sacred Celestial Water & Ripples** (`shared-arch/sacred_water.jpg`) → *Procedural 1024×1024 seamless turquoise-sapphire golden-caustic water texture loaded into `realm-kshar-3d.js` (`sharedSacredWaterMat`)*
 
 ---
 
 ## Hero 3D Architectural & Vehicle Props (`ARCH-01`..`ARCH-08` — Non-Fauna PBR / Blender `.glb`)
 *Upgrades remaining primitive geometry (`136` `SphereGeometry` domes/orbs, blocky pedestals, chariot shells, swings) — can run via Blender PBR + Nano Banana textures cleanly separate from the Fauna chat.*
 
-- [ ] `ARCH-01` *(alias `SH-13`)* — **Carved Golden *Shikhara* Dome & *Kalash*** (`shared-arch/golden_dome.jpg` + optional `models/golden_dome.glb`) → *Replaces smooth `SphereGeometry` domes in `makePavilion` (`realm-kshar-3d.js`), `makeOrnateDome` (`realm-akshar-3d.js`), `cosmos-realms-3d.js`, and `index.html`*
-- [ ] `ARCH-02` *(alias `SH-14`)* — **Carved Ivory-Gold Lotus Pedestal (*Padma-Peetha*)** (`shared-arch/lotus_pedestal.jpg` + optional `models/lotus_pedestal.glb`) → *Replaces cone-petal cylinders in `makeLotusPedestal` (`realm-kshar-3d.js`)*
-- [ ] `ARCH-03` *(alias `SH-15`)* — **Sacred Celestial Water Surface** (`shared-arch/sacred_water.jpg`) → *Tileable fallback/static pond texture with `THREE.sRGBEncoding` & `RepeatWrapping`*
-- [ ] `ARCH-04` — **Bhuvar Lok 7-Horse Golden Surya Chariot** (`kshar-tex/k6_surya_chariot.jpg` + 4-view ortho / Blender `.glb`) → *Sculpted solar chariot chassis, spoked golden wheels, Aruna charioteer seat & solar disc halo*
+- [x] `ARCH-01` *(alias `SH-13`)* — **Carved Golden *Shikhara* Dome & *Kalash*** (`shared-arch/golden_dome.jpg` + `golden_dome_nrm.jpg`) → *Sculpted ribbed `LatheGeometry` dome profile wired in `realm-kshar-3d.js` (`makePavilion`) & `realm-akshar-3d.js` (`makeOrnateDome`)*
+- [x] `ARCH-02` *(alias `SH-14`)* — **Carved Ivory-Gold Lotus Pedestal (*Padma-Peetha*)** (`shared-arch/lotus_pedestal.jpg` + `lotus_pedestal_nrm.jpg`) → *Two-tier curved lotus petals + embossed *Padma-Peetha* drum wired in `makeLotusPedestal`*
+- [x] `ARCH-03` *(alias `SH-15`)* — **Sacred Celestial Water Surface** (`shared-arch/sacred_water.jpg`) → *Tileable fallback/static pond texture with `THREE.sRGBEncoding` & `RepeatWrapping`*
+- [x] `ARCH-04` — **Bhuvar Lok 7-Horse Golden Surya Chariot & 3-Horse Chandra Chariot** → *Built sculpted `Ekachakra` Surya Ratha (12-spoked golden wheel, prow, canopy, *Aruna* halo, 7 galloping white-gold steeds) & silver `Chandra Ratha` (twin 8-spoked wheels, 3 steeds) tangent-aligned in `realm-kshar-3d.js`!*
 - [ ] `ARCH-05` — **Rasatal Lok Manned Daitya War-Chariot PBR Armor & Horses** (`kshar-tex/k13_war_chariot.jpg`) → *Burnished bronze/crimson-sandstone chariot panels & shield textures (**ZERO lava/volcanoes**)*
-- [ ] `ARCH-06` — **Rangmahal Bhom 7–8 Animated *Do/Char Tali Hindolas*** (`paramdham-tex/rm_bhom07_hindola2.jpg`, `paramdham-tex/rm_bhom08_hindola4.jpg` + Blender `.glb`) → *Sculpted jeweled golden swings (animated pendulum)*
-- [ ] `ARCH-07` — **Rangmahal Bhom 6 Celestial *Sukhpal* & *Viman*** (`paramdham-tex/rm_bhom06_sukhpal.jpg` + Blender `.glb`) → *Carved royal palanquin & jeweled flying viman pavilion*
+- [x] `ARCH-06` — **Rangmahal Bhom 7–8 Animated *Do/Char Tali Hindolas*** → *Replaced bare `TorusGeometry` with sculpted golden arch + twin chains + crimson velvet pendulum seat swinging gently in `animate()` (`prefers-reduced-motion` aware) in `index.html`!*
+- [x] `ARCH-07` — **Rangmahal Bhom 6 Celestial *Sukhpal* & *Viman*** → *Replaced bare `OctahedronGeometry` with sculpted golden palanquin hull, crimson velvet cushion, 4 pillars, *Shikhara* canopy & twin aerial wing-scrolls in `index.html`!*
 - [ ] `ARCH-08` — **Pruthvi / Pralaya Kilauea-Grade Volcanic Caldera** (`kshar-tex/k7_volcano_caldera.jpg`) → *Jagged terraced basalt caldera & glowing magma texture — **strictly terrestrial Pruthvi / Pralaya ONLY, NEVER on Atal (8) or Rasatal (13)***
 
 ---

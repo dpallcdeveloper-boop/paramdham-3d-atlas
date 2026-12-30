@@ -1083,6 +1083,7 @@
       let rangmahalCutOnlyMeshes = [];
       let rangmahalHighlightRing = null;
       let rangmahalDoors = [];
+      let rangmahalHindolas = [];
       let animatedFountains = [];
       let animatedWaters = [];
       let animatedWaterParticles = [];
@@ -2968,6 +2969,7 @@
 
         // 4. Build All 10 Distinct Bhom Groups (Bhom 1..9 + 10th Akashi) with TRUE 3D Colonnades, Balconies, Recessed Walls & 180° Cross-Section!
         rangmahalBhomGroups = [];
+        rangmahalHindolas = [];
         const cutEdgeMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xb45309, emissiveIntensity: 0.35, roughness: 0.3, metalness: 0.65 });
         const bayColors = [0xb91c1c, 0xd97706, 0x15803d, 0xb91c1c, 0xeab308, 0x1d4ed8];
         const bayMats = bayColors.map((hex) => new THREE.MeshStandardMaterial({ color: hex, roughness: 0.42, metalness: 0.16 }));
@@ -3102,19 +3104,55 @@
                   midTarget.add(mp);
                 });
               } else if (b === 6 && k % 3 === 0) {
-                // On Bhom 6: parked golden Sukhpal / Viman aerial craft inside open verandah
+                // On Bhom 6: sculpted golden Sukhpal / Viman aerial palanquin inside open verandah (ARCH-07)
                 const vz = Math.sin(ang + 0.12) * (outerR - 0.95);
-                const viman = new THREE.Mesh(new THREE.OctahedronGeometry(0.68, 0), gold);
-                viman.scale.set(1.35, 0.55, 0.85);
-                viman.position.set(Math.cos(ang + 0.12) * (outerR - 0.95), yBase + 0.65, vz);
+                const viman = new THREE.Group();
+                const hull = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.24, 0.80), gold);
+                hull.position.y = 0.14;
+                const cushion = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.14, 0.58), bayMats[0]);
+                cushion.position.y = 0.30;
+                const wingL = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.72, 4), gold);
+                wingL.rotation.z = Math.PI / 2; wingL.scale.set(0.35, 1, 0.65); wingL.position.set(-0.78, 0.24, 0);
+                const wingR = wingL.clone(); wingR.rotation.z = -Math.PI / 2; wingR.position.x = 0.78;
+                [[-0.46, -0.30], [0.46, -0.30], [-0.46, 0.30], [0.46, 0.30]].forEach(([cx, cz]) => {
+                  const cp = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.72, 6), gold);
+                  cp.position.set(cx, 0.62, cz);
+                  viman.add(cp);
+                });
+                const roof = new THREE.Mesh(new THREE.ConeGeometry(0.68, 0.42, 8), gold);
+                roof.position.y = 1.15;
+                viman.add(hull, cushion, wingL, wingR, roof);
+                viman.position.set(Math.cos(ang + 0.12) * (outerR - 0.95), yBase + 0.12, vz);
+                viman.rotation.y = tangentYaw;
                 (vz > 0.25 ? fullGrp : g).add(viman);
               } else if ((b === 7 || b === 8) && k % 2 === 0) {
-                // On Bhom 7 & 8: hanging golden Hindola swings visible right inside the open colonnade!
+                // On Bhom 7 & 8: sculpted animated golden Hindola swings (ARCH-06)
                 const sz = Math.sin(midAng) * (outerR - 0.95);
-                const swing = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.08, 6, 12, Math.PI), gold);
-                swing.position.set(Math.cos(midAng) * (outerR - 0.95), yBase + 0.65, sz);
-                swing.rotation.y = tangentYaw;
-                (sz > 0.25 ? fullGrp : g).add(swing);
+                const hGrp = new THREE.Group();
+                const archFrame = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.065, 6, 16, Math.PI), gold);
+                archFrame.position.y = 0.56;
+                [-0.56, 0.56].forEach((px) => {
+                  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.055, 0.62, 6), gold);
+                  post.position.set(px, 0.31, 0);
+                  hGrp.add(post);
+                });
+                const pend = new THREE.Group();
+                pend.position.y = 1.04;
+                [-0.24, 0.24].forEach((cx) => {
+                  const ch = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.66, 4), gold);
+                  ch.position.set(cx, -0.33, 0);
+                  pend.add(ch);
+                });
+                const seat = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.07, 0.28), bayMats[0]);
+                seat.position.y = -0.66;
+                const trimBar = new THREE.Mesh(new THREE.BoxGeometry(0.60, 0.035, 0.32), gold);
+                trimBar.position.y = -0.70;
+                pend.add(seat, trimBar);
+                hGrp.add(archFrame, pend);
+                hGrp.position.set(Math.cos(midAng) * (outerR - 0.95), yBase + 0.08, sz);
+                hGrp.rotation.y = tangentYaw;
+                rangmahalHindolas.push({ pivot: pend, ph: k * 0.72 + b * 0.55 });
+                (sz > 0.25 ? fullGrp : g).add(hGrp);
               }
             }
 
@@ -5287,6 +5325,13 @@
         animatedFountains.forEach((f, i) => {
           f.scale.y = 0.96 + Math.sin(t * 1.4 + i) * 0.04;
         });
+        if (rangmahalHindolas.length && !(prefersReducedMotionQuery && prefersReducedMotionQuery.matches)) {
+          const ht = time * 0.00145;
+          for (let hi = 0; hi < rangmahalHindolas.length; hi++) {
+            const hObj = rangmahalHindolas[hi];
+            hObj.pivot.rotation.x = Math.sin(ht + hObj.ph) * 0.24;
+          }
+        }
         if (sharedWaterTex) {
           sharedWaterTex.offset.x = (t * 0.005) % 1;
           sharedWaterTex.offset.y = (t * 0.003) % 1;

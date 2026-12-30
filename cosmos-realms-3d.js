@@ -546,6 +546,21 @@
     ksharOriginGroup.position.set(0, -335, 0);
     root.add(ksharOriginGroup);
 
+    // Kshar Purush Apex Cosmic Mandala Disc overlay (cosmic-tex/cos_kshar_apex.jpg)
+    const _cosTexLoader = new THREE.TextureLoader();
+    const ksharApexTex = _cosTexLoader.load('./cosmic-tex/cos_kshar_apex.jpg');
+    ksharApexTex.encoding = THREE.sRGBEncoding;
+    const ksharApexDisc = tagMesh(
+      new THREE.Mesh(
+        new THREE.CircleGeometry(64, 48),
+        new THREE.MeshStandardMaterial({ map: ksharApexTex, emissive: 0x38bdf8, emissiveIntensity: 0.14, roughness: 0.45, metalness: 0.25, transparent: true, opacity: 0.90 })
+      ),
+      'kshar-purush'
+    );
+    ksharApexDisc.rotation.x = -Math.PI / 2;
+    ksharApexDisc.position.y = -24;
+    ksharOriginGroup.add(ksharApexDisc);
+
     const mahaCore = tagMesh(
       new THREE.Mesh(new THREE.SphereGeometry(22, 32, 24), matStd(0xE2E8F0, 0x38BDF8, 0.74, 0.98, 0.35, 0.2)),
       'kshar-purush'
@@ -641,6 +656,20 @@
           sDome.position.set(sx, lok.y + 8.2, sz);
           lokGroup.add(shrine, sDome);
         }
+        // Satya Lok Cosmic Mandala Disc overlay (cosmic-tex/cos_lok01_satya.jpg)
+        const satyaCosTex = _cosTexLoader.load('./cosmic-tex/cos_lok01_satya.jpg');
+        satyaCosTex.encoding = THREE.sRGBEncoding;
+        const satyaOverlay = tagMesh(
+          new THREE.Mesh(
+            new THREE.CircleGeometry(lok.rx * 0.985, 56),
+            new THREE.MeshStandardMaterial({ map: satyaCosTex, emissive: 0x1e3a8a, emissiveIntensity: 0.12, roughness: 0.42, metalness: 0.22, polygonOffset: true, polygonOffsetFactor: -1 })
+          ),
+          lok.id
+        );
+        satyaOverlay.rotation.x = -Math.PI / 2;
+        satyaOverlay.scale.set(1, lok.rz / lok.rx, 1);
+        satyaOverlay.position.y = lok.y + 3.16;
+        lokGroup.add(satyaOverlay);
       } else {
         const isGold = !!lok.gold;
         const biomeCols = {

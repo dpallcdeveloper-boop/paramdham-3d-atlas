@@ -429,6 +429,21 @@
     const warmMarbleMat = new THREE.MeshStandardMaterial({ map: marbleTex, color: 0xc9b99c, roughness: 0.50, metalness: 0.1 });
     const sandstoneMat = new THREE.MeshStandardMaterial({ map: marbleTex, color: 0xb5895e, roughness: 0.68, metalness: 0.08 });
     const goldMat = new THREE.MeshStandardMaterial({ map: goldTex, color: 0xd4ad42, bumpMap: goldTex, bumpScale: 0.16, roughness: 0.26, metalness: 0.80 });
+    // Shared Seamless 1024x1024 Procedural Golden Shikhara Dome PBR (SH-13 / ARCH-01)
+    const _akTexLoader = new THREE.TextureLoader();
+    const akDomeMap = _akTexLoader.load('./shared-arch/golden_dome.jpg');
+    akDomeMap.wrapS = THREE.RepeatWrapping; akDomeMap.wrapT = THREE.RepeatWrapping; akDomeMap.encoding = THREE.sRGBEncoding;
+    const akDomeNrm = _akTexLoader.load('./shared-arch/golden_dome_nrm.jpg');
+    akDomeNrm.wrapS = THREE.RepeatWrapping; akDomeNrm.wrapT = THREE.RepeatWrapping;
+    const akOrnateDomeMat = new THREE.MeshStandardMaterial({
+      map: akDomeMap, normalMap: akDomeNrm, normalScale: new THREE.Vector2(0.85, 0.85),
+      color: 0xffffff, emissive: 0x78350f, emissiveIntensity: 0.12, roughness: 0.24, metalness: 0.78
+    });
+    const akShikharaGeo = new THREE.LatheGeometry([
+      new THREE.Vector2(0.94, 0.00), new THREE.Vector2(1.03, 0.14), new THREE.Vector2(1.05, 0.34),
+      new THREE.Vector2(0.96, 0.56), new THREE.Vector2(0.76, 0.78), new THREE.Vector2(0.50, 0.96),
+      new THREE.Vector2(0.24, 1.07), new THREE.Vector2(0.08, 1.12), new THREE.Vector2(0.01, 1.14)
+    ], 28);
     const crimsonVelvetMat = new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.55, metalness: 0.12 });
     const meadowMat = new THREE.MeshStandardMaterial({ map: meadowTex, color: 0x8fb896, bumpMap: meadowTex, bumpScale: 0.24, roughness: 0.86 });
     const moonMeadowMat = new THREE.MeshStandardMaterial({ map: moonMeadowTex, bumpMap: moonMeadowTex, bumpScale: 0.2, roughness: 0.82 });
@@ -482,24 +497,29 @@
     // 2. ARCHITECTURAL, SCULPTURAL & ORGANIC HELPER BUILDERS
     // =========================================================================
 
-    // Helper: Ornate Fluted Dome with Lotus Neck & Golden Kalash Spire
+    // Helper: Ornate Sculpted Ribbed Shikhara Dome with Lotus Neck & Golden Kalash Spire (SH-13 / ARCH-01)
     function makeOrnateDome(radius, domeMat) {
       const dg = new THREE.Group();
-      const neck = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.94, radius * 1.04, radius * 0.24, 18), goldMat);
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.94, radius * 1.04, radius * 0.24, 24), goldMat);
       neck.position.y = radius * 0.12;
-      const dome = new THREE.Mesh(
-        new THREE.SphereGeometry(radius, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.54),
-        domeMat || goldMat
-      );
-      dome.scale.set(1, 0.92, 1);
-      dome.position.y = radius * 0.2;
+      const useMat = (!domeMat || domeMat === goldMat)
+        ? akOrnateDomeMat
+        : (() => {
+            const tm = akOrnateDomeMat.clone();
+            if (domeMat.color) tm.color.copy(domeMat.color).lerp(new THREE.Color(0xffffff), 0.25);
+            return tm;
+          })();
+      const dome = new THREE.Mesh(akShikharaGeo, useMat);
+      dome.scale.set(radius, radius * 0.92, radius);
+      dome.position.y = radius * 0.22;
+      const apexY = radius * 0.22 + radius * 0.92 * 1.14;
       // Inverted golden lotus cap at apex
-      const cap = new THREE.Mesh(new THREE.ConeGeometry(radius * 0.34, radius * 0.26, 12), goldMat);
-      cap.position.y = radius * 1.1;
-      const pot = new THREE.Mesh(new THREE.SphereGeometry(radius * 0.16, 10, 8), goldMat);
-      pot.position.y = radius * 1.28;
-      const finial = new THREE.Mesh(new THREE.ConeGeometry(radius * 0.11, radius * 0.52, 8), goldMat);
-      finial.position.y = radius * 1.56;
+      const cap = new THREE.Mesh(new THREE.ConeGeometry(radius * 0.32, radius * 0.24, 12), goldMat);
+      cap.position.y = apexY + radius * 0.04;
+      const pot = new THREE.Mesh(new THREE.SphereGeometry(radius * 0.15, 10, 8), goldMat);
+      pot.position.y = apexY + radius * 0.22;
+      const finial = new THREE.Mesh(new THREE.ConeGeometry(radius * 0.10, radius * 0.50, 8), goldMat);
+      finial.position.y = apexY + radius * 0.50;
       dg.add(neck, dome, cap, pot, finial);
       return dg;
     }
