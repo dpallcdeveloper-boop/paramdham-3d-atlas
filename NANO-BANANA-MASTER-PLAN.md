@@ -18,7 +18,7 @@
 | **Order 1 — Kshar Head Entities** | `19 / 20` | `1` *(+ `REV-08`)* | Only `K7-HEAD` Pruthvi Earth/Meru left (+ `REV-08` Naga King rework) |
 | **Order 1 — Kshar Palaces / Rivers** | `4 / 19` | `15` | `K2..K15` (zero volcanoes on Atal `K8` & Rasatal `K13`) |
 | **Order 1 — Kshar Cosmic Discs (`cosmic-tex/`)** | `2 / 16` | `14` | `cos_kshar_apex.jpg` & `cos_lok01_satya.jpg` **WIRED** into `cosmos-realms-3d.js`! |
-| **Order 2 — Akshar Brahma (`akshar-tex/`)** | `0 / 21` | `21` | `A1-HEAD` locked; Keval/Sabalik/Avyakrit/Sumangala await Sir confirmation |
+| **Order 2 — Akshar Brahma (`akshar-tex/`)** | `0 / 19` | `19` | `A1-HEAD` (`Satswaroop — Vishnu`) locked; Keval/Sabalik/Avyakrit = NO Head Entity (Sir 2026-12-30; non-portrait visuals TBD); Sumangala on hold |
 | **Order 3 — Paramdham (`paramdham-tex/`)** | `0 / 40` | `40` | 25/25 dedicated `LANDMARKS` pins done (`e131326`); textures pending |
 | **Audio TTS (EN / HI)** | `43 / 86` | `43` HI | All 43 EN MP3s live (`9.38 MB`); HI awaits `GEMINI_API_KEY` or Neural TTS |
 
@@ -216,13 +216,13 @@
 - [ ] `A1-BLDG` — **Palace:** Pure Noor White-Gold Marble Terrace & Crystalline Light Pillars (`akshar-tex/a1_satswaroop_terrace.jpg`)
 
 ### Pad II — Keval Brahma (Buddhi · Divya Brahmapur)
-- [ ] `A2-HEAD-1` — **`[AWAITING SIR IDENTITY CONFIRMATION]`** **Head Entity:** Keval Brahma 3D Murti (`avatars/akshar_keval.jpg`)
+- ~~`A2-HEAD-1`~~ — **`[REMOVED — NO HEAD ENTITY PER SIR RULING 2026-12-30]`** *(Buddhi is a luminous consciousness/reflection plane — non-portrait visuals TBD)*
 - [ ] `A2-HEAD-2` — **Head Entity:** Anand Yogmaya 3D Murti (`avatars/akshar_yogmaya.jpg`)
 - [ ] `A2-COS` — **Cosmic Disc:** Pad II Divya Brahmapur Disc (`cosmic-tex/cos_akshar_pad2.jpg`)
 - [ ] `A2-BLDG` — **Palace & Inlay:** Divya Brahmapur Golden Palace & Miniature Yamuna/Hindole Reflection Inlay (`akshar-tex/a2_divya_brahmapur.jpg`)
 
 ### Pad III — Sabalik Brahma (Chitta · 4 Animated Worlds)
-- [ ] `A3-HEAD-1` — **`[AWAITING SIR IDENTITY CONFIRMATION]`** **Head Entity (III.1):** Sabalik Brahma 3D Murti (`avatars/akshar_sabalik.jpg`)
+- ~~`A3-HEAD-1`~~ — **`[REMOVED — NO HEAD ENTITY PER SIR RULING 2026-12-30]`** *(Chitta is the emerald lotus lake & Raas/Braj/Chidananda memory plane — non-portrait visuals TBD)*
 - [ ] `A3-HEAD-2` — **Head Entity (III.2):** Akhand Raas Lila 3D Sculpt (`avatars/akshar_raas.jpg`)
 - [ ] `A3-HEAD-3` — **Head Entity (III.3):** Braj Lila 3D Sculpt (`avatars/akshar_braj.jpg`)
 - [ ] `A3-HEAD-4` — **Head Entity (III.4):** Shiv Kalyani Shakti 3D Murti (`avatars/akshar_shiv_kalyani.jpg`)
@@ -233,7 +233,8 @@
 - *(Shared Fauna/Flora: `SH-01` Swan, `SH-03` Kadamba, `SH-04` Deer, `SH-06` Peacock, `SH-09` Grass, `SH-11` Kamdhenu Cow)*
 
 ### Pad IV — Avyakrit Brahma (Man · 7 Nested Planes & 4 Islands)
-- [ ] `A4-HEAD-1` — **`[AWAITING SIR IDENTITY CONFIRMATION]`** **Head Entity:** Sumangala Shakti 3D Murti (`avatars/akshar_sumangala.jpg`) *(also confirm **Avyakrit** face identity before generating Order 2 avatars)*
+*(**Avyakrit [Manas / Mann] = NO Head Entity** per Sir ruling 2026-12-30; non-portrait dreaming/projecting plane visuals TBD.)*
+- [ ] `A4-HEAD-1` — **`[ON HOLD — VISUALS TBD PER SIR]`** **Head Entity:** Sumangala Shakti 3D Murti (`avatars/akshar_sumangala.jpg`)
 - [ ] `A4-HEAD-2` — **Head Entity:** Kaal Purush 3D Murti (`avatars/akshar_kaal.jpg`)
 - [ ] `A4-HEAD-3` — **Head Entity:** Goddess Gayatri 3D Murti (`avatars/akshar_gayatri.jpg`)
 - [ ] `A4-HEAD-4` — **Head Entity:** Goddess Rohini 3D Murti (`avatars/akshar_rohini.jpg`)
