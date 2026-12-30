@@ -669,16 +669,20 @@ def set_bone_world_loc(pb, frame, dx=0.0, dy=0.0, dz=0.0):
 
 def set_fan_fold(p, frame, fold_amt=0.0, shimmer=0.0):
     """
-    fold_amt = 0.0 -> full open 160° courtship wheel
-    fold_amt = 1.0 -> sleek folded trailing train (petals tucked neatly behind Fan_C!)
+    fold_amt = 0.0 -> full open 170° courtship wheel
+    fold_amt = 0.96 -> sleek folded trailing train (petals stacked compactly behind Fan_C!)
     """
-    # Check: positive roll around +Y rotates +Z -> +X, negative rotates +Z -> -X.
-    # So folding right petals (Fan_R +31°, Fan_OR +64°) inward needs negative roll!
-    set_bone_world_rot(p["Fan_OL"], frame, roll_deg= fold_amt * 58.0 + shimmer * 0.7)
-    set_bone_world_rot(p["Fan_L"],  frame, roll_deg= fold_amt * 28.0 - shimmer * 0.6)
-    set_bone_world_rot(p["Fan_C"],  frame, roll_deg= shimmer * 0.4)
-    set_bone_world_rot(p["Fan_R"],  frame, roll_deg=-fold_amt * 28.0 + shimmer * 0.6)
-    set_bone_world_rot(p["Fan_OR"], frame, roll_deg=-fold_amt * 58.0 - shimmer * 0.7)
+    # Positive roll around +Y rotates -X -> +Z, negative rotates +X -> +Z.
+    set_bone_world_rot(p["Fan_OL"], frame, roll_deg= fold_amt * 58.0 + shimmer * 0.9)
+    set_bone_world_rot(p["Fan_L"],  frame, roll_deg= fold_amt * 28.0 - shimmer * 0.8)
+    set_bone_world_rot(p["Fan_C"],  frame, roll_deg= shimmer * 0.5)
+    set_bone_world_rot(p["Fan_R"],  frame, roll_deg=-fold_amt * 28.0 + shimmer * 0.8)
+    set_bone_world_rot(p["Fan_OR"], frame, roll_deg=-fold_amt * 58.0 - shimmer * 0.9)
+    # Compact lateral gather when closed so trailing train reads sleek & narrow (no wide paddle!)
+    sx = 1.0 - fold_amt * 0.62
+    for bn in ("Fan_OL", "Fan_L", "Fan_C", "Fan_R", "Fan_OR"):
+        p[bn].scale = (sx, 1.0, 1.0)
+        p[bn].keyframe_insert(data_path="scale", frame=frame)
 
 
 def make_pose_action(arm_obj, name, frame_end, keyframe_fn):
@@ -702,34 +706,64 @@ def make_pose_action(arm_obj, name, frame_end, keyframe_fn):
 
 
 def author_animations(arm_obj):
-    # 1. `fan_display` (150f / 5.0s) — Raises tail wheel upright, unfolds all 5 petals into full 160°
-    #    eyespot courtship wheel, shimmers joyfully, drops wings proudly, then eases smoothly back!
+    # 1. `fan_display` (150f / 5.0s) — Starts FULLY CLOSED, unfolds swiftly into full 170°
+    #    eyespot wheel, executes a crisp rapid feather shake/rattle (NO walking/grazing!),
+    #    then folds smoothly back to fully CLOSED trailing train.
     def build_display(ao, fe):
         p = ao.pose.bones
-        # Note: for upright +Z Tail_Base, pitch_deg = -102° tilts backward toward -Y (trailing train!)
-        # because set_bone_world_rot applies R_X(-pitch_deg)!
         frames = [
-            # f,   tail_p, fold, shim, wing_r, nb_p, hd_y, hd_p
-            (1,     -48,   0.45,  0.0,   4,     -2,    0,    0),
-            (26,      4,   0.00,  0.0,  16,     -8,   10,   -4), # FULL 160° wheel open!
-            (40,      6,   0.00,  4.2,  18,     -6,   -8,   -2), # rapid feather shimmer
-            (54,      4,   0.00, -4.2,  16,    -10,   14,   -5),
-            (68,      6,   0.00,  4.5,  18,     -6,  -12,   -3),
-            (82,      4,   0.00, -4.5,  16,     -8,    8,   -4),
-            (96,      6,   0.00,  3.8,  18,     -6,   -6,   -2),
-            (110,     4,   0.00, -3.2,  16,     -8,    4,   -3),
-            (132,   -24,   0.25,  0.0,   8,     -4,    0,   -1),
-            (150,   -48,   0.45,  0.0,   4,     -2,    0,    0),
+            # f,   tail_p, tail_y, fold, shim, wing_r, nb_p, hd_y, hd_p
+            (1,     -96,     0.0,  0.96,  0.0,   2,      0,    0,    0), # starts closed
+            (26,      5,     0.0,  0.00,  0.0,  18,     -8,   10,   -4), # FULL 170° wheel open!
+            (32,      6,     3.2,  0.00,  5.8,  19,     -6,   -8,   -2), # rapid rattle/shake
+            (38,      4,    -3.2,  0.00, -5.8,  17,     -9,   10,   -4),
+            (45,      6,     3.5,  0.00,  6.2,  19,     -6,  -10,   -3),
+            (52,      4,    -3.5,  0.00, -6.2,  17,     -9,   12,   -4),
+            (60,      6,     3.4,  0.00,  6.0,  19,     -6,  -10,   -2),
+            (68,      4,    -3.4,  0.00, -6.0,  17,     -8,    8,   -4),
+            (76,      6,     3.5,  0.00,  6.2,  19,     -6,   -8,   -2),
+            (84,      4,    -3.5,  0.00, -6.2,  17,     -9,   10,   -4),
+            (92,      6,     3.2,  0.00,  5.6,  19,     -6,   -6,   -2),
+            (100,     4,    -3.2,  0.00, -5.6,  17,     -8,    6,   -3),
+            (108,     6,     2.8,  0.00,  5.0,  18,     -6,   -4,   -2),
+            (118,     4,    -2.6,  0.00, -4.6,  16,     -7,    4,   -3),
+            (136,   -50,     0.0,  0.55,  0.0,   8,     -3,    0,   -1),
+            (150,   -96,     0.0,  0.96,  0.0,   2,      0,    0,    0), # ends closed
         ]
-        for (f, tp, fold, sh, wr, nbp, hdy, hdp) in frames:
-            set_bone_world_rot(p["Tail_Base"], f, pitch_deg=tp)
+        for (f, tp, ty, fold, sh, wr, nbp, hdy, hdp) in frames:
+            set_bone_world_rot(p["Tail_Base"], f, pitch_deg=tp, yaw_deg=ty)
             set_fan_fold(p, f, fold_amt=fold, shimmer=sh)
             set_bone_world_rot(p["Wing_L"], f, roll_deg=-wr)
             set_bone_world_rot(p["Wing_R"], f, roll_deg= wr)
             set_bone_world_rot(p["Neck_Base"], f, pitch_deg=nbp)
             set_bone_world_rot(p["Head"], f, yaw_deg=hdy, pitch_deg=hdp)
 
-    # 2. `look_180` (90f / 3.0s) — Alert 180° avian left-to-right panoramic scan with folded trailing train
+    # 2. `graze_closed` (120f / 4.0s) — Feathers stay 100% CLOSED while dipping beak cleanly
+    #    to the ground (z <= 0.06 m) for 3 crisp pecking taps, then lifting upright!
+    def build_graze_closed(ao, fe):
+        p = ao.pose.bones
+        frames = [
+            # f,   bd_dz, bd_p, nb_p, nm_p, hd_p, hd_y, tail_p
+            (1,     0.00,   0,    0,    0,    0,    0,   -96),
+            (22,   -0.04,  17,   58,   26,  -24,    4,  -110), # bowing down
+            (34,   -0.05,  20,   70,   31,  -30,    6,  -113), # PECK 1 flush at ground!
+            (43,   -0.04,  17,   56,   24,  -23,    0,  -110), # quick lift
+            (56,   -0.05,  20,   71,   32,  -31,   -6,  -113), # PECK 2 flush at ground!
+            (66,   -0.04,  17,   56,   24,  -23,    0,  -110), # quick lift
+            (78,   -0.05,  20,   70,   31,  -30,    5,  -113), # PECK 3 flush at ground!
+            (94,   -0.02,  12,   38,   15,  -15,    2,  -106), # rising back up
+            (120,   0.00,   0,    0,    0,    0,    0,   -96), # upright, still closed
+        ]
+        for (f, bdz, bdp, nbp, nmp, hdp, hdy, tp) in frames:
+            set_bone_world_loc(p["Body"],      f, dz=bdz)
+            set_bone_world_rot(p["Body"],      f, pitch_deg=bdp)
+            set_bone_world_rot(p["Neck_Base"], f, pitch_deg=nbp)
+            set_bone_world_rot(p["Neck_Mid"],  f, pitch_deg=nmp)
+            set_bone_world_rot(p["Head"],      f, pitch_deg=hdp, yaw_deg=hdy)
+            set_bone_world_rot(p["Tail_Base"], f, pitch_deg=tp)
+            set_fan_fold(p, f, fold_amt=0.96, shimmer=0.0) # strictly CLOSED!
+
+    # 3. `look_180` (90f / 3.0s) — Alert 180° avian left-to-right panoramic scan with folded trailing train
     def build_look_180(ao, fe):
         p = ao.pose.bones
         frames = [
@@ -741,13 +775,13 @@ def author_animations(arm_obj):
             (90,    0,    0,    0,   0,  0),
         ]
         for (f, nby, nmy, hdy, hdp, hdr) in frames:
-            set_bone_world_rot(p["Tail_Base"], f, pitch_deg=-102.0) # graceful trailing train behind rump
-            set_fan_fold(p, f, fold_amt=0.92, shimmer=0.0)
+            set_bone_world_rot(p["Tail_Base"], f, pitch_deg=-96.0) # sleek trailing train behind rump
+            set_fan_fold(p, f, fold_amt=0.96, shimmer=0.0)
             set_bone_world_rot(p["Neck_Base"], f, yaw_deg=nby)
             set_bone_world_rot(p["Neck_Mid"],  f, yaw_deg=nmy)
             set_bone_world_rot(p["Head"],      f, yaw_deg=hdy, pitch_deg=hdp, roll_deg=hdr)
 
-    # 3. `walk` (36f / 1.2s) — Crisp bipedal peacock strut with authentic head-bob & swaying folded train!
+    # 4. `walk` (36f / 1.2s) — Crisp bipedal peacock strut with authentic head-bob & strictly closed folded train!
     def build_walk(ao, fe):
         p = ao.pose.bones
         steps = 12
@@ -768,10 +802,10 @@ def author_animations(arm_obj):
             set_bone_world_loc(p["Body"],      f, dz=bob)
             set_bone_world_rot(p["Neck_Base"], f, pitch_deg=math.sin(ph * 2.0) * 8.0) # classic bird walk head-bob
             set_bone_world_rot(p["Neck_Mid"],  f, pitch_deg=-math.sin(ph * 2.0) * 5.0)
-            set_bone_world_rot(p["Tail_Base"], f, pitch_deg=-102.0, yaw_deg=math.sin(ph) * 6.0)
-            set_fan_fold(p, f, fold_amt=0.92, shimmer=math.sin(ph) * 2.0)
+            set_bone_world_rot(p["Tail_Base"], f, pitch_deg=-96.0, yaw_deg=math.sin(ph) * 5.0)
+            set_fan_fold(p, f, fold_amt=0.96, shimmer=math.sin(ph) * 1.2)
 
-    # 4. `idle` (90f / 3.0s) — Calm breathing, folded trailing train gentle sway
+    # 5. `idle` (90f / 3.0s) — Calm breathing, strictly closed trailing train gentle sway
     def build_idle(ao, fe):
         p = ao.pose.bones
         steps = 9
@@ -781,10 +815,11 @@ def author_animations(arm_obj):
             set_bone_world_loc(p["Body"],      f, dz=math.sin(ph * 2.0) * 0.010)
             set_bone_world_rot(p["Neck_Base"], f, pitch_deg=math.sin(ph) * 3.5, yaw_deg=math.sin(ph) * 8.0)
             set_bone_world_rot(p["Head"],      f, yaw_deg=math.sin(ph + 0.7) * 14.0, pitch_deg=math.cos(ph) * 3.0)
-            set_bone_world_rot(p["Tail_Base"], f, pitch_deg=-100.0 + math.sin(ph * 2.0) * 3.0, yaw_deg=math.sin(ph) * 5.0)
-            set_fan_fold(p, f, fold_amt=0.90, shimmer=math.sin(ph * 2.0) * 1.5)
+            set_bone_world_rot(p["Tail_Base"], f, pitch_deg=-96.0 + math.sin(ph * 2.0) * 2.5, yaw_deg=math.sin(ph) * 4.0)
+            set_fan_fold(p, f, fold_amt=0.96, shimmer=math.sin(ph * 2.0) * 1.0)
 
     make_pose_action(arm_obj, "fan_display", 150, build_display)
+    make_pose_action(arm_obj, "graze_closed", 120, build_graze_closed)
     make_pose_action(arm_obj, "look_180", 90, build_look_180)
     make_pose_action(arm_obj, "walk", 36, build_walk)
     make_pose_action(arm_obj, "idle", 90, build_idle)
@@ -801,7 +836,7 @@ def verify_evaluated_poses(obj, arm_obj):
         depsgraph.update()
         eo = obj.evaluated_get(depsgraph)
         me = eo.to_mesh()
-        f_xs, f_zs, b_xs = [], [], []
+        f_xs, f_zs, b_xs, b_zs = [], [], [], []
         all_zs = []
         for poly in me.polygons:
             for vi in poly.vertices:
@@ -810,7 +845,7 @@ def verify_evaluated_poses(obj, arm_obj):
                 if poly.material_index == fan_mi:
                     f_xs.append(p.x); f_zs.append(p.z)
                 elif poly.material_index == beak_mi:
-                    b_xs.append(p.x)
+                    b_xs.append(p.x); b_zs.append(p.z)
         eo.to_mesh_clear()
         return {
             "min_z": min(all_zs),
@@ -818,9 +853,11 @@ def verify_evaluated_poses(obj, arm_obj):
             "fan_min_z": min(f_zs),
             "fan_max_z": max(f_zs),
             "beak_x": sum(b_xs) / len(b_xs),
+            "beak_min_z": min(b_zs),
         }
 
     d_open = sample("fan_display", 68)
+    g_peck = sample("graze_closed", 34)
     w_fold = sample("walk", 1)
     l_left = sample("look_180", 28)
     l_right = sample("look_180", 62)
@@ -831,6 +868,7 @@ def verify_evaluated_poses(obj, arm_obj):
 
     print("=== PEACOCK EVALUATED POSE CHECK ===")
     print(f"Display (f68)  : fan_w={d_open['fan_w']:.3f} m | fan_z={d_open['fan_min_z']:.3f}..{d_open['fan_max_z']:.3f} m | min_z={d_open['min_z']:.3f}")
+    print(f"Graze cl (f34) : fan_w={g_peck['fan_w']:.3f} m | beak_min_z={g_peck['beak_min_z']:.3f} m | fan_min_z={g_peck['fan_min_z']:.3f} m")
     print(f"Walk train (f1): fan_w={w_fold['fan_w']:.3f} m | fan_z={w_fold['fan_min_z']:.3f}..{w_fold['fan_max_z']:.3f} m | min_z={w_fold['min_z']:.3f}")
     print(f"Look180 L (f28): beak_x={l_left['beak_x']:.3f} m | R (f62): beak_x={l_right['beak_x']:.3f} m")
 

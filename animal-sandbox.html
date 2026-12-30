@@ -91,16 +91,19 @@
       <div class="dot"></div>
       <div>
         <div class="brand-title">3D Animal Sandbox &middot; Blank Plane QA</div>
-        <div class="brand-sub">Isolated test bench (outside Paramdham atlas) &middot; Default view ~12 ft (3.7 m)</div>
+        <div class="brand-sub">Isolated test bench (outside Paramdham atlas) &middot; 7 photo-skinned GLBs &middot; 10&ndash;15 ft view</div>
       </div>
     </div>
 
     <div class="controls-row">
       <select id="modelSelect" aria-label="Select 3D Animal GLB">
-        <option value="./models/peacock.glb?v=3">Peacock (Indian Mayura)</option>
+        <option value="./models/peacock.glb?v=4">Peacock (Indian Mayura &middot; Open/Closed &amp; Graze)</option>
         <option value="./models/spotted_deer.glb?v=6">Spotted Deer (Chital)</option>
-        <option value="./models/naga_takshaka.glb">Takshaka King Cobra (pending GLB)</option>
-        <option value="./models/hamsa_swan.glb">Hamsa Swan (pending GLB)</option>
+        <option value="./models/naga_standing.glb?v=2">Standing King Cobra (Hood + Jewel &middot; 1-Axis Sway)</option>
+        <option value="./models/naga_slither.glb?v=2">Slithering Snake (Crawling S-Wave)</option>
+        <option value="./models/naga_multihead.glb?v=2">5-Headed Naga (Takshaka &middot; Hoods + Jewels &middot; 1-Axis Sway)</option>
+        <option value="./models/hamsa_swan.glb?v=2">Hamsa Swan (Swimming + Head Dip)</option>
+        <option value="./models/airavata_elephant.glb?v=2">Airavata Elephant (Walk + Trunk Pull &amp; Chew)</option>
       </select>
       <button id="autoRoutineBtn" class="active" type="button">Auto Routine</button>
       <button id="followCamBtn" class="active" type="button">Follow Cam</button>
@@ -113,8 +116,8 @@
   <div id="statsPill">
     Status: <strong id="statStatus">Loading&hellip;</strong> &middot; Phase: <strong id="statPhase">&mdash;</strong><br />
     Mesh: <strong id="statTris">&mdash;</strong> tris &middot; Height: <strong id="statHeight">&mdash;</strong> m<br />
-    Clip: <strong id="statClip">&mdash;</strong> &middot; Walked: <strong id="statWalked">0.0 / 4.0 sq</strong><br />
-    Dist: <strong id="statDist">12.1 ft</strong> &middot; Pos: <strong id="statPos">(0.0, 0.0)</strong>
+    Clip: <strong id="statClip">&mdash;</strong> &middot; Progress: <strong id="statWalked">0.0 sq</strong><br />
+    Dist: <strong id="statDist">14.1 ft</strong> &middot; Pos: <strong id="statPos">(0.0, 0.0)</strong>
   </div>
 
   <div id="bottomBar" class="glass-bar">
@@ -122,9 +125,9 @@
     <button type="button" data-preset="side">Side Profile</button>
     <button type="button" data-preset="rear">Rear 180&deg;</button>
     <button type="button" data-preset="closeup">Close-Up</button>
-    <div class="slider-grp">Yaw <input id="yawSlider" type="range" min="-180" max="180" value="38" /><span id="yawVal" class="val">38&deg;</span></div>
+    <div class="slider-grp">Yaw <input id="yawSlider" type="range" min="-180" max="180" value="42" /><span id="yawVal" class="val">42&deg;</span></div>
     <div class="slider-grp">Pitch <input id="pitchSlider" type="range" min="4" max="75" value="14" /><span id="pitchVal" class="val">14&deg;</span></div>
-    <div class="slider-grp">Dist <input id="distSlider" type="range" min="1.4" max="8.0" step="0.1" value="3.7" /><span id="distVal" class="val">3.7m</span></div>
+    <div class="slider-grp">Dist <input id="distSlider" type="range" min="1.4" max="9.0" step="0.1" value="4.3" /><span id="distVal" class="val">4.3m</span></div>
   </div>
 
   <!-- 100% Offline Vendored Three.js r128 + GLTFLoader -->
@@ -144,21 +147,21 @@
 
       const scene = new THREE.Scene();
       scene.background = new THREE.Color(0x070B14);
-      scene.fog = new THREE.Fog(0x070B14, 14, 34);
+      scene.fog = new THREE.Fog(0x070B14, 15, 36);
 
       const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.05, 80);
 
-      // Studio Lighting tuned for 10-15 ft clarity on warm coats, spots & metallic trims
+      // Studio Lighting tuned for 10-15 ft clarity on real photo skins, plumage, scales & gold
       const hemi = new THREE.HemisphereLight(0xcbe8ff, 0x1e293b, 0.95);
       scene.add(hemi);
 
-      const keyLight = new THREE.DirectionalLight(0xfff1dc, 1.85);
-      keyLight.position.set(4.5, 6.5, 5.2);
+      const keyLight = new THREE.DirectionalLight(0xfff1dc, 1.88);
+      keyLight.position.set(4.8, 7.2, 5.4);
       keyLight.castShadow = true;
       keyLight.shadow.mapSize.set(1024, 1024);
       keyLight.shadow.camera.near = 1;
-      keyLight.shadow.camera.far = 20;
-      const d = 3.2;
+      keyLight.shadow.camera.far = 22;
+      const d = 3.8;
       keyLight.shadow.camera.left = -d;
       keyLight.shadow.camera.right = d;
       keyLight.shadow.camera.top = d;
@@ -183,6 +186,35 @@
       grid.position.y = 0.002;
       scene.add(grid);
 
+      // Subtle translucent dark-sapphire water plane + expanding ripple ring (shown ONLY for Hamsa Swan)
+      const waterMat = new THREE.MeshStandardMaterial({
+        color: 0x0c2944,
+        roughness: 0.16,
+        metalness: 0.28,
+        transparent: true,
+        opacity: 0.78,
+        depthWrite: false
+      });
+      const waterPlane = new THREE.Mesh(new THREE.PlaneGeometry(24, 24), waterMat);
+      waterPlane.rotation.x = -Math.PI / 2;
+      waterPlane.position.y = 0.006;
+      waterPlane.visible = false;
+      scene.add(waterPlane);
+
+      const rippleGeo = new THREE.RingGeometry(0.42, 0.50, 48);
+      const rippleMat = new THREE.MeshBasicMaterial({
+        color: 0x38bdf8,
+        transparent: true,
+        opacity: 0.35,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      });
+      const rippleRing = new THREE.Mesh(rippleGeo, rippleMat);
+      rippleRing.rotation.x = -Math.PI / 2;
+      rippleRing.position.y = 0.010;
+      rippleRing.visible = false;
+      scene.add(rippleRing);
+
       // Soft feathered radial contact shadow disc directly under the animal
       function makeContactShadow() {
         const c = document.createElement('canvas');
@@ -196,7 +228,7 @@
         ctx.fillRect(0, 0, 128, 128);
         const tex = new THREE.CanvasTexture(c);
         const m = new THREE.Mesh(
-          new THREE.PlaneGeometry(2.2, 2.2),
+          new THREE.PlaneGeometry(2.4, 2.4),
           new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false })
         );
         m.rotation.x = -Math.PI / 2;
@@ -206,8 +238,8 @@
       const contactShadow = makeContactShadow();
       scene.add(contactShadow);
 
-      // Orbit Camera State (default ~14 ft = 4.3m so full antlers clear top bar comfortably)
-      const orbit = { yaw: 56, pitch: 12, dist: 4.3, targetX: 0, targetY: 0.86, targetZ: 0 };
+      // Orbit Camera State
+      const orbit = { yaw: 42, pitch: 14, dist: 4.3, targetX: 0, targetY: 0.80, targetZ: 0 };
       const yawSlider = document.getElementById('yawSlider');
       const pitchSlider = document.getElementById('pitchSlider');
       const distSlider = document.getElementById('distSlider');
@@ -221,6 +253,8 @@
 
       let followCam = true;
       let autoRoutine = true;
+      let baseDist = 4.3;
+      let baseTargetY = 0.80;
 
       function updateCamera() {
         const yr = THREE.MathUtils.degToRad(orbit.yaw);
@@ -228,7 +262,7 @@
         const x = orbit.targetX + Math.sin(yr) * Math.cos(pr) * orbit.dist;
         const y = orbit.targetY + Math.sin(pr) * orbit.dist;
         const z = orbit.targetZ + Math.cos(yr) * Math.cos(pr) * orbit.dist;
-        camera.position.set(x, Math.max(0.12, y), z);
+        camera.position.set(x, Math.max(0.14, y), z);
         camera.lookAt(orbit.targetX, orbit.targetY, orbit.targetZ);
 
         yawSlider.value = Math.round(orbit.yaw);
@@ -256,7 +290,7 @@
       });
       canvas.addEventListener('pointerup', () => { dragging = false; });
       canvas.addEventListener('wheel', (e) => {
-        orbit.dist = THREE.MathUtils.clamp(orbit.dist + e.deltaY * 0.0025, 1.4, 8.0);
+        orbit.dist = THREE.MathUtils.clamp(orbit.dist + e.deltaY * 0.003, 1.4, 9.0);
         clearPresetActive();
         updateCamera();
       }, { passive: true });
@@ -265,44 +299,44 @@
       pitchSlider.addEventListener('input', () => { orbit.pitch = Number(pitchSlider.value); clearPresetActive(); updateCamera(); });
       distSlider.addEventListener('input', () => { orbit.dist = Number(distSlider.value); clearPresetActive(); updateCamera(); });
 
-      const presets = {
-        front34: { yaw: 56, pitch: 12, dist: 4.3, targetY: 0.86 },
-        side:    { yaw: 90, pitch: 10, dist: 4.1, targetY: 0.82 },
-        rear:    { yaw: 180, pitch: 14, dist: 4.2, targetY: 0.82 },
-        closeup: { yaw: 58, pitch: 12, dist: 2.3, targetY: 0.90 }
-      };
       function clearPresetActive() {
         document.querySelectorAll('[data-preset]').forEach((b) => b.classList.remove('active'));
       }
       document.querySelectorAll('[data-preset]').forEach((btn) => {
         btn.addEventListener('click', () => {
-          const p = presets[btn.dataset.preset];
-          Object.assign(orbit, p);
+          const k = btn.dataset.preset;
+          if (k === 'front34') { orbit.yaw = 42; orbit.pitch = 14; orbit.dist = baseDist; orbit.targetY = baseTargetY; }
+          else if (k === 'side') { orbit.yaw = 90; orbit.pitch = 10; orbit.dist = baseDist * 0.98; orbit.targetY = baseTargetY; }
+          else if (k === 'rear') { orbit.yaw = 180; orbit.pitch = 14; orbit.dist = baseDist; orbit.targetY = baseTargetY; }
+          else if (k === 'closeup') { orbit.yaw = 46; orbit.pitch = 12; orbit.dist = Math.max(1.8, baseDist * 0.56); orbit.targetY = baseTargetY * 1.04; }
           clearPresetActive();
           btn.classList.add('active');
           updateCamera();
         });
       });
 
-      // Model & Animation Loader + Autonomous Graze -> Look 180° -> Turn 60° -> Walk 4 Squares Routine
+      // Model & Per-Species Autonomous Routine Engine
       const loader = new THREE.GLTFLoader();
-      let currentModel = null;     // outer group whose forward is +Z (nose-first!)
-      let innerGlb = null;
+      let currentModel = null;
+      let currentSpecies = 'peacock';
+      let currentUrl = '';
       let mixer = null;
       let activeAction = null;
       let clipMap = {};
       let clipBtnMap = {};
       let isPlaying = true;
       let isWireframe = false;
+      let ripplePhase = 0;
 
       const routine = {
-        phase: 'GRAZE',            // 'GRAZE' | 'LOOK_180' | 'TURN_60' | 'WALK_4SQ'
+        phase: 'IDLE',
         timer: 0,
         startYaw: 0,
         targetYaw: 0,
         walkedDist: 0,
-        targetWalkDist: 4.0,       // exact 4 grid squares (1m/sq)
-        walkSpeed: 1.33            // stride-matched (~3.0s for 4 squares)
+        targetWalkDist: 3.0,
+        walkSpeed: 1.0,
+        turnDur: 1.3
       };
 
       const statStatus = document.getElementById('statStatus');
@@ -314,6 +348,18 @@
       const followCamBtn = document.getElementById('followCamBtn');
       const playPauseBtn = document.getElementById('playPauseBtn');
       const wireframeBtn = document.getElementById('wireframeBtn');
+
+      function detectSpecies(url, clips) {
+        const u = (url || '').toLowerCase();
+        if (u.includes('naga_slither') || clips.slither) return 'slither';
+        if (u.includes('naga_multihead')) return 'naga_multi';
+        if (u.includes('naga_standing') || clips.sway_1axis) return 'naga_stand';
+        if (u.includes('hamsa_swan') || clips.dip_head) return 'swan';
+        if (u.includes('airavata') || clips.graze_trunk) return 'elephant';
+        if (u.includes('peacock') || clips.fan_display) return 'peacock';
+        if (u.includes('deer') || clips.graze_cycle) return 'deer';
+        return 'static';
+      }
 
       function applyWireframe() {
         if (!currentModel) return;
@@ -346,7 +392,7 @@
         if (clipBtnMap[name]) clipBtnMap[name].classList.add('active');
       }
 
-      function playClip(clip, btn) {
+      function playClipManual(clip, btn) {
         autoRoutine = false;
         autoRoutineBtn.classList.remove('active');
         statPhase.textContent = 'MANUAL';
@@ -366,39 +412,113 @@
       function enterRoutinePhase(phase) {
         routine.phase = phase;
         routine.timer = 0;
-        const isPeacock = Boolean(clipMap.fan_display);
-        if (phase === 'PRIMARY') {
-          if (isPeacock) {
-            statPhase.textContent = 'FAN DISPLAY';
+
+        if (currentSpecies === 'peacock') {
+          if (phase === 'WALK_SHORT') {
+            statPhase.textContent = 'WALK (closed)';
+            routine.walkedDist = 0; routine.targetWalkDist = 2.5; routine.walkSpeed = 1.05;
+            playClipByName('walk', 1.05, false);
+          } else if (phase === 'GRAZE_CLOSED') {
+            statPhase.textContent = 'GRAZE (closed)';
+            playClipByName('graze_closed', 1.0, false);
+          } else if (phase === 'FAN_DISPLAY') {
+            statPhase.textContent = 'OPEN & SHAKE';
             playClipByName('fan_display', 1.0, false);
-          } else {
+          } else if (phase === 'TURN_60') {
+            statPhase.textContent = 'TURN 60\u00B0 (closed)';
+            routine.startYaw = currentModel.rotation.y;
+            routine.targetYaw = routine.startYaw + THREE.MathUtils.degToRad(60);
+            routine.turnDur = 1.3;
+            playClipByName('walk', 0.78, false);
+          }
+        } else if (currentSpecies === 'deer') {
+          if (phase === 'GRAZE') {
             statPhase.textContent = 'GRAZE (ground)';
             playClipByName('graze_cycle', 1.0, false);
+          } else if (phase === 'LOOK_180') {
+            statPhase.textContent = 'LOOK 180\u00B0';
+            playClipByName('look_180', 1.0, false);
+          } else if (phase === 'TURN_60') {
+            statPhase.textContent = 'TURN 60\u00B0';
+            routine.startYaw = currentModel.rotation.y;
+            routine.targetYaw = routine.startYaw + THREE.MathUtils.degToRad(60);
+            routine.turnDur = 1.4;
+            playClipByName('walk', 0.72, false);
+          } else if (phase === 'WALK_4SQ') {
+            statPhase.textContent = 'WALK 4 SQ';
+            routine.walkedDist = 0; routine.targetWalkDist = 4.0; routine.walkSpeed = 1.33;
+            playClipByName('walk', 1.05, false);
           }
-          routine.walkedDist = 0;
-        } else if (phase === 'LOOK_180') {
-          statPhase.textContent = 'LOOK 180\u00B0';
-          playClipByName('look_180', 1.0, false);
-        } else if (phase === 'TURN_60') {
-          statPhase.textContent = 'TURN 60\u00B0';
-          routine.startYaw = currentModel ? currentModel.rotation.y : 0;
-          routine.targetYaw = routine.startYaw + THREE.MathUtils.degToRad(60);
-          playClipByName('walk', 0.72, false);
-        } else if (phase === 'WALK_4SQ') {
-          statPhase.textContent = 'WALK 4 SQ';
-          routine.walkedDist = 0;
-          routine.walkSpeed = isPeacock ? 1.15 : 1.33;
-          playClipByName('walk', 1.05, false);
+        } else if (currentSpecies === 'naga_stand' || currentSpecies === 'naga_multi') {
+          statPhase.textContent = '1-AXIS SWAY';
+          routine.targetWalkDist = 0; routine.walkedDist = 0;
+          playClipByName('sway_1axis', 1.0, false);
+        } else if (currentSpecies === 'slither') {
+          if (phase === 'SLITHER_FWD') {
+            statPhase.textContent = 'SLITHERING';
+            routine.walkedDist = 0; routine.targetWalkDist = 3.5; routine.walkSpeed = 0.85;
+            playClipByName('slither', 1.15, false);
+          } else if (phase === 'SLITHER_TURN') {
+            statPhase.textContent = 'CURVE 55\u00B0';
+            routine.startYaw = currentModel.rotation.y;
+            routine.targetYaw = routine.startYaw + THREE.MathUtils.degToRad(55);
+            routine.turnDur = 1.4;
+            playClipByName('slither', 1.05, false);
+          }
+        } else if (currentSpecies === 'swan') {
+          if (phase === 'DIP_HEAD') {
+            statPhase.textContent = 'DIP HEAD (1.8s)';
+            playClipByName('dip_head', 1.0, false);
+          } else if (phase === 'SWIM_TURN') {
+            statPhase.textContent = 'TURN RANDOM';
+            const sign = Math.random() < 0.5 ? -1 : 1;
+            const deg = 35 + Math.random() * 85;
+            routine.startYaw = currentModel.rotation.y;
+            routine.targetYaw = routine.startYaw + THREE.MathUtils.degToRad(sign * deg);
+            routine.turnDur = 1.25;
+            playClipByName('swim', 0.95, false);
+          } else if (phase === 'SWIM_RANDOM') {
+            statPhase.textContent = 'SWIM RANDOM';
+            routine.walkedDist = 0;
+            routine.targetWalkDist = 2.0 + Math.random() * 3.0;
+            routine.walkSpeed = 0.95;
+            playClipByName('swim', 1.1, false);
+          }
+        } else if (currentSpecies === 'elephant') {
+          if (phase === 'WALK_3SQ') {
+            statPhase.textContent = 'WALK 3 SQ';
+            routine.walkedDist = 0; routine.targetWalkDist = 3.0; routine.walkSpeed = 0.95;
+            playClipByName('walk', 1.0, false);
+          } else if (phase === 'GRAZE_TRUNK') {
+            statPhase.textContent = 'TRUNK PULL & CHEW';
+            playClipByName('graze_trunk', 1.0, false);
+          } else if (phase === 'TURN_55') {
+            statPhase.textContent = 'TURN 55\u00B0';
+            routine.startYaw = currentModel.rotation.y;
+            routine.targetYaw = routine.startYaw + THREE.MathUtils.degToRad(55);
+            routine.turnDur = 1.65;
+            playClipByName('walk', 0.78, false);
+          }
         }
-        statWalked.textContent = `${routine.walkedDist.toFixed(1)} / ${routine.targetWalkDist.toFixed(1)} sq`;
+        statWalked.textContent = routine.targetWalkDist > 0 ? `${routine.walkedDist.toFixed(1)} / ${routine.targetWalkDist.toFixed(1)} sq` : 'stationary';
+      }
+
+      function startDefaultRoutine() {
+        if (currentSpecies === 'peacock') enterRoutinePhase('WALK_SHORT');
+        else if (currentSpecies === 'deer') enterRoutinePhase('GRAZE');
+        else if (currentSpecies === 'naga_stand' || currentSpecies === 'naga_multi') enterRoutinePhase('SWAY');
+        else if (currentSpecies === 'slither') enterRoutinePhase('SLITHER_FWD');
+        else if (currentSpecies === 'swan') enterRoutinePhase('DIP_HEAD');
+        else if (currentSpecies === 'elephant') enterRoutinePhase('WALK_3SQ');
       }
 
       function loadModel(url) {
+        currentUrl = url;
         statStatus.textContent = 'Loading\u2026';
         clipButtons.innerHTML = '';
         clipMap = {};
         clipBtnMap = {};
-        if (currentModel) { scene.remove(currentModel); currentModel = null; innerGlb = null; }
+        if (currentModel) { scene.remove(currentModel); currentModel = null; }
         mixer = null; activeAction = null;
 
         loader.load(
@@ -426,29 +546,53 @@
               }
             });
 
-            // Ground flush to blank plane y = 0 AND align glTF nose (-Z from Blender +Y) to wrapper +Z forward!
+            // Ground flush to y = 0 AND rotate Blender +Y forward -> Three.js +Z forward consistently!
             raw.updateMatrixWorld(true);
             const rawBox = new THREE.Box3().setFromObject(raw);
             raw.position.y -= rawBox.min.y;
-            if (Math.abs(rawBox.min.z) > Math.abs(rawBox.max.z)) {
-              raw.rotation.y = Math.PI;
-            }
+            raw.rotation.y = Math.PI;
 
             const wrapper = new THREE.Group();
             wrapper.add(raw);
             const size = new THREE.Vector3();
             rawBox.getSize(size);
+
+            if (gltf.animations && gltf.animations.length > 0) {
+              gltf.animations.forEach((c) => { clipMap[c.name] = c; });
+            }
+            currentSpecies = detectSpecies(url, clipMap);
+
+            // Toggle sapphire water plane strictly for swimming swan!
+            const isSwan = currentSpecies === 'swan';
+            waterPlane.visible = isSwan;
+            rippleRing.visible = isSwan;
+            contactShadow.visible = !isSwan;
+
+            // Tune studio camera distance & target cleanly for each animal's real physical size
+            if (currentSpecies === 'elephant') {
+              baseDist = 6.2; baseTargetY = 1.05; orbit.yaw = 52; orbit.pitch = 13;
+            } else if (currentSpecies === 'slither') {
+              baseDist = 3.6; baseTargetY = 0.16; orbit.yaw = 58; orbit.pitch = 26;
+            } else if (currentSpecies === 'swan') {
+              baseDist = 3.1; baseTargetY = 0.38; orbit.yaw = 58; orbit.pitch = 16;
+            } else if (currentSpecies === 'naga_multi') {
+              baseDist = 4.3; baseTargetY = 0.85; orbit.yaw = 20; orbit.pitch = 14;
+            } else if (currentSpecies === 'naga_stand') {
+              baseDist = 3.4; baseTargetY = 0.68; orbit.yaw = 22; orbit.pitch = 14;
+            } else {
+              baseDist = 4.3; baseTargetY = Math.max(0.55, size.y * 0.45); orbit.yaw = 42; orbit.pitch = 14;
+            }
             orbit.targetX = 0; orbit.targetZ = 0;
-            orbit.targetY = Math.max(0.45, size.y * 0.44);
+            orbit.targetY = baseTargetY;
+            orbit.dist = baseDist;
             updateCamera();
 
-            const footprint = Math.max(size.x, size.z) * 1.35;
-            contactShadow.scale.setScalar(Math.max(0.6, footprint / 2.2));
+            const footprint = Math.max(size.x, size.z) * 1.3;
+            contactShadow.scale.setScalar(Math.max(0.6, footprint / 2.4));
             contactShadow.position.set(0, 0.004, 0);
 
             scene.add(wrapper);
             currentModel = wrapper;
-            innerGlb = raw;
             applyWireframe();
 
             statStatus.textContent = 'Ready';
@@ -459,21 +603,18 @@
             if (gltf.animations && gltf.animations.length > 0) {
               mixer = new THREE.AnimationMixer(raw);
               gltf.animations.forEach((clip) => {
-                clipMap[clip.name] = clip;
                 const b = document.createElement('button');
                 b.type = 'button';
                 b.textContent = clip.name;
-                b.addEventListener('click', () => playClip(clip, b));
+                b.addEventListener('click', () => playClipManual(clip, b));
                 clipButtons.appendChild(b);
                 clipBtnMap[clip.name] = b;
               });
-
-              const hasPrimary = Boolean(clipMap.fan_display || clipMap.graze_cycle);
-              if (autoRoutine && hasPrimary && clipMap.look_180 && clipMap.walk) {
-                enterRoutinePhase('PRIMARY');
+              if (autoRoutine) {
+                startDefaultRoutine();
               } else {
                 const first = gltf.animations[0];
-                playClip(first, clipBtnMap[first.name]);
+                playClipManual(first, clipBtnMap[first.name]);
               }
             } else {
               statClip.textContent = 'none';
@@ -482,7 +623,7 @@
           },
           undefined,
           () => {
-            statStatus.textContent = 'Not built yet';
+            statStatus.textContent = 'Load failed';
             statPhase.textContent = '\u2014';
             statTris.textContent = '\u2014';
             statHeight.textContent = '\u2014';
@@ -495,11 +636,8 @@
       autoRoutineBtn.addEventListener('click', () => {
         autoRoutine = !autoRoutine;
         autoRoutineBtn.classList.toggle('active', autoRoutine);
-        if (autoRoutine && (clipMap.fan_display || clipMap.graze_cycle) && clipMap.look_180 && clipMap.walk) {
-          enterRoutinePhase('PRIMARY');
-        } else {
-          statPhase.textContent = 'MANUAL';
-        }
+        if (autoRoutine && currentModel) startDefaultRoutine();
+        else statPhase.textContent = 'MANUAL';
       });
       followCamBtn.addEventListener('click', () => {
         followCam = !followCam;
@@ -523,39 +661,25 @@
         renderer.setSize(window.innerWidth, window.innerHeight);
       });
 
-      // Expose lightweight debug hooks for automated QA
-      window.__SANDBOX__ = {
-        setView: (yaw, pitch, dist, targetY) => {
-          orbit.yaw = yaw; orbit.pitch = pitch; orbit.dist = dist;
-          if (targetY !== undefined) orbit.targetY = targetY;
-          updateCamera();
-        },
-        setClip: (name, t) => {
-          if (clipMap[name]) {
-            playClip(clipMap[name], clipBtnMap[name]);
-            if (activeAction && mixer && t !== undefined) {
-              activeAction.time = t;
-              activeAction.paused = true;
-              mixer.update(0);
-            }
-          }
-        },
-        setPhase: (phase) => {
-          autoRoutine = true;
-          autoRoutineBtn.classList.add('active');
-          enterRoutinePhase(phase);
-        },
-        getInfo: () => ({
-          status: statStatus.textContent,
-          phase: routine.phase,
-          walked: Number(routine.walkedDist.toFixed(2)),
-          pos: currentModel ? { x: Number(currentModel.position.x.toFixed(2)), z: Number(currentModel.position.z.toFixed(2)), yawDeg: Math.round(THREE.MathUtils.radToDeg(currentModel.rotation.y)) } : null,
-          tris: statTris.textContent,
-          height: statHeight.textContent,
-          clip: statClip.textContent,
-          clips: Object.keys(clipMap)
-        })
-      };
+      function advanceForward(dt) {
+        const stepDist = Math.min(routine.walkSpeed * dt, routine.targetWalkDist - routine.walkedDist);
+        currentModel.position.x += Math.sin(currentModel.rotation.y) * stepDist;
+        currentModel.position.z += Math.cos(currentModel.rotation.y) * stepDist;
+        // Soft arena wrap-back if wandering too close to edge of 24m plane
+        if (Math.abs(currentModel.position.x) > 8.5 || Math.abs(currentModel.position.z) > 8.5) {
+          currentModel.rotation.y += Math.PI * 0.65;
+        }
+        routine.walkedDist += stepDist;
+        statWalked.textContent = `${routine.walkedDist.toFixed(1)} / ${routine.targetWalkDist.toFixed(1)} sq`;
+        return routine.walkedDist >= routine.targetWalkDist - 0.01;
+      }
+
+      function stepTurn(dt) {
+        const u = Math.min(1, routine.timer / routine.turnDur);
+        const eased = u * u * (3 - 2 * u);
+        currentModel.rotation.y = routine.startYaw + (routine.targetYaw - routine.startYaw) * eased;
+        return u >= 1;
+      }
 
       const clock = new THREE.Clock();
       function animate() {
@@ -565,38 +689,45 @@
         if (isPlaying) {
           if (mixer) mixer.update(dt);
 
-          const hasPrimary = Boolean(clipMap.fan_display || clipMap.graze_cycle);
-          if (autoRoutine && currentModel && hasPrimary && clipMap.look_180 && clipMap.walk) {
+          if (autoRoutine && currentModel) {
             routine.timer += dt;
-            const primaryDur = clipMap.fan_display ? 5.0 : 4.5;
-            const lookDur = clipMap.fan_display ? 3.0 : 3.5;
-            if (routine.phase === 'PRIMARY' || routine.phase === 'GRAZE') {
-              if (routine.timer >= primaryDur) enterRoutinePhase('LOOK_180');
-            } else if (routine.phase === 'LOOK_180') {
-              if (routine.timer >= lookDur) enterRoutinePhase('TURN_60');
-            } else if (routine.phase === 'TURN_60') {
-              const turnDur = 1.4;
-              const u = Math.min(1, routine.timer / turnDur);
-              const eased = u * u * (3 - 2 * u); // smoothstep
-              currentModel.rotation.y = routine.startYaw + (routine.targetYaw - routine.startYaw) * eased;
-              if (u >= 1) enterRoutinePhase('WALK_4SQ');
-            } else if (routine.phase === 'WALK_4SQ') {
-              const stepDist = Math.min(routine.walkSpeed * dt, routine.targetWalkDist - routine.walkedDist);
-              currentModel.position.x += Math.sin(currentModel.rotation.y) * stepDist;
-              currentModel.position.z += Math.cos(currentModel.rotation.y) * stepDist;
-              routine.walkedDist += stepDist;
-              statWalked.textContent = `${routine.walkedDist.toFixed(1)} / ${routine.targetWalkDist.toFixed(1)} sq`;
-              if (routine.walkedDist >= routine.targetWalkDist - 0.01) {
-                enterRoutinePhase('PRIMARY');
-              }
+
+            if (currentSpecies === 'peacock') {
+              if (routine.phase === 'WALK_SHORT' && advanceForward(dt)) enterRoutinePhase('GRAZE_CLOSED');
+              else if (routine.phase === 'GRAZE_CLOSED' && routine.timer >= 4.0) enterRoutinePhase('FAN_DISPLAY');
+              else if (routine.phase === 'FAN_DISPLAY' && routine.timer >= 5.0) enterRoutinePhase('TURN_60');
+              else if (routine.phase === 'TURN_60' && stepTurn(dt)) enterRoutinePhase('WALK_SHORT');
+            } else if (currentSpecies === 'deer') {
+              if (routine.phase === 'GRAZE' && routine.timer >= 4.5) enterRoutinePhase('LOOK_180');
+              else if (routine.phase === 'LOOK_180' && routine.timer >= 3.5) enterRoutinePhase('TURN_60');
+              else if (routine.phase === 'TURN_60' && stepTurn(dt)) enterRoutinePhase('WALK_4SQ');
+              else if (routine.phase === 'WALK_4SQ' && advanceForward(dt)) enterRoutinePhase('GRAZE');
+            } else if (currentSpecies === 'slither') {
+              if (routine.phase === 'SLITHER_FWD' && advanceForward(dt)) enterRoutinePhase('SLITHER_TURN');
+              else if (routine.phase === 'SLITHER_TURN' && stepTurn(dt)) enterRoutinePhase('SLITHER_FWD');
+            } else if (currentSpecies === 'swan') {
+              if (routine.phase === 'DIP_HEAD' && routine.timer >= 4.5) enterRoutinePhase('SWIM_TURN');
+              else if (routine.phase === 'SWIM_TURN' && stepTurn(dt)) enterRoutinePhase('SWIM_RANDOM');
+              else if (routine.phase === 'SWIM_RANDOM' && advanceForward(dt)) enterRoutinePhase('DIP_HEAD');
+            } else if (currentSpecies === 'elephant') {
+              if (routine.phase === 'WALK_3SQ' && advanceForward(dt)) enterRoutinePhase('GRAZE_TRUNK');
+              else if (routine.phase === 'GRAZE_TRUNK' && routine.timer >= 6.0) enterRoutinePhase('TURN_55');
+              else if (routine.phase === 'TURN_55' && stepTurn(dt)) enterRoutinePhase('WALK_3SQ');
             }
 
-            // Keep soft shadow & keylight shadow frustum locked under the walking deer
             contactShadow.position.set(currentModel.position.x, 0.004, currentModel.position.z);
-            keyLight.position.set(currentModel.position.x + 4.5, 6.5, currentModel.position.z + 5.2);
-            keyLight.target.position.set(currentModel.position.x, 0.5, currentModel.position.z);
+            keyLight.position.set(currentModel.position.x + 4.8, 7.2, currentModel.position.z + 5.4);
+            keyLight.target.position.set(currentModel.position.x, 0.6, currentModel.position.z);
             keyLight.target.updateMatrixWorld();
             statPos.textContent = `(${currentModel.position.x.toFixed(1)}, ${currentModel.position.z.toFixed(1)})`;
+
+            if (currentSpecies === 'swan') {
+              ripplePhase = (ripplePhase + dt * 0.75) % 1.0;
+              rippleRing.position.set(currentModel.position.x, 0.010, currentModel.position.z);
+              const rs = 0.8 + ripplePhase * 2.1;
+              rippleRing.scale.set(rs, rs, 1);
+              rippleMat.opacity = (1.0 - ripplePhase) * 0.42;
+            }
 
             if (followCam) {
               orbit.targetX += (currentModel.position.x - orbit.targetX) * Math.min(1, dt * 4.0);
@@ -610,7 +741,7 @@
       }
       animate();
 
-      loadModel('./models/peacock.glb?v=3');
+      loadModel('./models/peacock.glb?v=4');
     })();
   </script>
 </body>
