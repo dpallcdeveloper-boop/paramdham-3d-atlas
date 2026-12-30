@@ -3,7 +3,7 @@
 **Execution Order (Updated by Sir — Common Assets First):**
 > **0. FINISH ALL SHARED COMMON ASSETS (`SH-02`..`SH-15`: Animals, Trees, Grass, Flowers, Domes, Pedestals, Water)** → **1. FINISH KSHAR PURUSH** → **2. FINISH AKSHAR PURUSH** → **3. FINISH PARAMDHAM (Rangmahal 10 Bhoms + All 25 Pakshas)**
 
-> **Quota Status (`[2026-12-30 13:24 EST]`):** `image-generator` returned `HTTP 429 RESOURCE_EXHAUSTED` (reset in ~`25h 42m`, approx. `2026-12-31 15:06 EST`). Per SOP, stopped immediately without retrying. Resume queue at `REV-08` → `SH-13` → `SH-14` → `SH-15` → `SH-09` → `SH-10` once quota resets.
+> **Quota Status (`[2026-12-30 13:24 EST]`):** `image-generator` returned `HTTP 429 RESOURCE_EXHAUSTED` (reset in ~`25h 42m`, approx. `2026-12-31 15:06 EST`). Per SOP, stopped immediately without retrying. Resume queue at `REV-08` → `SH-09` → `SH-10` → `ARCH-05` → `ARCH-08` → `K7-HEAD` → `K8-BLDG` → `K9-RIVER` → `K13-BLDG` → Paramdham Hero Floors & Mountains once quota resets.
 
 ---
 
@@ -22,17 +22,27 @@
 | **Order 3 — Paramdham (`paramdham-tex/`)** | `0 / 40` | `40` | 25/25 dedicated `LANDMARKS` pins done (`e131326`); textures pending |
 | **Audio TTS (EN / HI)** | `43 / 86` | `43` HI | All 43 EN MP3s live (`9.38 MB`); HI awaits `GEMINI_API_KEY` or Neural TTS |
 
-### Immediate Post-Reset Batch (Next 10 Non-Fauna Nano Banana Calls — Strictly 1 at a Time)
+### Immediate Post-Reset Batch (Non-Fauna Nano Banana Queue — Strictly 1 at a Time)
+> **Note:** `SH-13` / `ARCH-01` (`shared-arch/golden_dome.jpg`), `SH-14` / `ARCH-02` (`shared-arch/lotus_pedestal.jpg`), and `SH-15` / `ARCH-03` (`shared-arch/sacred_water.jpg`) are **already live** via procedural 1024×1024 PBR (`scripts/generate_shared_arch_pbr.py`). They have been removed from the immediate queue and remain available strictly as **optional future Nano Banana photoreal upgrades** once the items below complete.
+
 1. `REV-08` — `avatars/mahatal_naga_king.jpg` *(lifelike sovereign, zero painted background hoods)*
-2. `SH-13` / `ARCH-01` — `shared-arch/golden_dome.jpg` *(wire into `makePavilion` + `makeOrnateDome`)*
-3. `SH-14` / `ARCH-02` — `shared-arch/lotus_pedestal.jpg` *(wire into `makeLotusPedestal`)*
-4. `SH-15` / `ARCH-03` — `shared-arch/sacred_water.jpg` *(wire into static/fallback sacred ponds)*
-5. `SH-09` — `fauna-flora/celestial_grass.jpg` *(reusable grass cutout)*
-6. `SH-10` — `fauna-flora/sacred_flowers.jpg` *(reusable lotus/floral cutout)*
-7. `K7-HEAD` — `kshar-tex/k7_pruthvi_earth.jpg` *(4K Earth / Saptadweepa & Golden Mount Meru)*
-8. `K8-BLDG` — `kshar-tex/k8_atal_citadel.jpg` *(ruby-obsidian Maya citadel — ZERO volcanoes)*
-9. `K9-RIVER` — `kshar-tex/k9_hataki_river.jpg` *(liquid-gold Hataki River & Hatakeshwar temple)*
-10. `K13-BLDG` — `kshar-tex/k13_rasatal_fort.jpg` *(red-sandstone & bronze fort — ZERO lava)*
+2. `SH-09` — `fauna-flora/celestial_grass.jpg` *(reusable grass cutout)*
+3. `SH-10` — `fauna-flora/sacred_flowers.jpg` *(reusable lotus/floral cutout)*
+4. `ARCH-05` — `kshar-tex/k13_war_chariot.jpg` *(Rasatal bronze/sandstone war-chariot armor — **ZERO lava/volcanoes**)*
+5. `ARCH-08` — `kshar-tex/k7_volcano_caldera.jpg` *(Pruthvi-only Kilauea basalt/magma caldera — **NEVER on Atal or Rasatal**)*
+6. `K7-HEAD` — `kshar-tex/k7_pruthvi_earth.jpg` *(4K Earth / Saptadweepa & Golden Mount Meru)*
+7. `K8-BLDG` — `kshar-tex/k8_atal_citadel.jpg` *(ruby-obsidian Maya citadel — **ZERO volcanoes**)*
+8. `K9-RIVER` — `kshar-tex/k9_hataki_river.jpg` *(liquid-gold Hataki River & Hatakeshwar temple)*
+9. `K13-BLDG` — `kshar-tex/k13_rasatal_fort.jpg` *(red-sandstone & bronze fort — **ZERO lava**)*
+10. **Paramdham Hero Palace Floors & Mountains (Added per Sir's request):**
+    - `PD-A0` — `paramdham-tex/rm_exterior_facade.jpg` *(4K 201-faceted ivory-ruby-gold Rangmahal facade)*
+    - `PD-A2` — `paramdham-tex/rm_bhom02_bhulavani.jpg` *(12,000-mirror crystalline labyrinth floor & mirror-mosaic walls)*
+    - `PD-B3` — `paramdham-tex/pd_manek_chowk.jpg` *(4K inlaid ruby-marble Manek Chowk pavement)*
+    - `PD-B4` — `paramdham-tex/pd_pukhraj_pahar.jpg` *(luminous golden-topaz Pukhraj Pahar cliffs)*
+    - `PD-C1` — `paramdham-tex/pd_manik_pahar.jpg` *(glowing crimson-ruby Manik Pahar mountain)*
+    - `PD-C7` — `paramdham-tex/pd_8_sagars_water.jpg` *(opalescent 8 Sagars concentric water ripples)*
+
+*Optional future photoreal upgrades (after above queue): `SH-13`/`ARCH-01` golden dome, `SH-14`/`ARCH-02` lotus pedestal, `SH-15`/`ARCH-03` sacred water.*
 
 ---
 
@@ -288,4 +298,4 @@
 ---
 
 ## How to Resume Any Session
-Just say: **`"Next"`** (runs the next single unchecked **non-fauna** `[ ]` item in **Immediate Post-Reset Batch → `ARCH-04..08` → ORDER 1: Kshar → ORDER 2: Akshar → ORDER 3: Paramdham**, skipping `[OWNED BY FAUNA CHAT]`), or call out any specific ID like **`"Do REV-08"`**, **`"Do SH-13"`**, or **`"Do ARCH-04"`**.
+Just say: **`"Next"`** (runs the next single unchecked **non-fauna** `[ ]` item in **Immediate Post-Reset Batch → `ORDER 1: Kshar` → `ORDER 2: Akshar` → `ORDER 3: Paramdham`**, skipping `[OWNED BY FAUNA CHAT]` and procedural-complete `SH-13..15`), or call out any specific ID like **`"Do REV-08"`**, **`"Do ARCH-05"`**, or **`"Do PD-A0"`**.
