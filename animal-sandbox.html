@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D Animal Sandbox — Blank Plane QA Bench</title>
+  <style>
+    :root {
+      --bg: #070B14;
+      --surface: rgba(13, 20, 34, 0.80);
+      --border: rgba(148, 163, 184, 0.22);
+      --accent: #38BDF8;
+      --text: #E2E8F0;
+      --muted: #94A3B8;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    #canvas { display: block; width: 100vw; height: 100vh; }
+
+    /* Apple HIG Liquid Glass strictly on floating navigation/controls */
+    .glass-bar {
+      position: fixed; z-index: 20;
+      background: var(--surface);
+      backdrop-filter: blur(18px) saturate(140%);
+      -webkit-backdrop-filter: blur(18px) saturate(140%);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 10px 32px rgba(0, 0, 0, 0.45);
+    }
+
+    #topBar {
+      top: 14px; left: 14px; right: 14px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; padding: 10px 14px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .dot {
+      width: 10px; height: 10px; border-radius: 999px;
+      background: var(--accent); box-shadow: 0 0 12px var(--accent);
+    }
+    .brand-title { font-size: 14px; font-weight: 600; letter-spacing: 0.01em; }
+    .brand-sub { font-size: 12px; color: var(--muted); }
+
+    .controls-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    select, button {
+      min-height: 44px; padding: 0 14px;
+      border-radius: 12px; border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.9); color: var(--text);
+      font-size: 13px; font-weight: 500; cursor: pointer;
+      transition: border-color 0.15s, background 0.15s, color 0.15s;
+    }
+    button:hover, select:hover { border-color: var(--accent); }
+    button.active {
+      background: var(--accent); color: #04101C;
+      border-color: var(--accent); font-weight: 600;
+    }
+
+    #statsPill {
+      position: fixed; left: 14px; bottom: 14px; z-index: 20;
+      padding: 10px 14px; border-radius: 14px;
+      background: rgba(11, 17, 30, 0.92);
+      border: 1px solid var(--border);
+      font-size: 12px; line-height: 1.5; color: var(--muted);
+    }
+    #statsPill strong { color: var(--text); font-weight: 600; }
+
+    #bottomBar {
+      bottom: 14px; right: 14px; left: auto;
+      display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+      padding: 10px 14px; max-width: calc(100vw - 320px);
+    }
+    .slider-grp { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+    input[type="range"] { width: 88px; accent-color: var(--accent); cursor: pointer; }
+    .val { color: var(--text); font-variant-numeric: tabular-nums; min-width: 38px; text-align: right; }
+
+    @media (max-width: 840px) {
+      #statsPill { display: none; }
+      #bottomBar { left: 14px; right: 14px; max-width: none; justify-content: center; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="canvas"></canvas>
+
+  <div id="topBar" class="glass-bar">
+    <div class="brand">
+      <div class="dot"></div>
+      <div>
+        <div class="brand-title">3D Animal Sandbox &middot; Blank Plane QA</div>
+        <div class="brand-sub">Isolated test bench (outside Paramdham atlas) &middot; Default view ~12 ft (3.7 m)</div>
+      </div>
+    </div>
+
+    <div class="controls-row">
+      <select id="modelSelect" aria-label="Select 3D Animal GLB">
+        <option value="./models/spotted_deer.glb?v=5">Spotted Deer (Chital)</option>
+        <option value="./models/peacock.glb">Peacock (pending GLB)</option>
+        <option value="./models/naga_takshaka.glb">Takshaka King Cobra (pending GLB)</option>
+        <option value="./models/hamsa_swan.glb">Hamsa Swan (pending GLB)</option>
+      </select>
+      <button id="autoRoutineBtn" class="active" type="button">Auto Routine</button>
+      <button id="followCamBtn" class="active" type="button">Follow Cam</button>
+      <div id="clipButtons" class="controls-row"></div>
+      <button id="playPauseBtn" class="active" type="button">Pause</button>
+      <button id="wireframeBtn" type="button">Wireframe</button>
+    </div>
+  </div>
+
+  <div id="statsPill">
+    Status: <strong id="statStatus">Loading&hellip;</strong> &middot; Phase: <strong id="statPhase">&mdash;</strong><br />
+    Mesh: <strong id="statTris">&mdash;</strong> tris &middot; Height: <strong id="statHeight">&mdash;</strong> m<br />
+    Clip: <strong id="statClip">&mdash;</strong> &middot; Walked: <strong id="statWalked">0.0 / 4.0 sq</strong><br />
+    Dist: <strong id="statDist">12.1 ft</strong> &middot; Pos: <strong id="statPos">(0.0, 0.0)</strong>
+  </div>
+
+  <div id="bottomBar" class="glass-bar">
+    <button type="button" data-preset="front34" class="active">12 ft Front 3/4</button>
+    <button type="button" data-preset="side">Side Profile</button>
+    <button type="button" data-preset="rear">Rear 180&deg;</button>
+    <button type="button" data-preset="closeup">Close-Up</button>
+    <div class="slider-grp">Yaw <input id="yawSlider" type="range" min="-180" max="180" value="38" /><span id="yawVal" class="val">38&deg;</span></div>
+    <div class="slider-grp">Pitch <input id="pitchSlider" type="range" min="4" max="75" value="14" /><span id="pitchVal" class="val">14&deg;</span></div>
+    <div class="slider-grp">Dist <input id="distSlider" type="range" min="1.4" max="8.0" step="0.1" value="3.7" /><span id="distVal" class="val">3.7m</span></div>
+  </div>
+
+  <!-- 100% Offline Vendored Three.js r128 + GLTFLoader -->
+  <script src="./vendor/three-r128.min.js"></script>
+  <script src="./vendor/GLTFLoader-r128.js"></script>
+  <script>
+    (function () {
+      const canvas = document.getElementById('canvas');
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.12;
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x070B14);
+      scene.fog = new THREE.Fog(0x070B14, 14, 34);
+
+      const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.05, 80);
+
+      // Studio Lighting tuned for 10-15 ft clarity on warm coats, spots & metallic trims
+      const hemi = new THREE.HemisphereLight(0xcbe8ff, 0x1e293b, 0.95);
+      scene.add(hemi);
+
+      const keyLight = new THREE.DirectionalLight(0xfff1dc, 1.85);
+      keyLight.position.set(4.5, 6.5, 5.2);
+      keyLight.castShadow = true;
+      keyLight.shadow.mapSize.set(1024, 1024);
+      keyLight.shadow.camera.near = 1;
+      keyLight.shadow.camera.far = 20;
+      const d = 3.2;
+      keyLight.shadow.camera.left = -d;
+      keyLight.shadow.camera.right = d;
+      keyLight.shadow.camera.top = d;
+      keyLight.shadow.camera.bottom = -d;
+      keyLight.shadow.bias = -0.0005;
+      scene.add(keyLight);
+      scene.add(keyLight.target);
+
+      const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.72);
+      rimLight.position.set(-4.2, 3.8, -5.0);
+      scene.add(rimLight);
+
+      // Blank Dark-Slate Metric Studio Plane (24m x 24m)
+      const floorGeo = new THREE.PlaneGeometry(24, 24);
+      const floorMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.88, metalness: 0.06 });
+      const floor = new THREE.Mesh(floorGeo, floorMat);
+      floor.rotation.x = -Math.PI / 2;
+      floor.receiveShadow = true;
+      scene.add(floor);
+
+      const grid = new THREE.GridHelper(24, 24, 0x334155, 0x1e293b);
+      grid.position.y = 0.002;
+      scene.add(grid);
+
+      // Soft feathered radial contact shadow disc directly under the animal
+      function makeContactShadow() {
+        const c = document.createElement('canvas');
+        c.width = 128; c.height = 128;
+        const ctx = c.getContext('2d');
+        const g = ctx.createRadialGradient(64, 64, 8, 64, 64, 62);
+        g.addColorStop(0, 'rgba(0,0,0,0.62)');
+        g.addColorStop(0.55, 'rgba(0,0,0,0.28)');
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 128, 128);
+        const tex = new THREE.CanvasTexture(c);
+        const m = new THREE.Mesh(
+          new THREE.PlaneGeometry(2.2, 2.2),
+          new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false })
+        );
+        m.rotation.x = -Math.PI / 2;
+        m.position.y = 0.004;
+        return m;
+      }
+      const contactShadow = makeContactShadow();
+      scene.add(contactShadow);
+
+      // Orbit Camera State (default ~14 ft = 4.3m so full antlers clear top bar comfortably)
+      const orbit = { yaw: 56, pitch: 12, dist: 4.3, targetX: 0, targetY: 0.86, targetZ: 0 };
+      const yawSlider = document.getElementById('yawSlider');
+      const pitchSlider = document.getElementById('pitchSlider');
+      const distSlider = document.getElementById('distSlider');
+      const yawVal = document.getElementById('yawVal');
+      const pitchVal = document.getElementById('pitchVal');
+      const distVal = document.getElementById('distVal');
+      const statDist = document.getElementById('statDist');
+      const statPhase = document.getElementById('statPhase');
+      const statWalked = document.getElementById('statWalked');
+      const statPos = document.getElementById('statPos');
+
+      let followCam = true;
+      let autoRoutine = true;
+
+      function updateCamera() {
+        const yr = THREE.MathUtils.degToRad(orbit.yaw);
+        const pr = THREE.MathUtils.degToRad(orbit.pitch);
+        const x = orbit.targetX + Math.sin(yr) * Math.cos(pr) * orbit.dist;
+        const y = orbit.targetY + Math.sin(pr) * orbit.dist;
+        const z = orbit.targetZ + Math.cos(yr) * Math.cos(pr) * orbit.dist;
+        camera.position.set(x, Math.max(0.12, y), z);
+        camera.lookAt(orbit.targetX, orbit.targetY, orbit.targetZ);
+
+        yawSlider.value = Math.round(orbit.yaw);
+        pitchSlider.value = Math.round(orbit.pitch);
+        distSlider.value = orbit.dist.toFixed(1);
+        yawVal.textContent = `${Math.round(orbit.yaw)}\u00B0`;
+        pitchVal.textContent = `${Math.round(orbit.pitch)}\u00B0`;
+        distVal.textContent = `${orbit.dist.toFixed(1)}m`;
+        statDist.textContent = `${(orbit.dist * 3.28084).toFixed(1)} ft`;
+      }
+      updateCamera();
+
+      // Pointer drag & wheel orbit
+      let dragging = false, lastX = 0, lastY = 0;
+      canvas.addEventListener('pointerdown', (e) => { dragging = true; lastX = e.clientX; lastY = e.clientY; canvas.setPointerCapture(e.pointerId); });
+      canvas.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const dx = e.clientX - lastX, dy = e.clientY - lastY;
+        lastX = e.clientX; lastY = e.clientY;
+        orbit.yaw = ((orbit.yaw - dx * 0.45 + 180) % 360) - 180;
+        if (orbit.yaw < -180) orbit.yaw += 360;
+        orbit.pitch = THREE.MathUtils.clamp(orbit.pitch + dy * 0.35, 4, 75);
+        clearPresetActive();
+        updateCamera();
+      });
+      canvas.addEventListener('pointerup', () => { dragging = false; });
+      canvas.addEventListener('wheel', (e) => {
+        orbit.dist = THREE.MathUtils.clamp(orbit.dist + e.deltaY * 0.0025, 1.4, 8.0);
+        clearPresetActive();
+        updateCamera();
+      }, { passive: true });
+
+      yawSlider.addEventListener('input', () => { orbit.yaw = Number(yawSlider.value); clearPresetActive(); updateCamera(); });
+      pitchSlider.addEventListener('input', () => { orbit.pitch = Number(pitchSlider.value); clearPresetActive(); updateCamera(); });
+      distSlider.addEventListener('input', () => { orbit.dist = Number(distSlider.value); clearPresetActive(); updateCamera(); });
+
+      const presets = {
+        front34: { yaw: 56, pitch: 12, dist: 4.3, targetY: 0.86 },
+        side:    { yaw: 90, pitch: 10, dist: 4.1, targetY: 0.82 },
+        rear:    { yaw: 180, pitch: 14, dist: 4.2, targetY: 0.82 },
+        closeup: { yaw: 58, pitch: 12, dist: 2.3, targetY: 0.90 }
+      };
+      function clearPresetActive() {
+        document.querySelectorAll('[data-preset]').forEach((b) => b.classList.remove('active'));
+      }
+      document.querySelectorAll('[data-preset]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const p = presets[btn.dataset.preset];
+          Object.assign(orbit, p);
+          clearPresetActive();
+          btn.classList.add('active');
+          updateCamera();
+        });
+      });
+
+      // Model & Animation Loader + Autonomous Graze -> Look 180° -> Turn 60° -> Walk 4 Squares Routine
+      const loader = new THREE.GLTFLoader();
+      let currentModel = null;     // outer group whose forward is +Z (nose-first!)
+      let innerGlb = null;
+      let mixer = null;
+      let activeAction = null;
+      let clipMap = {};
+      let clipBtnMap = {};
+      let isPlaying = true;
+      let isWireframe = false;
+
+      const routine = {
+        phase: 'GRAZE',            // 'GRAZE' | 'LOOK_180' | 'TURN_60' | 'WALK_4SQ'
+        timer: 0,
+        startYaw: 0,
+        targetYaw: 0,
+        walkedDist: 0,
+        targetWalkDist: 4.0,       // exact 4 grid squares (1m/sq)
+        walkSpeed: 1.33            // stride-matched (~3.0s for 4 squares)
+      };
+
+      const statStatus = document.getElementById('statStatus');
+      const statTris = document.getElementById('statTris');
+      const statHeight = document.getElementById('statHeight');
+      const statClip = document.getElementById('statClip');
+      const clipButtons = document.getElementById('clipButtons');
+      const autoRoutineBtn = document.getElementById('autoRoutineBtn');
+      const followCamBtn = document.getElementById('followCamBtn');
+      const playPauseBtn = document.getElementById('playPauseBtn');
+      const wireframeBtn = document.getElementById('wireframeBtn');
+
+      function applyWireframe() {
+        if (!currentModel) return;
+        currentModel.traverse((obj) => {
+          if (obj.isMesh && obj.material) {
+            const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+            mats.forEach((m) => { m.wireframe = isWireframe; });
+          }
+        });
+      }
+
+      function playClipByName(name, timeScale, loopOnce) {
+        const clip = clipMap[name];
+        if (!mixer || !clip) return;
+        if (activeAction && activeAction.getClip().name === name) {
+          activeAction.timeScale = timeScale || 1.0;
+          activeAction.paused = !isPlaying;
+          return;
+        }
+        if (activeAction) activeAction.fadeOut(0.22);
+        activeAction = mixer.clipAction(clip);
+        activeAction.reset();
+        activeAction.setLoop(loopOnce ? THREE.LoopOnce : THREE.LoopRepeat);
+        activeAction.clampWhenFinished = Boolean(loopOnce);
+        activeAction.timeScale = timeScale || 1.0;
+        activeAction.fadeIn(0.22).play();
+        activeAction.paused = !isPlaying;
+        statClip.textContent = clip.name;
+        clipButtons.querySelectorAll('button').forEach((b) => b.classList.remove('active'));
+        if (clipBtnMap[name]) clipBtnMap[name].classList.add('active');
+      }
+
+      function playClip(clip, btn) {
+        autoRoutine = false;
+        autoRoutineBtn.classList.remove('active');
+        statPhase.textContent = 'MANUAL';
+        if (!mixer) return;
+        if (activeAction) activeAction.fadeOut(0.2);
+        activeAction = mixer.clipAction(clip);
+        activeAction.reset().setLoop(THREE.LoopRepeat);
+        activeAction.clampWhenFinished = false;
+        activeAction.timeScale = 1.0;
+        activeAction.fadeIn(0.2).play();
+        activeAction.paused = !isPlaying;
+        statClip.textContent = clip.name;
+        clipButtons.querySelectorAll('button').forEach((b) => b.classList.remove('active'));
+        if (btn) btn.classList.add('active');
+      }
+
+      function enterRoutinePhase(phase) {
+        routine.phase = phase;
+        routine.timer = 0;
+        if (phase === 'GRAZE') {
+          statPhase.textContent = 'GRAZE (ground)';
+          routine.walkedDist = 0;
+          playClipByName('graze_cycle', 1.0, false);
+        } else if (phase === 'LOOK_180') {
+          statPhase.textContent = 'LOOK 180\u00B0';
+          playClipByName('look_180', 1.0, false);
+        } else if (phase === 'TURN_60') {
+          statPhase.textContent = 'TURN 60\u00B0';
+          routine.startYaw = currentModel ? currentModel.rotation.y : 0;
+          routine.targetYaw = routine.startYaw + THREE.MathUtils.degToRad(60);
+          playClipByName('walk', 0.72, false);
+        } else if (phase === 'WALK_4SQ') {
+          statPhase.textContent = 'WALK 4 SQ';
+          routine.walkedDist = 0;
+          playClipByName('walk', 1.05, false);
+        }
+        statWalked.textContent = `${routine.walkedDist.toFixed(1)} / ${routine.targetWalkDist.toFixed(1)} sq`;
+      }
+
+      function loadModel(url) {
+        statStatus.textContent = 'Loading\u2026';
+        clipButtons.innerHTML = '';
+        clipMap = {};
+        clipBtnMap = {};
+        if (currentModel) { scene.remove(currentModel); currentModel = null; innerGlb = null; }
+        mixer = null; activeAction = null;
+
+        loader.load(
+          url,
+          (gltf) => {
+            const raw = gltf.scene;
+            let tris = 0;
+            raw.traverse((obj) => {
+              if (obj.isMesh) {
+                obj.castShadow = true;
+                obj.receiveShadow = true;
+                const g = obj.geometry;
+                if (g) tris += g.index ? g.index.count / 3 : (g.attributes.position ? g.attributes.position.count / 3 : 0);
+                const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+                mats.forEach((m) => {
+                  if (m.map) m.map.encoding = THREE.sRGBEncoding;
+                  if (m.emissiveMap) m.emissiveMap.encoding = THREE.sRGBEncoding;
+                  m.needsUpdate = true;
+                });
+              }
+            });
+
+            // Ground flush to blank plane y = 0 AND align glTF nose (-Z from Blender +Y) to wrapper +Z forward!
+            raw.updateMatrixWorld(true);
+            const rawBox = new THREE.Box3().setFromObject(raw);
+            raw.position.y -= rawBox.min.y;
+            if (Math.abs(rawBox.min.z) > Math.abs(rawBox.max.z)) {
+              raw.rotation.y = Math.PI;
+            }
+
+            const wrapper = new THREE.Group();
+            wrapper.add(raw);
+            const size = new THREE.Vector3();
+            rawBox.getSize(size);
+            orbit.targetX = 0; orbit.targetZ = 0;
+            orbit.targetY = Math.max(0.45, size.y * 0.44);
+            updateCamera();
+
+            const footprint = Math.max(size.x, size.z) * 1.35;
+            contactShadow.scale.setScalar(Math.max(0.6, footprint / 2.2));
+            contactShadow.position.set(0, 0.004, 0);
+
+            scene.add(wrapper);
+            currentModel = wrapper;
+            innerGlb = raw;
+            applyWireframe();
+
+            statStatus.textContent = 'Ready';
+            statTris.textContent = Math.round(tris).toLocaleString();
+            statHeight.textContent = size.y.toFixed(2);
+            statPos.textContent = '(0.0, 0.0)';
+
+            if (gltf.animations && gltf.animations.length > 0) {
+              mixer = new THREE.AnimationMixer(raw);
+              gltf.animations.forEach((clip) => {
+                clipMap[clip.name] = clip;
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.textContent = clip.name;
+                b.addEventListener('click', () => playClip(clip, b));
+                clipButtons.appendChild(b);
+                clipBtnMap[clip.name] = b;
+              });
+
+              if (autoRoutine && clipMap.graze_cycle && clipMap.look_180 && clipMap.walk) {
+                enterRoutinePhase('GRAZE');
+              } else {
+                const first = gltf.animations[0];
+                playClip(first, clipBtnMap[first.name]);
+              }
+            } else {
+              statClip.textContent = 'none';
+              statPhase.textContent = 'STATIC';
+            }
+          },
+          undefined,
+          () => {
+            statStatus.textContent = 'Not built yet';
+            statPhase.textContent = '\u2014';
+            statTris.textContent = '\u2014';
+            statHeight.textContent = '\u2014';
+            statClip.textContent = '\u2014';
+          }
+        );
+      }
+
+      document.getElementById('modelSelect').addEventListener('change', (e) => loadModel(e.target.value));
+      autoRoutineBtn.addEventListener('click', () => {
+        autoRoutine = !autoRoutine;
+        autoRoutineBtn.classList.toggle('active', autoRoutine);
+        if (autoRoutine && clipMap.graze_cycle && clipMap.look_180 && clipMap.walk) {
+          enterRoutinePhase('GRAZE');
+        } else {
+          statPhase.textContent = 'MANUAL';
+        }
+      });
+      followCamBtn.addEventListener('click', () => {
+        followCam = !followCam;
+        followCamBtn.classList.toggle('active', followCam);
+      });
+      playPauseBtn.addEventListener('click', () => {
+        isPlaying = !isPlaying;
+        playPauseBtn.textContent = isPlaying ? 'Pause' : 'Play';
+        playPauseBtn.classList.toggle('active', isPlaying);
+        if (activeAction) activeAction.paused = !isPlaying;
+      });
+      wireframeBtn.addEventListener('click', () => {
+        isWireframe = !isWireframe;
+        wireframeBtn.classList.toggle('active', isWireframe);
+        applyWireframe();
+      });
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      // Expose lightweight debug hooks for automated QA
+      window.__SANDBOX__ = {
+        setView: (yaw, pitch, dist, targetY) => {
+          orbit.yaw = yaw; orbit.pitch = pitch; orbit.dist = dist;
+          if (targetY !== undefined) orbit.targetY = targetY;
+          updateCamera();
+        },
+        setClip: (name, t) => {
+          if (clipMap[name]) {
+            playClip(clipMap[name], clipBtnMap[name]);
+            if (activeAction && mixer && t !== undefined) {
+              activeAction.time = t;
+              activeAction.paused = true;
+              mixer.update(0);
+            }
+          }
+        },
+        setPhase: (phase) => {
+          autoRoutine = true;
+          autoRoutineBtn.classList.add('active');
+          enterRoutinePhase(phase);
+        },
+        getInfo: () => ({
+          status: statStatus.textContent,
+          phase: routine.phase,
+          walked: Number(routine.walkedDist.toFixed(2)),
+          pos: currentModel ? { x: Number(currentModel.position.x.toFixed(2)), z: Number(currentModel.position.z.toFixed(2)), yawDeg: Math.round(THREE.MathUtils.radToDeg(currentModel.rotation.y)) } : null,
+          tris: statTris.textContent,
+          height: statHeight.textContent,
+          clip: statClip.textContent,
+          clips: Object.keys(clipMap)
+        })
+      };
+
+      const clock = new THREE.Clock();
+      function animate() {
+        requestAnimationFrame(animate);
+        const dt = Math.min(clock.getDelta(), 0.05);
+
+        if (isPlaying) {
+          if (mixer) mixer.update(dt);
+
+          if (autoRoutine && currentModel && clipMap.graze_cycle && clipMap.look_180 && clipMap.walk) {
+            routine.timer += dt;
+            if (routine.phase === 'GRAZE') {
+              if (routine.timer >= 4.5) enterRoutinePhase('LOOK_180');
+            } else if (routine.phase === 'LOOK_180') {
+              if (routine.timer >= 3.5) enterRoutinePhase('TURN_60');
+            } else if (routine.phase === 'TURN_60') {
+              const turnDur = 1.4;
+              const u = Math.min(1, routine.timer / turnDur);
+              const eased = u * u * (3 - 2 * u); // smoothstep
+              currentModel.rotation.y = routine.startYaw + (routine.targetYaw - routine.startYaw) * eased;
+              if (u >= 1) enterRoutinePhase('WALK_4SQ');
+            } else if (routine.phase === 'WALK_4SQ') {
+              const stepDist = Math.min(routine.walkSpeed * dt, routine.targetWalkDist - routine.walkedDist);
+              currentModel.position.x += Math.sin(currentModel.rotation.y) * stepDist;
+              currentModel.position.z += Math.cos(currentModel.rotation.y) * stepDist;
+              routine.walkedDist += stepDist;
+              statWalked.textContent = `${routine.walkedDist.toFixed(1)} / ${routine.targetWalkDist.toFixed(1)} sq`;
+              if (routine.walkedDist >= routine.targetWalkDist - 0.01) {
+                enterRoutinePhase('GRAZE');
+              }
+            }
+
+            // Keep soft shadow & keylight shadow frustum locked under the walking deer
+            contactShadow.position.set(currentModel.position.x, 0.004, currentModel.position.z);
+            keyLight.position.set(currentModel.position.x + 4.5, 6.5, currentModel.position.z + 5.2);
+            keyLight.target.position.set(currentModel.position.x, 0.5, currentModel.position.z);
+            keyLight.target.updateMatrixWorld();
+            statPos.textContent = `(${currentModel.position.x.toFixed(1)}, ${currentModel.position.z.toFixed(1)})`;
+
+            if (followCam) {
+              orbit.targetX += (currentModel.position.x - orbit.targetX) * Math.min(1, dt * 4.0);
+              orbit.targetZ += (currentModel.position.z - orbit.targetZ) * Math.min(1, dt * 4.0);
+              updateCamera();
+            }
+          }
+        }
+
+        renderer.render(scene, camera);
+      }
+      animate();
+
+      loadModel('./models/spotted_deer.glb?v=5');
+    })();
+  </script>
+</body>
+</html>
