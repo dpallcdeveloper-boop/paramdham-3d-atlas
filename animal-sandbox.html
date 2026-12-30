@@ -97,8 +97,8 @@
 
     <div class="controls-row">
       <select id="modelSelect" aria-label="Select 3D Animal GLB">
-        <option value="./models/spotted_deer.glb?v=5">Spotted Deer (Chital)</option>
-        <option value="./models/peacock.glb">Peacock (pending GLB)</option>
+        <option value="./models/peacock.glb?v=3">Peacock (Indian Mayura)</option>
+        <option value="./models/spotted_deer.glb?v=6">Spotted Deer (Chital)</option>
         <option value="./models/naga_takshaka.glb">Takshaka King Cobra (pending GLB)</option>
         <option value="./models/hamsa_swan.glb">Hamsa Swan (pending GLB)</option>
       </select>
@@ -366,10 +366,16 @@
       function enterRoutinePhase(phase) {
         routine.phase = phase;
         routine.timer = 0;
-        if (phase === 'GRAZE') {
-          statPhase.textContent = 'GRAZE (ground)';
+        const isPeacock = Boolean(clipMap.fan_display);
+        if (phase === 'PRIMARY') {
+          if (isPeacock) {
+            statPhase.textContent = 'FAN DISPLAY';
+            playClipByName('fan_display', 1.0, false);
+          } else {
+            statPhase.textContent = 'GRAZE (ground)';
+            playClipByName('graze_cycle', 1.0, false);
+          }
           routine.walkedDist = 0;
-          playClipByName('graze_cycle', 1.0, false);
         } else if (phase === 'LOOK_180') {
           statPhase.textContent = 'LOOK 180\u00B0';
           playClipByName('look_180', 1.0, false);
@@ -381,6 +387,7 @@
         } else if (phase === 'WALK_4SQ') {
           statPhase.textContent = 'WALK 4 SQ';
           routine.walkedDist = 0;
+          routine.walkSpeed = isPeacock ? 1.15 : 1.33;
           playClipByName('walk', 1.05, false);
         }
         statWalked.textContent = `${routine.walkedDist.toFixed(1)} / ${routine.targetWalkDist.toFixed(1)} sq`;
@@ -409,6 +416,11 @@
                 mats.forEach((m) => {
                   if (m.map) m.map.encoding = THREE.sRGBEncoding;
                   if (m.emissiveMap) m.emissiveMap.encoding = THREE.sRGBEncoding;
+                  if (m.name && m.name.toLowerCase().includes('fan')) {
+                    m.side = THREE.DoubleSide;
+                    m.alphaTest = 0.25;
+                    m.transparent = false;
+                  }
                   m.needsUpdate = true;
                 });
               }
@@ -456,8 +468,9 @@
                 clipBtnMap[clip.name] = b;
               });
 
-              if (autoRoutine && clipMap.graze_cycle && clipMap.look_180 && clipMap.walk) {
-                enterRoutinePhase('GRAZE');
+              const hasPrimary = Boolean(clipMap.fan_display || clipMap.graze_cycle);
+              if (autoRoutine && hasPrimary && clipMap.look_180 && clipMap.walk) {
+                enterRoutinePhase('PRIMARY');
               } else {
                 const first = gltf.animations[0];
                 playClip(first, clipBtnMap[first.name]);
@@ -482,8 +495,8 @@
       autoRoutineBtn.addEventListener('click', () => {
         autoRoutine = !autoRoutine;
         autoRoutineBtn.classList.toggle('active', autoRoutine);
-        if (autoRoutine && clipMap.graze_cycle && clipMap.look_180 && clipMap.walk) {
-          enterRoutinePhase('GRAZE');
+        if (autoRoutine && (clipMap.fan_display || clipMap.graze_cycle) && clipMap.look_180 && clipMap.walk) {
+          enterRoutinePhase('PRIMARY');
         } else {
           statPhase.textContent = 'MANUAL';
         }
@@ -552,12 +565,15 @@
         if (isPlaying) {
           if (mixer) mixer.update(dt);
 
-          if (autoRoutine && currentModel && clipMap.graze_cycle && clipMap.look_180 && clipMap.walk) {
+          const hasPrimary = Boolean(clipMap.fan_display || clipMap.graze_cycle);
+          if (autoRoutine && currentModel && hasPrimary && clipMap.look_180 && clipMap.walk) {
             routine.timer += dt;
-            if (routine.phase === 'GRAZE') {
-              if (routine.timer >= 4.5) enterRoutinePhase('LOOK_180');
+            const primaryDur = clipMap.fan_display ? 5.0 : 4.5;
+            const lookDur = clipMap.fan_display ? 3.0 : 3.5;
+            if (routine.phase === 'PRIMARY' || routine.phase === 'GRAZE') {
+              if (routine.timer >= primaryDur) enterRoutinePhase('LOOK_180');
             } else if (routine.phase === 'LOOK_180') {
-              if (routine.timer >= 3.5) enterRoutinePhase('TURN_60');
+              if (routine.timer >= lookDur) enterRoutinePhase('TURN_60');
             } else if (routine.phase === 'TURN_60') {
               const turnDur = 1.4;
               const u = Math.min(1, routine.timer / turnDur);
@@ -571,7 +587,7 @@
               routine.walkedDist += stepDist;
               statWalked.textContent = `${routine.walkedDist.toFixed(1)} / ${routine.targetWalkDist.toFixed(1)} sq`;
               if (routine.walkedDist >= routine.targetWalkDist - 0.01) {
-                enterRoutinePhase('GRAZE');
+                enterRoutinePhase('PRIMARY');
               }
             }
 
@@ -594,7 +610,7 @@
       }
       animate();
 
-      loadModel('./models/spotted_deer.glb?v=5');
+      loadModel('./models/peacock.glb?v=3');
     })();
   </script>
 </body>

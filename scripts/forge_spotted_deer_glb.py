@@ -156,17 +156,78 @@ def build_chital_pbr_textures(size=1024):
 
     col = col * (1.0 - spot_mask[:, :, None]) + spot_color[None, None, :] * spot_mask[:, :, None]
 
+    # Blend REAL photographic Chital fur & spotted coat from assets-hq/fauna-flora/spotted_deer.jpg!
+    photo_path = os.path.join(REPO_ROOT, "assets-hq", "fauna-flora", "spotted_deer.jpg")
+    photo_fur_detail = None
+    if os.path.exists(photo_path):
+        src_img = bpy.data.images.load(photo_path, check_existing=True)
+        sw, sh = src_img.size[0], src_img.size[1]
+        arr = np.array(src_img.pixels[:], dtype=np.float32).reshape((sh, sw, 4))[:, :, :3]
+        # Crop strictly inside the sunlit spotted Chital flank (Blender bottom-up rows: y_bl 0.39..0.56, x 0.24..0.52)
+        y0, y1 = int(sh * 0.39), int(sh * 0.56)
+        x0, x1 = int(sw * 0.24), int(sw * 0.52)
+        flank = arr[y0:y1, x0:x1, :].copy()
+        # Dilate any stray dark background pixels outward so zero black ever bleeds onto the deer
+        lum_f = flank.mean(axis=2)
+        valid = lum_f > 0.09
+        if not np.all(valid) and np.any(valid):
+            mean_rgb = flank[valid].mean(axis=0)
+            flank[~valid] = mean_rgb
+        # Seamless mirror-tile the flank patch into (size, size) using fast nearest/bilinear numpy index map
+        fh, fw = flank.shape[0], flank.shape[1]
+        tile_y = np.abs(((np.linspace(0, 2.0, size, endpoint=False) + 0.0) % 2.0) - 1.0)
+        tile_x = np.abs(((np.linspace(0, 2.0, size, endpoint=False) + 0.0) % 2.0) - 1.0)
+        iy = np.clip((tile_y * (fh - 1)).astype(np.int32), 0, fh - 1)
+        ix = np.clip((tile_x * (fw - 1)).astype(np.int32), 0, fw - 1)
+        flank_tile = flank[iy[:, None], ix[None, :], :]
+
+        # Extract unspotted golden-fawn fur grain from neck/shoulder (y_bl 0.45..0.56, x 0.56..0.64)
+        ny0, ny1 = int(sh * 0.45), int(sh * 0.56)
+        nx0, nx1 = int(sw * 0.56), int(sw * 0.64)
+        smooth_fur = arr[ny0:ny1, nx0:nx1, :].copy()
+        sf_lum = smooth_fur.mean(axis=2)
+        sf_valid = sf_lum > 0.12
+        if np.any(sf_valid):
+            if not np.all(sf_valid):
+                smooth_fur[~sf_valid] = smooth_fur[sf_valid].mean(axis=0)
+            sfh, sfw = smooth_fur.shape[0], smooth_fur.shape[1]
+            siy = np.clip((tile_y * (sfh - 1)).astype(np.int32), 0, sfh - 1)
+            six = np.clip((tile_x * (sfw - 1)).astype(np.int32), 0, sfw - 1)
+            fur_tile = smooth_fur[siy[:, None], six[None, :], :]
+        else:
+            fur_tile = col.copy()
+
+        # Blend real photographic spotted flank over upper torso/haunches/shoulders (U 0.05..0.64, V 0.46..0.77)
+        flank_u = np.clip(1.0 - np.abs(u - 0.34) / 0.31, 0.0, 1.0)
+        flank_v = np.clip((v - 0.45) / 0.09, 0.0, 1.0) * np.clip((0.79 - v) / 0.07, 0.0, 1.0)
+        flank_mask = np.clip(flank_u * flank_v * 1.15, 0.0, 1.0)
+
+        # Warm the photographic fur slightly to match sunlit sRGB balance & blend onto coat
+        photo_warm = np.clip(flank_tile * 1.08, 0.0, 1.0)
+        fur_warm = np.clip(fur_tile * 1.06, 0.0, 1.0)
+        # Keep cream belly & dark hooves/muzzle clean while injecting authentic fur texture everywhere else
+        fur_body_mask = np.clip(1.0 - belly_blend * 0.68 - muzzle_m * 0.5, 0.25, 0.72)
+        col = col * (1.0 - fur_body_mask[:, :, None] * 0.48) + fur_warm * (fur_body_mask[:, :, None] * 0.48)
+        col = col * (1.0 - flank_mask[:, :, None] * 0.85) + photo_warm * (flank_mask[:, :, None] * 0.85)
+
+        # Derive fine photographic fur relief height from luminance for real tangent-space normal map!
+        photo_fur_detail = (0.299 * col[:, :, 0] + 0.587 * col[:, :, 1] + 0.114 * col[:, :, 2]).astype(np.float32)
+        bpy.data.images.remove(src_img)
+
     # Subtle velvety fur variation so the golden-fawn coat reads smooth & lifelike at 10-15 ft
-    col = np.clip(col + fur_noise[:, :, None] * 0.022, 0.0, 1.0)
+    col = np.clip(col + fur_noise[:, :, None] * 0.015, 0.0, 1.0)
 
     # Roughness map (smooth matte-satin coat 0.62..0.82, slightly smoother across spots)
-    rough = np.clip(0.74 + fur_noise * 0.05 - spot_mask * 0.06, 0.60, 0.84)
+    rough = np.clip(0.74 + fur_noise * 0.04 - spot_mask * 0.05, 0.60, 0.84)
 
-    # Real Tangent-Space Normal Map derived via finite differences (dx, dy -> (-dx, -dy, 1.0))!
+    # Real Tangent-Space Normal Map derived from photographic fur luminance + smooth coat variation!
     # Neutral flat = (0.5, 0.5, 1.0) lavender-blue — 100% compatible with Khronos glTF-Blender-IO normalTexture!
-    height = np.clip(0.5 + fur_noise * 0.08 + spot_mask * 0.03, 0.0, 1.0).astype(np.float32)
-    dx = (np.roll(height, -1, axis=1) - np.roll(height, 1, axis=1)) * 1.4
-    dy = (np.roll(height, -1, axis=0) - np.roll(height, 1, axis=0)) * 1.4
+    if photo_fur_detail is not None:
+        height = np.clip(photo_fur_detail * 0.55 + 0.22 + fur_noise * 0.04, 0.0, 1.0).astype(np.float32)
+    else:
+        height = np.clip(0.5 + fur_noise * 0.08 + spot_mask * 0.03, 0.0, 1.0).astype(np.float32)
+    dx = (np.roll(height, -1, axis=1) - np.roll(height, 1, axis=1)) * 1.15
+    dy = (np.roll(height, -1, axis=0) - np.roll(height, 1, axis=0)) * 1.15
     nx = -dx
     ny = -dy
     nz = np.ones_like(height)
