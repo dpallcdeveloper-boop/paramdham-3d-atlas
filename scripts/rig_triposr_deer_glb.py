@@ -242,8 +242,44 @@ def height_to_tangent_normal(height, strength=0.14):
     return np.stack([(nx / nlen) * 0.5 + 0.5, (ny / nlen) * 0.5 + 0.5, (nz / nlen) * 0.5 + 0.5], axis=-1).astype(np.float32)
 
 
-def dilate_foreground_rgb(rgb, mask, passes=36):
-    """Iterative 8-neighbor morphological dilation into black background so borders never bleed black."""
+def compute_head_frame(verts):
+    """Compute exact symmetrical head-local orthonormal frame aligned to the sculpted eye sockets (+34 deg)."""
+    # Visually verified on clay_front_r30.png: exact face symmetry axis sits at yaw = +34 deg!
+    fwd_h = Vector((math.sin(math.radians(34.0)), math.cos(math.radians(34.0)), 0.0)).normalized()
+    up_h = Vector((0.0, 0.0, 1.0))
+    right_h = fwd_h.cross(up_h).normalized()
+
+    crown_pts = [v.co.copy() for v in verts if 1.36 <= v.co.z <= 1.41 and v.co.y > 0.36 and abs(v.co.x) < 0.14]
+    crown = sum(crown_pts, Vector()) / len(crown_pts) if crown_pts else Vector((0.006, 0.490, 1.375))
+    crown.z = 1.375
+
+    # Real sculpted nose tip along +34 deg axis in z=1.13..1.20
+    nose_cands = [(v.index, v.co.copy()) for v in verts if 1.13 <= v.co.z <= 1.20 and v.co.y > 0.50]
+    nose_cands.sort(key=lambda item: (item[1] - crown).dot(fwd_h), reverse=True)
+    snout_indices = [idx for idx, _ in nose_cands[:12]]
+    nose_tip = sum((p for _, p in nose_cands[:6]), Vector()) / min(6, len(nose_cands)) if nose_cands else Vector((0.125, 0.635, 1.158))
+    return crown, nose_tip, fwd_h, right_h, up_h, snout_indices
+
+
+def erode_mask(mask, passes=5):
+    """8-neighbor binary foreground erosion to strip dark #000000 halo pixels before dilation."""
+    out = mask.copy()
+    shifts = [(-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (-1, 1), (1, -1), (1, 1)]
+    for _ in range(passes):
+        nxt = out.copy()
+        for dy, dx in shifts:
+            s = np.roll(np.roll(out, dy, axis=0), dx, axis=1)
+            if dy == -1: s[-1, :] = False
+            elif dy == 1: s[0, :] = False
+            if dx == -1: s[:, -1] = False
+            elif dx == 1: s[:, 0] = False
+            nxt &= s
+        out = nxt
+    return out
+
+
+def dilate_foreground_rgb(rgb, mask, passes=44):
+    """Iterative 8-neighbor morphological dilation into background so borders never bleed black/white."""
     out = rgb.copy()
     valid = mask.copy()
     shifts = [(-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (-1, 1), (1, -1), (1, 1)]
@@ -295,19 +331,27 @@ def project_raw_to_photo_uv(rx, ry, rz, proj, fg_box, w, h):
 
 
 def bake_photo_projected_pbr(obj, norm_to_raw, tex_size=1024):
-    # 1. Load real spotted_deer.jpg & dilate foreground 36 passes into black background
+    # 1. Load real spotted_deer.jpg, erode 4-5px (ZERO #000000 bleed on forelegs/edges!) & dilate 44 passes
     photo_src = bpy.data.images.load(PHOTO_JPG)
     pw, ph = photo_src.size
     photo_rgba = np.array(photo_src.pixels[:], dtype=np.float32).reshape((ph, pw, 4))
     photo_rgb = np.clip(photo_rgba[:, :, :3], 0.0, 1.0)
-    fg_mask = photo_rgb.max(axis=2) > 0.085
-    ys_fg, xs_fg = np.where(fg_mask)
+    fg_raw = photo_rgb.max(axis=2) > 0.085
+    # 5 px erosion on body/head/upper legs; 4 px erosion in thin lower-leg band so cannon bones keep solid fur core
+    fg_e4 = erode_mask(fg_raw, passes=4)
+    fg_e5 = erode_mask(fg_raw, passes=5)
+    leg_band = np.arange(ph)[:, None] < int(0.45 * ph)
+    fg_mask = np.where(leg_band, fg_e4, fg_e5)
+    # Fallback guard: if erosion strips any isolated thin row pixel completely, keep fg_e2
+    if fg_mask.sum() < 0.5 * fg_raw.sum():
+        fg_mask = erode_mask(fg_raw, passes=3)
+    ys_fg, xs_fg = np.where(fg_raw)
     fg_box = {"x0": float(xs_fg.min()), "x1": float(xs_fg.max()), "y0": float(ys_fg.min()), "y1": float(ys_fg.max())}
     photo_mean = photo_rgb[fg_mask].mean(axis=0)
     photo_std = photo_rgb[fg_mask].std(axis=0) + 1e-5
-    print(f"Photo loaded: {pw}x{ph} fg=({xs_fg.min()}..{xs_fg.max()}, {ys_fg.min()}..{ys_fg.max()}) mean={photo_mean.round(3).tolist()}")
+    print(f"Photo loaded: {pw}x{ph} eroded fg={fg_mask.sum()}/{fg_raw.sum()} mean={photo_mean.round(3).tolist()}")
 
-    dilated_rgb = dilate_foreground_rgb(photo_rgb, fg_mask, passes=36)
+    dilated_rgb = dilate_foreground_rgb(photo_rgb, fg_mask, passes=44)
     dil_img = bpy.data.images.new("Photo_Dilated", width=pw, height=ph, alpha=False, float_buffer=False)
     dil_img.colorspace_settings.name = 'sRGB'
     dil_rgba = np.ones((ph, pw, 4), dtype=np.float32)
@@ -326,13 +370,13 @@ def bake_photo_projected_pbr(obj, norm_to_raw, tex_size=1024):
     bpy.ops.uv.smart_project(angle_limit=math.radians(66.0), island_margin=0.012, scale_to_bounds=True)
     bpy.ops.object.mode_set(mode='OBJECT')
 
-    # 3. Compute exact smooth spine centerline x_mid(y) for mirrored left-side projection
+    # 3. Compute exact smooth spine centerline x_mid(y) for torso/flank projection (100% untouched!)
     torso_xs = [v.co.x for v in obj.data.vertices if 0.68 <= v.co.z <= 1.02 and v.co.y < 0.28]
     x_torso = float(np.median(torso_xs)) if torso_xs else 0.0
     x_head = norm_to_raw["x_head"]
     proj = norm_to_raw["proj"]
 
-    # Build temporary PhotoUV_R, PhotoUV_L layers + BlendMask color attribute
+    # Build temporary PhotoUV_R, PhotoUV_L layers + BlendMask + Head/Antler/Gloss attributes
     obj.data.uv_layers.new(name="PhotoUV_R")
     obj.data.uv_layers.new(name="PhotoUV_L")
     uv_r = obj.data.uv_layers["PhotoUV_R"]
@@ -360,12 +404,133 @@ def bake_photo_projected_pbr(obj, norm_to_raw, tex_size=1024):
         wb = max(0.0, 1.0 - wr - wl)
         blend_attr.data[v.index].color = (wr, wl, wb, 1.0)
 
-    color_attr_name = mesh.color_attributes[0].name if len(mesh.color_attributes) > 0 and mesh.color_attributes[0].name != "BlendMask" else "Color"
+    # Head-local orthonormal frame & clean symmetrical Chital face + bone antler gradient + gloss mask
+    crown, nose_tip, fwd_h, right_h, up_h, _ = compute_head_frame(verts)
+    print(f"Head ortho frame: crown={tuple(round(c,3) for c in crown)} nose={tuple(round(c,3) for c in nose_tip)} fwd_h=({fwd_h.x:+.3f},{fwd_h.y:+.3f}) yaw={math.degrees(math.atan2(fwd_h.x, fwd_h.y)):+.1f} deg")
 
-    # Helper to run instant 1-sample Cycles EMIT bake onto primary UVMap
-    def bake_emit_to_array(label, build_nodes_fn):
-        img = bpy.data.images.new(label, width=tex_size, height=tex_size, alpha=False, float_buffer=False)
-        img.colorspace_settings.name = 'sRGB'
+    head_col_attr = mesh.color_attributes.new(name="HeadColor", type='FLOAT_COLOR', domain='POINT')
+    reg_mask_attr = mesh.color_attributes.new(name="RegionMask", type='FLOAT_COLOR', domain='POINT')
+    gloss_attr = mesh.color_attributes.new(name="GlossMask", type='FLOAT_COLOR', domain='POINT')
+
+    fur_base = np.array([0.48, 0.34, 0.21], dtype=np.float32)
+    fur_dark = np.array([0.24, 0.16, 0.10], dtype=np.float32)
+    fur_cheek = np.array([0.56, 0.42, 0.28], dtype=np.float32)
+    fur_white = np.array([0.84, 0.78, 0.70], dtype=np.float32)
+    ear_inner = np.array([0.68, 0.55, 0.47], dtype=np.float32)
+    ear_outer = np.array([0.38, 0.26, 0.16], dtype=np.float32)
+    nose_col = np.array([0.08, 0.075, 0.075], dtype=np.float32)
+    eye_col = np.array([0.025, 0.022, 0.022], dtype=np.float32)
+    eye_rim = np.array([0.62, 0.49, 0.34], dtype=np.float32)
+    ant_base = np.array([0.24, 0.17, 0.11], dtype=np.float32)
+    ant_mid = np.array([0.46, 0.36, 0.25], dtype=np.float32)
+    ant_tip = np.array([0.76, 0.69, 0.56], dtype=np.float32)
+
+    nose_z = nose_tip.z
+    nose_f = (nose_tip - crown).dot(fwd_h)
+
+    for v in verts:
+        p = v.co
+        n = v.normal
+        d = p - crown
+        r_loc = d.dot(right_h)
+        f_loc = d.dot(fwd_h)
+        ar = abs(r_loc)
+        nf = n.dot(fwd_h)
+
+        # Region masks (leave torso & spotted flanks 100% untouched!)
+        # head_mask smoothly transitions across upper neck/jawline below z=1.12..1.20
+        m_head_z = smoothstep(1.11, 1.19, p.z)
+        m_head_f = smoothstep(-0.11, 0.02, f_loc)
+        m_head = m_head_z * m_head_f
+        # Extend slightly onto throat/muzzle tip underside where z=1.08..1.18, f_loc > 0.08
+        m_muzzle = smoothstep(1.06, 1.12, p.z) * smoothstep(0.06, 0.12, f_loc)
+        head_mask = max(m_head, m_muzzle)
+
+        # Antler mask strictly above skull pedicles, EXCLUDING outer ears!
+        is_ear_zone = (p.z < 1.435) and (ar > 0.115)
+        antler_mask = 0.0 if is_ear_zone else smoothstep(1.365, 1.402, p.z)
+
+        # Gloss mask (R=glossiness 0..1 on eyes, wet nose tip, hooves; G=is_antler roughness tag)
+        hoof_gloss = 1.0 - smoothstep(0.055, 0.085, p.z)
+        gloss = hoof_gloss
+
+        if antler_mask > 0.5:
+            t = max(0.0, min(1.0, (p.z - 1.37) / (1.83 - 1.37)))
+            if t < 0.45:
+                u = t / 0.45
+                col = ant_base * (1.0 - u) + ant_mid * u
+            else:
+                u = (t - 0.45) / 0.55
+                col = ant_mid * (1.0 - u) + ant_tip * u
+            # Subtle ±3% longitudinal keratin grain (ZERO side-projected pixels!)
+            grain = 0.97 + 0.03 * math.sin(r_loc * 110.0 + f_loc * 95.0)
+            col = np.clip(col * grain, 0.0, 1.0)
+            head_col_attr.data[v.index].color = (float(col[0]), float(col[1]), float(col[2]), 1.0)
+            reg_mask_attr.data[v.index].color = (0.0, 0.0, float(antler_mask), 1.0)
+            gloss_attr.data[v.index].color = (0.0, float(antler_mask), 0.0, 1.0)
+            continue
+
+        # Smooth symmetrical Chital head shading in exact head-local frame
+        col = fur_base.copy()
+        # Slightly warmer fawn cheeks/muzzle bridge sides
+        cheek_w = smoothstep(0.015, 0.075, ar) * smoothstep(1.18, 1.29, p.z) * (1.0 - smoothstep(1.30, 1.36, p.z))
+        col = col * (1.0 - 0.35 * cheek_w) + fur_cheek * (0.35 * cheek_w)
+
+        # Symmetrical darker russet-umber forehead brow V-stripe between pedicles down to nose bridge
+        brow_w = (1.0 - smoothstep(0.016, 0.048, ar)) * smoothstep(1.24, 1.34, p.z) * smoothstep(-0.02, 0.07, f_loc)
+        col = col * (1.0 - 0.72 * brow_w) + fur_dark * (0.72 * brow_w)
+        # Subtle darker nose bridge center line
+        bridge_w = (1.0 - smoothstep(0.008, 0.026, ar)) * smoothstep(1.17, 1.24, p.z) * (1.0 - smoothstep(1.24, 1.30, p.z)) * smoothstep(0.10, 0.16, f_loc)
+        col = col * (1.0 - 0.30 * bridge_w) + fur_dark * (0.30 * bridge_w)
+
+        # Crisp creamy-white chin, lower muzzle lip, and upper throat bib
+        chin_w = (1.0 - smoothstep(0.028, 0.075, ar)) * (1.0 - smoothstep(1.12, 1.20, p.z)) * smoothstep(-0.08, 0.14, f_loc) * smoothstep(-0.15, -0.65, n.z)
+        bib_w = (1.0 - smoothstep(0.028, 0.072, ar)) * (1.0 - smoothstep(1.13, 1.22, p.z)) * smoothstep(-0.02, 0.10, f_loc) * smoothstep(0.05, 0.65, nf)
+        white_w = min(1.0, max(chin_w, bib_w * 0.78))
+        col = col * (1.0 - white_w) + fur_white * white_w
+
+        # Symmetrical ears (soft pink-cream inner hollow, warm chestnut outer back, subtle dark rim)
+        if ar > 0.085 and p.z >= 1.255:
+            ear_w = smoothstep(0.085, 0.115, ar) * smoothstep(1.255, 1.295, p.z)
+            in_front = smoothstep(0.12, 0.48, nf)
+            e_col = ear_outer * (1.0 - in_front) + ear_inner * in_front
+            # Darken outer ear tip rim slightly
+            rim = smoothstep(0.16, 0.22, ar) * (1.0 - in_front * 0.6)
+            e_col = e_col * (1.0 - 0.35 * rim) + fur_dark * (0.35 * rim)
+            col = col * (1.0 - ear_w) + e_col * ear_w
+
+        # EXACTLY ONE centered wet dark charcoal nose right on the sculpted nose_tip!
+        d_nose = math.sqrt((r_loc / 0.032) ** 2 + ((p.z - nose_z) / 0.028) ** 2)
+        nose_w = (1.0 - smoothstep(0.65, 1.08, d_nose)) * smoothstep(nose_f - 0.075, nose_f - 0.025, f_loc)
+        if nose_w > 0.01:
+            col = col * (1.0 - nose_w) + nose_col * nose_w
+            gloss = max(gloss, nose_w * 0.92)
+
+        # TWO perfectly symmetrical glossy dark eyes on left & right sculpted eye sockets!
+        d_eye = math.sqrt(((ar - 0.056) / 0.016) ** 2 + ((p.z - 1.280) / 0.015) ** 2)
+        eye_gate = smoothstep(0.035, 0.085, f_loc) * smoothstep(0.05, 0.40, nf)
+        rim_w = (1.0 - smoothstep(1.05, 1.75, d_eye)) * eye_gate
+        eye_w = (1.0 - smoothstep(0.55, 1.05, d_eye)) * eye_gate
+        if rim_w > 0.01:
+            col = col * (1.0 - rim_w * 0.65) + eye_rim * (rim_w * 0.65)
+        if eye_w > 0.01:
+            col = col * (1.0 - eye_w) + eye_col * eye_w
+            gloss = max(gloss, eye_w)
+
+        # Blend pure solid antler bone gradient smoothly into antler base pixels just below z=1.402
+        if antler_mask > 0.0:
+            col = col * (1.0 - antler_mask) + ant_base * antler_mask
+
+        head_col_attr.data[v.index].color = (float(col[0]), float(col[1]), float(col[2]), 1.0)
+        reg_mask_attr.data[v.index].color = (float(head_mask), 0.0, float(antler_mask), 1.0)
+        gloss_attr.data[v.index].color = (float(gloss), float(antler_mask), 0.0, 1.0)
+
+    color_attr_name = mesh.color_attributes[0].name if len(mesh.color_attributes) > 0 and mesh.color_attributes[0].name not in ("BlendMask", "HeadColor", "RegionMask", "GlossMask") else "Color"
+
+    # Helper to run instant 1-sample Cycles EMIT bake onto primary UVMap (float_buffer=True for exact linear/coord bakes!)
+    def bake_emit_to_array(label, build_nodes_fn, colorspace='sRGB', float_buf=False):
+        img = bpy.data.images.new(label, width=tex_size, height=tex_size, alpha=False, float_buffer=float_buf)
+        img.colorspace_settings.name = colorspace
         mat = bpy.data.materials.new(f"Tmp_{label}")
         mat.use_nodes = True
         nt = mat.node_tree
@@ -397,7 +562,7 @@ def bake_photo_projected_pbr(obj, norm_to_raw, tex_size=1024):
         arr = np.array(img.pixels[:], dtype=np.float32).reshape((tex_size, tex_size, 4))[:, :, :3].copy()
         bpy.data.materials.remove(mat)
         bpy.data.images.remove(img)
-        return np.clip(arr, 0.0, 1.0)
+        return arr if float_buf else np.clip(arr, 0.0, 1.0)
 
     def make_photo_nodes(uv_name):
         def _fn(nt):
@@ -416,11 +581,38 @@ def bake_photo_projected_pbr(obj, norm_to_raw, tex_size=1024):
             return vc.outputs["Color"]
         return _fn
 
+    # Encode exact head-local position (r, f, z) and normals into float attributes for RAZOR-SHARP 1024x1024 per-pixel painting!
+    # Also compute dorsal spine mask in BlendMask.B/extra attr so eroded padding never creates zebra stripes on the back!
+    loc_attr = mesh.color_attributes.new(name="HeadLoc", type='FLOAT_COLOR', domain='POINT')
+    nrm_attr = mesh.color_attributes.new(name="HeadNrm", type='FLOAT_COLOR', domain='POINT')
+    dors_attr = mesh.color_attributes.new(name="DorsalMask", type='FLOAT_COLOR', domain='POINT')
+    for v in verts:
+        p = v.co
+        n = v.normal
+        d = p - crown
+        # Encode signed local coords & normals into [0..1] so ShaderNodeVertexColor NEVER clamps negatives to 0!
+        loc_attr.data[v.index].color = (
+            float(np.clip(0.5 + d.dot(right_h), 0.0, 1.0)),
+            float(np.clip(0.5 + d.dot(fwd_h), 0.0, 1.0)),
+            float(np.clip(0.5 * p.z, 0.0, 1.0)),
+            1.0,
+        )
+        nrm_attr.data[v.index].color = (
+            float(np.clip(0.5 + 0.5 * n.dot(right_h), 0.0, 1.0)),
+            float(np.clip(0.5 + 0.5 * n.dot(fwd_h), 0.0, 1.0)),
+            float(np.clip(0.5 + 0.5 * n.z, 0.0, 1.0)),
+            1.0,
+        )
+        dm = smoothstep(0.55, 0.88, n.z) * smoothstep(0.84, 0.96, p.z) * (1.0 - smoothstep(0.32, 0.44, p.y))
+        dors_attr.data[v.index].color = (float(dm), 0.0, 0.0, 1.0)
+
     alb_r = bake_emit_to_array("Bake_R", make_photo_nodes("PhotoUV_R"))
     alb_l = bake_emit_to_array("Bake_L", make_photo_nodes("PhotoUV_L"))
     alb_vc = bake_emit_to_array("Bake_VC", make_vc_nodes(color_attr_name))
-    mask_rgb = bake_emit_to_array("Bake_Mask", make_vc_nodes("BlendMask"))
-    print(f"Bake stats: dil_img std={dilated_rgb.std():.3f} | alb_r mean={alb_r.mean((0,1)).round(3).tolist()} std={alb_r.std():.3f} | alb_l std={alb_l.std():.3f} | alb_vc mean={alb_vc.mean((0,1)).round(3).tolist()} std={alb_vc.std():.3f} | mask mean={mask_rgb.mean((0,1)).round(3).tolist()} std={mask_rgb.std():.3f}")
+    mask_rgb = bake_emit_to_array("Bake_Mask", make_vc_nodes("BlendMask"), colorspace='Non-Color', float_buf=True)
+    h_loc = bake_emit_to_array("Bake_HLoc", make_vc_nodes("HeadLoc"), colorspace='Non-Color', float_buf=True)
+    h_nrm = bake_emit_to_array("Bake_HNrm", make_vc_nodes("HeadNrm"), colorspace='Non-Color', float_buf=True)
+    dors_rgb = bake_emit_to_array("Bake_Dors", make_vc_nodes("DorsalMask"), colorspace='Non-Color', float_buf=True)
 
     # Histogram-match TripoSR vertex color (narrow seam) straight to real spotted_deer.jpg chestnut RGB!
     valid_vc = alb_vc.max(axis=2) > 0.02
@@ -431,31 +623,140 @@ def bake_photo_projected_pbr(obj, norm_to_raw, tex_size=1024):
     else:
         vc_cal = np.full_like(alb_vc, photo_mean)
 
-    # Blend R (right photo), L (mirrored left photo), and B (narrow spine/belly/rump seam)
-    wr = mask_rgb[:, :, 0:1]
-    wl = mask_rgb[:, :, 1:2]
-    wb = mask_rgb[:, :, 2:3]
+    # Torso/leg blend (100% untouched camera-matched spotted coat, 4-5px eroded!)
+    wr = np.clip(mask_rgb[:, :, 0:1], 0.0, 1.0)
+    wl = np.clip(mask_rgb[:, :, 1:2], 0.0, 1.0)
+    wb = np.clip(mask_rgb[:, :, 2:3], 0.0, 1.0)
     wsum = wr + wl + wb + 1e-6
     seam_rgb = 0.45 * (0.5 * alb_r + 0.5 * alb_l) + 0.55 * vc_cal
-    rgb = (wr * alb_r + wl * alb_l + wb * seam_rgb) / wsum
+    body_rgb = (wr * alb_r + wl * alb_l + wb * seam_rgb) / wsum
+    body_rgb = np.clip((body_rgb ** 1.04) * 1.02, 0.0, 1.0)
+    blum = (0.299 * body_rgb[:, :, 0] + 0.587 * body_rgb[:, :, 1] + 0.114 * body_rgb[:, :, 2])[:, :, None]
+    body_rgb = np.clip(blum + (body_rgb - blum) * 1.08, 0.0, 1.0)
 
-    # Rich warm-chestnut polish (NO bleaching!): slight contrast + gentle saturation lift
-    rgb = np.clip((rgb ** 1.04) * 1.02, 0.0, 1.0)
-    lum = (0.299 * rgb[:, :, 0] + 0.587 * rgb[:, :, 1] + 0.114 * rgb[:, :, 2])[:, :, None]
-    rgb = np.clip(lum + (rgb - lum) * 1.08, 0.0, 1.0)
-    print(f"Final baked Chital Albedo mean RGB={rgb[valid_vc].mean(axis=0).round(3).tolist()} (target photo={photo_mean.round(3).tolist()})")
+    # Clean dark-russet Chital dorsal spine ridge (eliminates zebra-striped dilation padding on back!)
+    dm_px = np.clip(dors_rgb[:, :, 0:1], 0.0, 1.0)
+    dorsal_col = np.array([0.24, 0.145, 0.08], dtype=np.float32)
+    body_rgb = body_rgb * (1.0 - dm_px * 0.88) + dorsal_col * (dm_px * 0.88)
 
-    # Pack final Chital_Albedo, matte-satin Roughness & gentle Tangent Normal
+    # --- Per-pixel RAZOR-SHARP Chital Head + Eyes + Nose + Bone Antlers (direct sRGB, ZERO double-gamma!) ---
+    def ss(e0, e1, x):
+        t = np.clip((x - e0) / (e1 - e0 + 1e-8), 0.0, 1.0)
+        return t * t * (3.0 - 2.0 * t)
+
+    rl = h_loc[:, :, 0] - 0.5
+    fl = h_loc[:, :, 1] - 0.5
+    zl = h_loc[:, :, 2] * 2.0
+    ar = np.abs(rl)
+    nf = (h_nrm[:, :, 1] - 0.5) * 2.0
+    nz = (h_nrm[:, :, 2] - 0.5) * 2.0
+
+    # Exact sRGB Chital colors matched seamlessly to the rich russet-chestnut neck & photo!
+    c_fur = np.array([0.46, 0.31, 0.18], dtype=np.float32)
+    c_cheek = np.array([0.55, 0.39, 0.24], dtype=np.float32)
+    c_dark = np.array([0.20, 0.13, 0.08], dtype=np.float32)
+    c_white = np.array([0.84, 0.78, 0.69], dtype=np.float32)
+    c_ear_in = np.array([0.66, 0.50, 0.41], dtype=np.float32)
+    c_ear_out = np.array([0.33, 0.22, 0.13], dtype=np.float32)
+    c_nose = np.array([0.07, 0.065, 0.065], dtype=np.float32)
+    c_eye = np.array([0.02, 0.018, 0.018], dtype=np.float32)
+    c_eye_hi = np.array([0.62, 0.64, 0.68], dtype=np.float32)
+    c_eye_rim = np.array([0.60, 0.45, 0.31], dtype=np.float32)
+    c_ab = np.array([0.22, 0.15, 0.09], dtype=np.float32)
+    c_am = np.array([0.44, 0.34, 0.23], dtype=np.float32)
+    c_at = np.array([0.75, 0.68, 0.55], dtype=np.float32)
+
+    head_px = np.broadcast_to(c_fur, (tex_size, tex_size, 3)).copy()
+    g_mask = (1.0 - ss(0.055, 0.085, zl))  # glossy hooves
+
+    # Warm cheeks / jaw sides
+    cw = (ss(0.018, 0.075, ar) * ss(1.18, 1.28, zl) * (1.0 - ss(1.30, 1.36, zl)))[:, :, None]
+    head_px = head_px * (1.0 - 0.38 * cw) + c_cheek * (0.38 * cw)
+
+    # Dark forehead brow V-stripe + subtle nose bridge stripe
+    bw = ((1.0 - ss(0.016, 0.046, ar)) * ss(1.24, 1.34, zl) * ss(-0.02, 0.07, fl))[:, :, None]
+    head_px = head_px * (1.0 - 0.72 * bw) + c_dark * (0.72 * bw)
+    brw = ((1.0 - ss(0.008, 0.026, ar)) * ss(1.17, 1.24, zl) * (1.0 - ss(1.24, 1.30, zl)) * ss(0.10, 0.16, fl))[:, :, None]
+    head_px = head_px * (1.0 - 0.34 * brw) + c_dark * (0.34 * brw)
+
+    # Crisp creamy-white chin, lower muzzle lip, and upper throat bib
+    chw = (1.0 - ss(0.026, 0.072, ar)) * (1.0 - ss(1.11, 1.19, zl)) * ss(-0.08, 0.14, fl) * ss(-0.15, -0.62, nz)
+    bbw = (1.0 - ss(0.026, 0.068, ar)) * (1.0 - ss(1.13, 1.21, zl)) * ss(-0.02, 0.10, fl) * ss(0.05, 0.65, nf)
+    ww = np.clip(np.maximum(chw, bbw * 0.80), 0.0, 1.0)[:, :, None]
+    head_px = head_px * (1.0 - ww) + c_white * ww
+
+    # Symmetrical ears (soft pink-cream inner hollow, rich dark-chestnut outer back, dark rim)
+    ew = (ss(0.085, 0.115, ar) * ss(1.255, 1.295, zl) * (1.0 - ss(1.425, 1.46, zl)))[:, :, None]
+    in_f = ss(0.12, 0.45, nf)[:, :, None]
+    ecol = c_ear_out * (1.0 - in_f) + c_ear_in * in_f
+    erim = (ss(0.16, 0.22, ar)[:, :, None]) * (1.0 - in_f * 0.55)
+    ecol = ecol * (1.0 - 0.40 * erim) + c_dark * (0.40 * erim)
+    head_px = head_px * (1.0 - ew) + ecol * ew
+
+    # EXACTLY ONE razor-sharp wet dark charcoal nose + two subtle nostrils on nose_tip!
+    nose_r = (nose_tip - crown).dot(right_h)
+    dn = np.sqrt(((rl - nose_r) / 0.027) ** 2 + ((zl - (nose_z + 0.008)) / 0.023) ** 2)
+    nw = (1.0 - ss(0.70, 1.02, dn)) * ss(nose_f - 0.068, nose_f - 0.022, fl)
+    head_px = head_px * (1.0 - nw[:, :, None]) + c_nose * nw[:, :, None]
+    g_mask = np.maximum(g_mask, nw * 0.94)
+    # Soft darker nostrils
+    dnst = np.sqrt(((np.abs(rl - nose_r) - 0.010) / 0.0045) ** 2 + ((zl - (nose_z + 0.006)) / 0.004) ** 2)
+    nstw = (1.0 - ss(0.6, 1.0, dnst)) * ss(nose_f - 0.045, nose_f - 0.015, fl)
+    head_px = head_px * (1.0 - nstw[:, :, None]) + c_eye * nstw[:, :, None]
+
+    # TWO razor-sharp perfectly symmetrical glossy dark eyes on left & right sculpted eye sockets!
+    # Relaxed lateral normal gate so BOTH front-facing AND slightly side-angled eye sockets render identically!
+    de = np.sqrt(((ar - 0.066) / 0.0155) ** 2 + ((zl - 1.286) / 0.0145) ** 2)
+    egate = ss(0.010, 0.050, fl) * ss(-0.35, 0.12, nf)
+    rmw = (1.0 - ss(1.08, 1.65, de)) * egate
+    eyw = (1.0 - ss(0.74, 1.02, de)) * egate
+    head_px = head_px * (1.0 - (rmw * 0.72)[:, :, None]) + c_eye_rim * (rmw * 0.72)[:, :, None]
+    head_px = head_px * (1.0 - eyw[:, :, None]) + c_eye * eyw[:, :, None]
+    g_mask = np.maximum(g_mask, eyw)
+    # Tiny upper-outer specular eye catchlight so deer looks alive!
+    dgl = np.sqrt(((ar - 0.069) / 0.0042) ** 2 + ((zl - 1.291) / 0.0038) ** 2)
+    glw = (1.0 - ss(0.5, 1.0, dgl)) * eyw
+    head_px = head_px * (1.0 - glw[:, :, None]) + c_eye_hi * glw[:, :, None]
+
+    # Clean solid bone/tan antler gradient (direct sRGB!)
+    t_ant = np.clip((zl - 1.37) / (1.83 - 1.37), 0.0, 1.0)
+    u1 = np.clip(t_ant / 0.45, 0.0, 1.0)[:, :, None]
+    u2 = np.clip((t_ant - 0.45) / 0.55, 0.0, 1.0)[:, :, None]
+    ant_px = np.where((t_ant < 0.45)[:, :, None], c_ab * (1.0 - u1) + c_am * u1, c_am * (1.0 - u2) + c_at * u2)
+    grain = (0.97 + 0.03 * np.sin(rl * 120.0 + fl * 105.0))[:, :, None]
+    ant_px = np.clip(ant_px * grain, 0.0, 1.0)
+
+    # Region masks computed cleanly per-pixel from exact local coordinates (zero pink ear bleed on brow tine!)
+    h_m = (ss(1.11, 1.19, zl) * ss(-0.11, 0.02, fl))
+    h_m = np.maximum(h_m, ss(1.06, 1.12, zl) * ss(0.06, 0.12, fl))
+    ear_excl = (zl < 1.390) & (ar > 0.132)
+    a_m = np.where(ear_excl, 0.0, ss(1.360, 1.395, zl))
+    # Keep mask strictly within valid mesh UV area
+    h_m = np.where(valid_vc, h_m, 0.0)
+    a_m = np.where(valid_vc, a_m, 0.0)
+
+    rgb = body_rgb * (1.0 - h_m[:, :, None]) + head_px * h_m[:, :, None]
+    rgb = rgb * (1.0 - a_m[:, :, None]) + ant_px * a_m[:, :, None]
+    print(f"Composited v10b Albedo mean RGB={rgb[valid_vc].mean(axis=0).round(3).tolist()} | head_px={(h_m>0.5).sum()} antler_px={(a_m>0.5).sum()}")
+
+    # Pack final Chital_Albedo (sRGB)
     alb_img = bpy.data.images.new("Chital_Albedo", width=tex_size, height=tex_size, alpha=False, float_buffer=False)
     alb_img.colorspace_settings.name = 'sRGB'
     alb_rgba = np.ones((tex_size, tex_size, 4), dtype=np.float32)
-    alb_rgba[:, :, :3] = rgb
+    alb_rgba[:, :, :3] = np.clip(rgb, 0.0, 1.0)
     alb_img.pixels.foreach_set(alb_rgba.ravel())
     alb_img.pack()
 
-    lum2 = lum[:, :, 0].astype(np.float32)
-    rgh_arr = np.clip(0.84 - (lum2 - 0.35) * 0.10, 0.72, 0.88)
-    nrm_arr = height_to_tangent_normal(lum2, strength=0.14)
+    # Locked PBR Roughness (Non-Color): 0.78 matte fur, 0.58 antlers, 0.12 glossy eyes/nose/hooves!
+    rgh_arr = 0.78 * (1.0 - a_m) + 0.58 * a_m
+    rgh_arr = rgh_arr * (1.0 - g_mask) + 0.12 * g_mask
+    rgh_arr = np.clip(rgh_arr, 0.08, 0.85).astype(np.float32)
+
+    # Pure FLAT NEUTRAL tangent-space normal map (0.5, 0.5, 1.0) — ZERO brightness-to-bump on spotted fur!
+    nrm_arr = np.empty((tex_size, tex_size, 3), dtype=np.float32)
+    nrm_arr[:, :, 0] = 0.5
+    nrm_arr[:, :, 1] = 0.5
+    nrm_arr[:, :, 2] = 1.0
 
     def pack_np(name, data, is_srgb):
         im = bpy.data.images.new(name, width=tex_size, height=tex_size, alpha=False, float_buffer=False)
@@ -475,7 +776,9 @@ def bake_photo_projected_pbr(obj, norm_to_raw, tex_size=1024):
     # Remove all temporary projection layers & images so exported GLB stays lean (single UVMap!)
     obj.data.uv_layers.remove(obj.data.uv_layers["PhotoUV_R"])
     obj.data.uv_layers.remove(obj.data.uv_layers["PhotoUV_L"])
-    obj.data.color_attributes.remove(obj.data.color_attributes["BlendMask"])
+    for tmp_attr in ("BlendMask", "HeadColor", "RegionMask", "GlossMask", "HeadLoc", "HeadNrm", "DorsalMask"):
+        if tmp_attr in obj.data.color_attributes:
+            obj.data.color_attributes.remove(obj.data.color_attributes[tmp_attr])
     bpy.data.images.remove(dil_img)
     uv_final = obj.data.uv_layers["UVMap"]
     obj.data.uv_layers.active = uv_final
@@ -483,7 +786,7 @@ def bake_photo_projected_pbr(obj, norm_to_raw, tex_size=1024):
     uv_sample = np.array([list(d.uv) for d in uv_final.data])
     print(f"Final UVMap check: layers={[u.name for u in obj.data.uv_layers]} uv_min={uv_sample.min(0).round(3).tolist()} uv_max={uv_sample.max(0).round(3).tolist()} rgb_std={rgb.std():.3f}")
 
-    # Clean glTF-ready PBR material (direct ShaderNodeNormalMap, NEVER ShaderNodeBump!)
+    # Clean glTF-ready PBR material (direct flat ShaderNodeNormalMap, NEVER ShaderNodeBump!)
     pbr = bpy.data.materials.new("Chital_PBR")
     pbr.use_nodes = True
     pnt = pbr.node_tree
@@ -493,7 +796,7 @@ def bake_photo_projected_pbr(obj, norm_to_raw, tex_size=1024):
     ta = pnt.nodes.new("ShaderNodeTexImage"); ta.image = alb_img
     tr = pnt.nodes.new("ShaderNodeTexImage"); tr.image = rgh_img
     tn = pnt.nodes.new("ShaderNodeTexImage"); tn.image = nrm_img
-    nm = pnt.nodes.new("ShaderNodeNormalMap"); nm.inputs["Strength"].default_value = 0.14
+    nm = pnt.nodes.new("ShaderNodeNormalMap"); nm.inputs["Strength"].default_value = 0.10
 
     pnt.links.new(tc.outputs["UV"], ta.inputs["Vector"])
     pnt.links.new(ta.outputs["Color"], bsdf.inputs["Base Color"])
@@ -504,11 +807,11 @@ def bake_photo_projected_pbr(obj, norm_to_raw, tex_size=1024):
     pnt.links.new(nm.outputs["Normal"], bsdf.inputs["Normal"])
     bsdf.inputs["Metallic"].default_value = 0.0
     if "Specular IOR Level" in bsdf.inputs:
-        bsdf.inputs["Specular IOR Level"].default_value = 0.20
+        bsdf.inputs["Specular IOR Level"].default_value = 0.22
 
     obj.data.materials.clear()
     obj.data.materials.append(pbr)
-    print("Baked 1024x1024 Camera-Matched Photo-Projected Chital PBR cleanly!")
+    print("Baked v10 Chital PBR (5px eroded torso + head-local symmetrical face + bone antlers + flat normal + roughness lock)!")
 
 
 # ---------------------------------------------------------------------------
@@ -646,11 +949,9 @@ def build_landmark_armature(obj):
     neck_upper = mean_pt(nu_pts, (x_sh_avg, y_sh_avg + 0.27, 1.16))
     head = mean_pt(hd_pts, (x_sh_avg, y_sh_avg + 0.30, 1.27))
 
-    # Nose tip = frontmost (+Y) vertices in real snout band (1.12 <= z <= 1.38) before animation!
-    nose_cands = [(v.index, v.co.copy()) for v in verts if 1.12 <= v.co.z <= 1.38]
-    nose_cands.sort(key=lambda item: item[1].y, reverse=True)
-    snout_indices = [idx for idx, _ in nose_cands[:12]]
-    nose = nose_cands[0][1] if nose_cands else head + Vector((0, 0.22, -0.05))
+    # True sculpted nose tip & head-local frame (fixes broken left-ear Head bone!)
+    crown, nose, fwd_h, _, _, snout_indices = compute_head_frame(verts)
+    head = mean_pt(hd_pts, (x_sh_avg, y_sh_avg + 0.30, 1.27))
 
     tail_cands = [v.co for v in verts if 0.62 <= v.co.z <= 0.96]
     tail_tip = min(tail_cands, key=lambda p: p.y) if tail_cands else pelvis + Vector((0, -0.25, -0.15))
@@ -763,8 +1064,9 @@ def build_landmark_armature(obj):
     locked_verts = set()
     for v in verts:
         p = v.co
-        # 1. Rigid 1.0 Head weight for entire skull, cheeks, jaw, muzzle, ears & antlers!
-        if p.z >= 1.22 or (p.z >= 1.10 and p.y >= head.y - 0.04):
+        # 1. Rigid 1.0 Head weight for ENTIRE skull, cheeks, jaw, full muzzle, ears & antlers (ZERO sliding skin!)
+        f_hd = (p - crown).dot(fwd_h)
+        if p.z >= 1.22 or (p.z >= 1.06 and f_hd >= 0.01):
             raw_weights[v.index] = {"Head": 1.0}
             locked_verts.add(v.index)
             continue
@@ -902,7 +1204,7 @@ def apply_relaxed_stance(p, f, fl_k=-11.0, fr_k=-11.0, bl_t=-6.0, bl_h=8.0, br_t
 
 
 def author_animations(arm_obj):
-    # 1. `walk` (36f / 1.2s) — Natural 4-beat Chital walk with >= 12° stance bend & 44° swing lift!
+    # 1. `walk` (36f / 1.2s) — Grounded 4-beat Chital walk with smooth bent knees & hoof flex (no hover!)
     def build_walk(ao, fe):
         p = ao.pose.bones
         steps = 12
@@ -913,71 +1215,71 @@ def author_animations(arm_obj):
             for pref in ("FL", "FR"):
                 lp = ph + phases[pref] * math.tau
                 lift = max(0.0, math.sin(lp))
-                set_bone_leg_rot(p[f"{pref}_Upper"], f, swing_deg=22.0 * math.cos(lp))
-                set_bone_leg_rot(p[f"{pref}_Lower"], f, swing_deg=-(12.0 + 34.0 * lift))
-                set_bone_leg_rot(p[f"{pref}_Hoof"],  f, swing_deg=-20.0 * lift + 7.0 * max(0.0, -math.cos(lp)))
+                set_bone_leg_rot(p[f"{pref}_Upper"], f, swing_deg=18.0 * math.cos(lp))
+                set_bone_leg_rot(p[f"{pref}_Lower"], f, swing_deg=-(9.0 + 30.0 * lift))
+                set_bone_leg_rot(p[f"{pref}_Hoof"],  f, swing_deg=-18.0 * lift + 6.0 * max(0.0, -math.cos(lp)))
             for pref in ("BL", "BR"):
                 lp = ph + phases[pref] * math.tau
                 lift = max(0.0, math.sin(lp))
-                set_bone_leg_rot(p[f"{pref}_Upper"], f, swing_deg=18.0 * math.cos(lp))
-                set_bone_leg_rot(p[f"{pref}_Tibia"], f, swing_deg=-(7.0 + 18.0 * lift))
-                set_bone_leg_rot(p[f"{pref}_Lower"], f, swing_deg=(10.0 + 28.0 * lift))
-                set_bone_leg_rot(p[f"{pref}_Hoof"],  f, swing_deg=-16.0 * lift + 6.0 * max(0.0, -math.cos(lp)))
-            set_bone_world_loc(p["Pelvis"],     f, dz=-0.022 + abs(math.sin(ph)) * 0.022)
-            set_bone_world_rot(p["Pelvis"],     f, roll_deg=math.sin(ph) * 2.5)
-            set_bone_world_rot(p["Spine"],      f, pitch_deg=math.sin(ph * 2.0) * 1.8)
-            set_bone_world_rot(p["Neck_Base"],  f, pitch_deg=5.0 + math.sin(ph * 2.0 + 0.4) * 3.5)
-            set_bone_world_rot(p["Head"],       f, pitch_deg=-math.sin(ph * 2.0) * 2.5)
-            set_bone_world_rot(p["Tail"],       f, yaw_deg=math.sin(ph) * 12.0)
+                set_bone_leg_rot(p[f"{pref}_Upper"], f, swing_deg=16.0 * math.cos(lp))
+                set_bone_leg_rot(p[f"{pref}_Tibia"], f, swing_deg=-(6.0 + 16.0 * lift))
+                set_bone_leg_rot(p[f"{pref}_Lower"], f, swing_deg=(9.0 + 24.0 * lift))
+                set_bone_leg_rot(p[f"{pref}_Hoof"],  f, swing_deg=-14.0 * lift + 5.0 * max(0.0, -math.cos(lp)))
+            set_bone_world_loc(p["Pelvis"],     f, dz=-0.028 + abs(math.sin(ph)) * 0.014)
+            set_bone_world_rot(p["Pelvis"],     f, roll_deg=math.sin(ph) * 2.0)
+            set_bone_world_rot(p["Spine"],      f, pitch_deg=math.sin(ph * 2.0) * 1.4)
+            set_bone_world_rot(p["Neck_Base"],  f, pitch_deg=4.0 + math.sin(ph * 2.0 + 0.4) * 3.0)
+            set_bone_world_rot(p["Head"],       f, pitch_deg=-math.sin(ph * 2.0) * 2.0)
+            set_bone_world_rot(p["Tail"],       f, yaw_deg=math.sin(ph) * 10.0)
 
-    # 2. `graze_cycle` (135f / 4.5s) — Graceful natural bow forward-down with planted vertical legs!
+    # 2. `graze_cycle` (135f / 4.5s) — Smooth planted grazing bow (zero floating hind hooves, zero sudden leg kick!)
     def build_graze(ao, fe):
         p = ao.pose.bones
         frames = [
-            # (f, sp, ch, nb, nm, nu, hd, hy, fru, frl, frh, tz, pdz)
-            (1,    0,  0,   0,   0,   0,   0,   0,   0, -11,   0,   0,  0.000),
-            (28,   8, 22,  46,  22,  10, -10,  -4,  -4, -18,   0,  10,  0.022),
-            (42,   8, 24,  48,  24,  10, -10,   6,  -4, -18,   0,  -8,  0.024),
-            (56,   8, 22,  50,  22,  10, -12,  -6,  -4, -18,   0,  10,  0.022),
-            (72,   8, 22,  46,  22,   8,  -8,   4,  -4, -18,   0,  -6,  0.020),
-            (92,   2,  4,  16,   8,   4,   0,   8,  20, -38, -16,   8,  0.006),
-            (114,  0,  0,   0,   0,   0,  -2,  10,   4, -11,   0,  -8,  0.000),
-            (135,  0,  0,   0,   0,   0,   0,   0,   0, -11,   0,   0,  0.000),
+            # (f, sp, ch, nb, nm, nu, hd, hy, tz, pdz)
+            (1,    0,  0,   0,   0,   0,   0,   0,   0, -0.008),
+            (28,   4, 14,  46,  24,  14,  -4,  -3,   8, -0.008),
+            (42,   4, 14,  48,  26,  14,  -4,   4,  -6, -0.008),
+            (56,   4, 14,  50,  24,  14,  -6,  -4,   8, -0.008),
+            (72,   4, 14,  46,  24,  12,  -2,   3,  -5, -0.008),
+            (96,   2,  6,  18,  10,   6,   0,   6,   6, -0.008),
+            (116,  0,  0,   0,   0,   0,  -2,   6,  -5, -0.008),
+            (135,  0,  0,   0,   0,   0,   0,   0,   0, -0.008),
         ]
-        for (f, sp, ch, nb, nm, nu, hd, hy, fru, frl, frh, tz, pdz) in frames:
+        for (f, sp, ch, nb, nm, nu, hd, hy, tz, pdz) in frames:
             set_bone_world_rot(p["Spine"],      f, pitch_deg=sp)
             set_bone_world_rot(p["Chest"],      f, pitch_deg=ch)
             set_bone_world_rot(p["Neck_Base"],  f, pitch_deg=nb)
             set_bone_world_rot(p["Neck_Mid"],   f, pitch_deg=nm)
             set_bone_world_rot(p["Neck_Upper"], f, pitch_deg=nu)
             set_bone_world_rot(p["Head"],       f, pitch_deg=hd, yaw_deg=hy)
-            # Positive swing_deg cancels Spine+Chest forward pitch so front hooves stay planted vertically!
-            set_bone_leg_rot(p["FL_Upper"],     f, swing_deg=+(sp + ch) * 1.0 + (10.0 if sp >= 6 else 0.0))
-            set_bone_leg_rot(p["FR_Upper"],     f, swing_deg=+(sp + ch) * 1.0 + fru)
-            set_bone_leg_rot(p["FR_Hoof"],      f, swing_deg=frh)
-            apply_relaxed_stance(p, f, fl_k=-18.0 if sp >= 6 else (-13.0 if sp > 0 else -11.0), fr_k=frl, bl_t=-6.0, bl_h=8.0, br_t=-6.0, br_h=8.0)
+            # Vertical compensation cancels Spine+Chest forward pitch so front hooves stay planted cleanly!
+            set_bone_leg_rot(p["FL_Upper"],     f, swing_deg=+(sp + ch) * 1.0)
+            set_bone_leg_rot(p["FR_Upper"],     f, swing_deg=+(sp + ch) * 1.0)
+            set_bone_leg_rot(p["FR_Hoof"],      f, swing_deg=0.0)
+            apply_relaxed_stance(p, f, fl_k=-12.0, fr_k=-12.0, bl_t=-6.0, bl_h=8.0, br_t=-6.0, br_h=8.0)
             set_bone_world_rot(p["Tail"],       f, yaw_deg=tz)
             set_bone_world_loc(p["Pelvis"],     f, dz=pdz)
 
-    # 3. `look_180` (105f / 3.5s)
+    # 3. `look_180` (105f / 3.5s) — Chest yaw=0 (zero ice-skating hooves!), symmetric around rest +35 deg head!
     def build_look(ao, fe):
         p = ao.pose.bones
-        for (f, cy, nby, nmy, nuy, hdy, hdp, tz) in (
-            (1,     0,   0,   0,   0,   0,  0,   0),
-            (32,   10,  16,  18,  18,  20, -3,  -8),
-            (46,    8,  14,  16,  16,  18, -2,   6),
-            (72,  -10, -16, -18, -18, -20, -3,  10),
-            (86,   -8, -14, -16, -16, -18, -2,  -6),
-            (105,   0,   0,   0,   0,   0,  0,   0),
+        for (f, nby, nmy, nuy, hdy, hdp, tz) in (
+            (1,     0,   0,   0,   0,  0,   0),
+            (32,    6,   7,   7,   8, -2,  -6),   # +28 deg total right turn
+            (46,    5,   6,   6,   7, -2,   4),
+            (72,  -12, -14, -15, -17, -2,   8),   # -58 deg total left turn (looks smoothly across left side)
+            (86,  -10, -12, -13, -15, -1,  -4),
+            (105,   0,   0,   0,   0,  0,   0),
         ):
-            set_bone_world_rot(p["Chest"],      f, yaw_deg=cy)
+            set_bone_world_rot(p["Chest"],      f, yaw_deg=0.0)
             set_bone_world_rot(p["Neck_Base"],  f, yaw_deg=nby)
             set_bone_world_rot(p["Neck_Mid"],   f, yaw_deg=nmy)
             set_bone_world_rot(p["Neck_Upper"], f, yaw_deg=nuy)
             set_bone_world_rot(p["Head"],       f, yaw_deg=hdy, pitch_deg=hdp)
             set_bone_world_rot(p["Tail"],       f, yaw_deg=tz)
             apply_relaxed_stance(p, f)
-            set_bone_world_loc(p["Pelvis"],     f, dz=-0.012)
+            set_bone_world_loc(p["Pelvis"],     f, dz=-0.008)
 
     # 4. `idle` (90f / 3.0s)
     def build_idle(ao, fe):
