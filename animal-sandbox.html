@@ -98,7 +98,7 @@
 
     <div class="controls-row">
       <select id="modelSelect" aria-label="Select 3D Animal GLB">
-        <option value="./models/spotted_deer.glb?v=8">Spotted Deer (Chital &middot; TripoSR 360&deg; Sculpt + Bending Legs)</option>
+        <option value="./models/spotted_deer.glb?v=9">Spotted Deer (Chital &middot; TripoSR 360&deg; Photo-Projected)</option>
         <option value="./models/peacock.glb?v=5">Peacock (Indian Mayura &middot; Open/Closed &amp; Graze)</option>
         <option value="./models/nandi_bull.glb?v=1">Sacred Nandi Bull (Reclining &middot; Shiva Tripundra)</option>
         <option value="./models/naga_standing.glb?v=2">Standing King Cobra (Hood + Jewel &middot; 1-Axis Sway)</option>
@@ -143,7 +143,7 @@
       renderer.setSize(window.innerWidth, window.innerHeight);
       renderer.outputEncoding = THREE.sRGBEncoding;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.12;
+      renderer.toneMappingExposure = 0.96;
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
@@ -153,11 +153,11 @@
 
       const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.05, 80);
 
-      // Studio Lighting tuned for 10-15 ft clarity on real photo skins, plumage, scales & gold
-      const hemi = new THREE.HemisphereLight(0xcbe8ff, 0x1e293b, 0.95);
+      // Studio Lighting calibrated so rich chestnut fur & dark eyes never wash out
+      const hemi = new THREE.HemisphereLight(0xcbe8ff, 0x1e293b, 0.62);
       scene.add(hemi);
 
-      const keyLight = new THREE.DirectionalLight(0xfff1dc, 1.88);
+      const keyLight = new THREE.DirectionalLight(0xfff1dc, 1.38);
       keyLight.position.set(4.8, 7.2, 5.4);
       keyLight.castShadow = true;
       keyLight.shadow.mapSize.set(1024, 1024);
@@ -172,7 +172,7 @@
       scene.add(keyLight);
       scene.add(keyLight.target);
 
-      const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.72);
+      const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.48);
       rimLight.position.set(-4.2, 3.8, -5.0);
       scene.add(rimLight);
 
@@ -764,7 +764,7 @@
       }
       animate();
 
-      loadModel('./models/spotted_deer.glb?v=8');
+      loadModel('./models/spotted_deer.glb?v=9');
     })();
   </script>
 </body>

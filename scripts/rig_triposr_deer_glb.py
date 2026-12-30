@@ -30,6 +30,7 @@ from mathutils import Vector, Matrix, Euler
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 REPO_ROOT = os.path.dirname(SCRIPT_DIR)
 RAW_OBJ = os.path.join(REPO_ROOT, "assets-hq", "models", "spotted_deer_triposr.obj")
+PHOTO_JPG = os.path.join(REPO_ROOT, "assets-hq", "fauna-flora", "spotted_deer.jpg")
 OUT_GLB = os.path.join(REPO_ROOT, "models", "spotted_deer.glb")
 os.makedirs(os.path.dirname(OUT_GLB), exist_ok=True)
 
@@ -40,8 +41,13 @@ scene.frame_start = 1
 scene.frame_end = 135
 
 
+def smoothstep(edge0, edge1, x):
+    t = max(0.0, min(1.0, (x - edge0) / (edge1 - edge0 + 1e-8)))
+    return t * t * (3.0 - 2.0 * t)
+
+
 # ---------------------------------------------------------------------------
-# 1. Import, Orient (Z-up, +Y forward), Clean Islands, Scale (1.82m), Decimate
+# 1. Import, Orient (Z-up, +Y forward), Fair Surface, Scale (1.82m), Decimate
 # ---------------------------------------------------------------------------
 def load_and_clean_triposr_mesh():
     # Import raw OBJ coordinates with ZERO hidden Blender axis rotation (identity: forward=Y, up=Z)!
@@ -52,8 +58,6 @@ def load_and_clean_triposr_mesh():
     obj.select_set(True)
 
     # TripoSR's raw OBJ (with our skimage marching cubes fix) is ALREADY Z-up, +Y-forward!
-    # Verified from raw OBJ slices: Z=-0.508 (hooves) .. +0.500 (antlers), Y=-0.390 (rump) .. +0.376 (chest/head).
-    # Zero X-rotation needed when importing with identity axes (forward_axis='Y', up_axis='Z').
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
 
     # Remove tiny stray floating islands via BFS connected-component check in bmesh
@@ -88,29 +92,35 @@ def load_and_clean_triposr_mesh():
     bm.to_mesh(obj.data)
     bm.free()
 
+    # Save exact raw mesh cam_x=+1.9 projection bounds BEFORE yaw/scale transforms!
+    raw_pts = np.array([[v.co.x, v.co.y, v.co.z] for v in obj.data.vertices], dtype=np.float64)
+    cam_x = 1.9
+    s_raw = cam_x / (cam_x - raw_pts[:, 0])
+    py_raw = raw_pts[:, 1] * s_raw
+    pz_raw = raw_pts[:, 2] * s_raw
+    proj_bounds = {
+        "cam_x": cam_x,
+        "py_min": float(py_raw.min()),
+        "py_max": float(py_raw.max()),
+        "pz_min": float(pz_raw.min()),
+        "pz_max": float(pz_raw.max()),
+    }
+
     # 2x2 XY PCA eigenvector alignment on torso vertices so spine lies dead-straight along +Y!
-    zs = np.array([v.co.z for v in obj.data.vertices], dtype=np.float64)
-    z_min, z_max = float(zs.min()), float(zs.max())
-    h_raw = z_max - z_min
-    torso_xy = np.array(
-        [[v.co.x, v.co.y] for v in obj.data.vertices if z_min + 0.38 * h_raw <= v.co.z <= z_min + 0.62 * h_raw],
-        dtype=np.float64,
-    )
+    zs = raw_pts[:, 2]
+    z_min0, z_max0 = float(zs.min()), float(zs.max())
+    h_raw = z_max0 - z_min0
+    torso_xy = raw_pts[(zs >= z_min0 + 0.38 * h_raw) & (zs <= z_min0 + 0.62 * h_raw), :2]
     body_xy = torso_xy.mean(axis=0)
-    centered = torso_xy - body_xy
-    cov = np.cov(centered.T)
+    cov = np.cov((torso_xy - body_xy).T)
     eigvals, eigvecs = np.linalg.eigh(cov)
     vx, vy = eigvecs[:, int(np.argmax(eigvals))]
 
-    # Antlers sit strictly on the head end -> flip eigenvector sign so (+vx, +vy) points toward head!
-    top_pts = [v.co for v in obj.data.vertices if v.co.z > z_max - 0.16 * h_raw]
-    head_c = sum(top_pts, Vector()) / len(top_pts)
-    head_dir_x = head_c.x - float(body_xy[0])
-    head_dir_y = head_c.y - float(body_xy[1])
-    if (vx * head_dir_x + vy * head_dir_y) < 0.0:
+    top_pts = raw_pts[zs > z_max0 - 0.16 * h_raw]
+    head_c = top_pts.mean(axis=0)
+    if (vx * (head_c[0] - body_xy[0]) + vy * (head_c[1] - body_xy[1])) < 0.0:
         vx, vy = -vx, -vy
 
-    # Rotate (vx, vy) onto (0, 1) (+Y): cos(t)=vy, sin(t)=vx -> t=atan2(vx, vy)
     yaw = math.atan2(float(vx), float(vy))
     obj.rotation_euler = (0.0, 0.0, yaw)
     bpy.ops.object.transform_apply(location=False, rotation=True, scale=False)
@@ -131,39 +141,100 @@ def load_and_clean_triposr_mesh():
         v.co.z = (v.co.z - z_min) * scale
     obj.data.update()
 
-    # Smooth out marching-cubes dimples on spotted flank while preserving crisp anatomy!
-    sm = obj.modifiers.new("Smooth", "SMOOTH")
+    # Estimate head center X for gentle left-cheek spike & ear protection
+    hd_xs = [v.co.x for v in obj.data.vertices if 1.22 <= v.co.z <= 1.38 and v.co.y > 0.36]
+    x_head = float(np.median(hd_xs)) if hd_xs else 0.0
+
+    # --- Surface Fairing: Iron out cellulite flank lumps, melted tail nub & unseen left-cheek spike! ---
+    vg_body = obj.vertex_groups.new(name="BodySmooth")
+    vg_rump = obj.vertex_groups.new(name="RumpClean")
+    for v in obj.data.vertices:
+        p = v.co
+        # Soften sharp unseen left-cheek spike sticking out past jaw
+        if p.x < -0.14 and 1.14 <= p.z <= 1.34 and p.y > 0.38:
+            target_x = max(p.x, x_head - 0.115)
+            p.x = p.x * 0.25 + target_x * 0.75
+        # Tuck hanging thin tail/rump outlier nub smoothly upward/inward
+        if p.y < -0.60 and 0.50 <= p.z < 0.74:
+            p.z = p.z + (0.74 - p.z) * 0.42
+            p.y = p.y + (-0.58 - p.y) * 0.35
+
+        # BodySmooth weights: 1.0 torso/haunches/rump/neck, 0.6 cheeks/head, 0.0 antlers/ears/lower legs
+        is_antler = p.z > 1.38
+        is_ear = p.z > 1.28 and abs(p.x - x_head) > 0.11 and p.y > 0.32
+        if is_antler or is_ear or p.z < 0.20:
+            pass
+        elif 0.42 <= p.z <= 1.24:
+            vg_body.add([v.index], 1.0, 'REPLACE')
+        elif 1.12 <= p.z <= 1.38:
+            vg_body.add([v.index], 0.6, 'REPLACE')
+        elif 0.20 <= p.z < 0.42:
+            vg_body.add([v.index], smoothstep(0.20, 0.42, p.z) * 0.65, 'REPLACE')
+
+        if p.y < -0.48 and 0.52 <= p.z <= 0.88:
+            vg_rump.add([v.index], 1.0, 'REPLACE')
+    obj.data.update()
+
+    lap = obj.modifiers.new("LapFair", "LAPLACIANSMOOTH")
+    lap.lambda_factor = 1.2
+    lap.iterations = 14
+    lap.use_volume_preserve = True
+    lap.vertex_group = "BodySmooth"
+    bpy.ops.object.modifier_apply(modifier=lap.name)
+
+    sm = obj.modifiers.new("BodyFair", "SMOOTH")
     sm.factor = 0.5
-    sm.iterations = 10
+    sm.iterations = 12
+    sm.vertex_group = "BodySmooth"
     bpy.ops.object.modifier_apply(modifier=sm.name)
 
-    # Gentle decimation for crisp fast WebGL (~13.2k tris)
+    sm_rump = obj.modifiers.new("RumpFair", "SMOOTH")
+    sm_rump.factor = 0.6
+    sm_rump.iterations = 18
+    sm_rump.vertex_group = "RumpClean"
+    bpy.ops.object.modifier_apply(modifier=sm_rump.name)
+
+    # Remove temporary fairing groups so only armature bone groups remain!
+    obj.vertex_groups.clear()
+
+    # Gentle decimation for crisp fast WebGL (~13.6k tris)
     dec = obj.modifiers.new("Decimate", "DECIMATE")
-    dec.ratio = min(1.0, 13200.0 / max(1, len(obj.data.polygons)))
+    dec.ratio = min(1.0, 13600.0 / max(1, len(obj.data.polygons)))
     bpy.ops.object.modifier_apply(modifier=dec.name)
     bpy.ops.object.shade_smooth()
 
     zs = [v.co.z for v in obj.data.vertices]
-    z_min = min(zs)
+    z_min2 = min(zs)
     for v in obj.data.vertices:
-        v.co.z -= z_min
+        v.co.z -= z_min2
     obj.data.update()
+
+    norm_to_raw = {
+        "yaw": yaw,
+        "scale": scale,
+        "cx": cx,
+        "cy": cy,
+        "z_min": z_min,
+        "z_min2": z_min2,
+        "x_head": x_head,
+        "proj": proj_bounds,
+    }
 
     xs = [v.co.x for v in obj.data.vertices]
     ys = [v.co.y for v in obj.data.vertices]
     zs = [v.co.z for v in obj.data.vertices]
     span_x = max(xs) - min(xs)
     span_y = max(ys) - min(ys)
-    print(f"Normalized Deer: verts={len(obj.data.vertices)} faces={len(obj.data.polygons)} "
+    print(f"Normalized Fair Deer: verts={len(obj.data.vertices)} faces={len(obj.data.polygons)} "
           f"X={min(xs):.3f}..{max(xs):.3f} (span={span_x:.3f}) Y={min(ys):.3f}..{max(ys):.3f} (span={span_y:.3f}) Z={min(zs):.3f}..{max(zs):.3f}")
     assert span_y > 1.35 * span_x, f"Expected spine along +Y (span_y > 1.35*span_x), got span_x={span_x:.3f}, span_y={span_y:.3f}"
-    return obj
+    return obj, norm_to_raw
 
 
 # ---------------------------------------------------------------------------
-# 2. Bake TripoSR Vertex Colors -> Crisp Packed 1024x1024 PBR Material
+# 2. Camera-Matched `spotted_deer.jpg` Projection -> Packed 1024x1024 PBR
 # ---------------------------------------------------------------------------
-def height_to_tangent_normal(height, strength=0.45):
+def height_to_tangent_normal(height, strength=0.14):
     dx = (np.roll(height, -1, axis=1) - np.roll(height, 1, axis=1)) * strength
     dy = (np.roll(height, -1, axis=0) - np.roll(height, 1, axis=0)) * strength
     nx, ny, nz = -dx, -dy, np.ones_like(height)
@@ -171,54 +242,220 @@ def height_to_tangent_normal(height, strength=0.45):
     return np.stack([(nx / nlen) * 0.5 + 0.5, (ny / nlen) * 0.5 + 0.5, (nz / nlen) * 0.5 + 0.5], axis=-1).astype(np.float32)
 
 
-def bake_vertex_colors_to_pbr(obj, tex_size=1024):
-    # Ensure UV map exists via Smart UV Project
+def dilate_foreground_rgb(rgb, mask, passes=36):
+    """Iterative 8-neighbor morphological dilation into black background so borders never bleed black."""
+    out = rgb.copy()
+    valid = mask.copy()
+    shifts = [(-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (-1, 1), (1, -1), (1, 1)]
+    for _ in range(passes):
+        if valid.all():
+            break
+        acc = np.zeros_like(out)
+        cnt = np.zeros(valid.shape, dtype=np.float32)
+        for dy, dx in shifts:
+            v_s = np.roll(np.roll(valid, dy, axis=0), dx, axis=1)
+            if dy == -1: v_s[-1, :] = False
+            elif dy == 1: v_s[0, :] = False
+            if dx == -1: v_s[:, -1] = False
+            elif dx == 1: v_s[:, 0] = False
+            c_s = np.roll(np.roll(out, dy, axis=0), dx, axis=1)
+            acc += c_s * v_s[:, :, None]
+            cnt += v_s.astype(np.float32)
+        fill = (~valid) & (cnt > 0)
+        if not fill.any():
+            break
+        out[fill] = acc[fill] / cnt[fill, None]
+        valid[fill] = True
+    return out
+
+
+def norm_pt_to_raw(p, info):
+    z1 = p.z + info["z_min2"]
+    xp = p.x / info["scale"] + info["cx"]
+    yp = p.y / info["scale"] + info["cy"]
+    zp = z1 / info["scale"] + info["z_min"]
+    c = math.cos(info["yaw"])
+    s = math.sin(info["yaw"])
+    rx = xp * c + yp * s
+    ry = -xp * s + yp * c
+    return rx, ry, zp
+
+
+def project_raw_to_photo_uv(rx, ry, rz, proj, fg_box, w, h):
+    cam_x = proj["cam_x"]
+    denom = max(0.25, cam_x - rx)
+    persp = cam_x / denom
+    py = ry * persp
+    pz = rz * persp
+    u_obj = np.clip((py - proj["py_min"]) / (proj["py_max"] - proj["py_min"] + 1e-8), 0.0, 1.0)
+    v_obj = np.clip((pz - proj["pz_min"]) / (proj["pz_max"] - proj["pz_min"] + 1e-8), 0.0, 1.0)
+    u = (fg_box["x0"] + u_obj * (fg_box["x1"] - fg_box["x0"])) / (w - 1.0)
+    v = (fg_box["y0"] + v_obj * (fg_box["y1"] - fg_box["y0"])) / (h - 1.0)
+    return float(u), float(v)
+
+
+def bake_photo_projected_pbr(obj, norm_to_raw, tex_size=1024):
+    # 1. Load real spotted_deer.jpg & dilate foreground 36 passes into black background
+    photo_src = bpy.data.images.load(PHOTO_JPG)
+    pw, ph = photo_src.size
+    photo_rgba = np.array(photo_src.pixels[:], dtype=np.float32).reshape((ph, pw, 4))
+    photo_rgb = np.clip(photo_rgba[:, :, :3], 0.0, 1.0)
+    fg_mask = photo_rgb.max(axis=2) > 0.085
+    ys_fg, xs_fg = np.where(fg_mask)
+    fg_box = {"x0": float(xs_fg.min()), "x1": float(xs_fg.max()), "y0": float(ys_fg.min()), "y1": float(ys_fg.max())}
+    photo_mean = photo_rgb[fg_mask].mean(axis=0)
+    photo_std = photo_rgb[fg_mask].std(axis=0) + 1e-5
+    print(f"Photo loaded: {pw}x{ph} fg=({xs_fg.min()}..{xs_fg.max()}, {ys_fg.min()}..{ys_fg.max()}) mean={photo_mean.round(3).tolist()}")
+
+    dilated_rgb = dilate_foreground_rgb(photo_rgb, fg_mask, passes=36)
+    dil_img = bpy.data.images.new("Photo_Dilated", width=pw, height=ph, alpha=False, float_buffer=False)
+    dil_img.colorspace_settings.name = 'sRGB'
+    dil_rgba = np.ones((ph, pw, 4), dtype=np.float32)
+    dil_rgba[:, :, :3] = dilated_rgb
+    dil_img.pixels.foreach_set(dil_rgba.ravel())
+    dil_img.pack()
+    bpy.data.images.remove(photo_src)
+
+    # 2. Primary clean UVMap via Smart UV Project (ALWAYS access by name after .new()/.remove()!)
+    if len(obj.data.uv_layers) == 0:
+        obj.data.uv_layers.new(name="UVMap")
+    obj.data.uv_layers[0].name = "UVMap"
+    obj.data.uv_layers.active = obj.data.uv_layers["UVMap"]
     bpy.ops.object.mode_set(mode='EDIT')
     bpy.ops.mesh.select_all(action='SELECT')
     bpy.ops.uv.smart_project(angle_limit=math.radians(66.0), island_margin=0.012, scale_to_bounds=True)
     bpy.ops.object.mode_set(mode='OBJECT')
 
-    color_attr_name = obj.data.color_attributes[0].name if len(obj.data.color_attributes) > 0 else "Color"
+    # 3. Compute exact smooth spine centerline x_mid(y) for mirrored left-side projection
+    torso_xs = [v.co.x for v in obj.data.vertices if 0.68 <= v.co.z <= 1.02 and v.co.y < 0.28]
+    x_torso = float(np.median(torso_xs)) if torso_xs else 0.0
+    x_head = norm_to_raw["x_head"]
+    proj = norm_to_raw["proj"]
+
+    # Build temporary PhotoUV_R, PhotoUV_L layers + BlendMask color attribute
+    obj.data.uv_layers.new(name="PhotoUV_R")
+    obj.data.uv_layers.new(name="PhotoUV_L")
+    uv_r = obj.data.uv_layers["PhotoUV_R"]
+    uv_l = obj.data.uv_layers["PhotoUV_L"]
+    mesh = obj.data
+    verts = mesh.vertices
+    for poly in mesh.polygons:
+        for li in poly.loop_indices:
+            vi = mesh.loops[li].vertex_index
+            p = verts[vi].co
+            rx, ry, rz = norm_pt_to_raw(p, norm_to_raw)
+            uv_r.data[li].uv = project_raw_to_photo_uv(rx, ry, rz, proj, fg_box, pw, ph)
+
+            xm = x_torso + (x_head - x_torso) * smoothstep(0.24, 0.48, p.y)
+            p_m = Vector((2.0 * xm - p.x, p.y, p.z))
+            mx, my, mz = norm_pt_to_raw(p_m, norm_to_raw)
+            uv_l.data[li].uv = project_raw_to_photo_uv(mx, my, mz, proj, fg_box, pw, ph)
+
+    # BlendMask vertex attribute: R=right photo weight, G=left mirrored photo weight, B=center seam
+    blend_attr = mesh.color_attributes.new(name="BlendMask", type='FLOAT_COLOR', domain='POINT')
+    for v in verts:
+        nx = v.normal.x
+        wr = smoothstep(0.05, 0.32, nx)
+        wl = smoothstep(0.05, 0.32, -nx)
+        wb = max(0.0, 1.0 - wr - wl)
+        blend_attr.data[v.index].color = (wr, wl, wb, 1.0)
+
+    color_attr_name = mesh.color_attributes[0].name if len(mesh.color_attributes) > 0 and mesh.color_attributes[0].name != "BlendMask" else "Color"
+
+    # Helper to run instant 1-sample Cycles EMIT bake onto primary UVMap
+    def bake_emit_to_array(label, build_nodes_fn):
+        img = bpy.data.images.new(label, width=tex_size, height=tex_size, alpha=False, float_buffer=False)
+        img.colorspace_settings.name = 'sRGB'
+        mat = bpy.data.materials.new(f"Tmp_{label}")
+        mat.use_nodes = True
+        nt = mat.node_tree
+        nt.nodes.clear()
+        out_n = nt.nodes.new("ShaderNodeOutputMaterial")
+        em_n = nt.nodes.new("ShaderNodeEmission")
+        tgt_n = nt.nodes.new("ShaderNodeTexImage")
+        tgt_n.image = img
+        tgt_n.select = True
+        src_sock = build_nodes_fn(nt)
+        nt.links.new(src_sock, em_n.inputs["Color"])
+        nt.links.new(em_n.outputs["Emission"], out_n.inputs["Surface"])
+        nt.nodes.active = tgt_n
+
+        obj.data.materials.clear()
+        obj.data.materials.append(mat)
+        uv_target = obj.data.uv_layers["UVMap"]
+        obj.data.uv_layers.active = uv_target
+        obj.data.uv_layers.active_index = 0
+        uv_target.active_render = True
+
+        scene.render.engine = 'CYCLES'
+        scene.cycles.device = 'CPU'
+        scene.cycles.samples = 1
+        scene.render.bake.margin = 10
+        scene.render.bake.use_clear = True
+        bpy.ops.object.bake(type='EMIT')
+
+        arr = np.array(img.pixels[:], dtype=np.float32).reshape((tex_size, tex_size, 4))[:, :, :3].copy()
+        bpy.data.materials.remove(mat)
+        bpy.data.images.remove(img)
+        return np.clip(arr, 0.0, 1.0)
+
+    def make_photo_nodes(uv_name):
+        def _fn(nt):
+            uvm = nt.nodes.new("ShaderNodeUVMap")
+            uvm.uv_map = uv_name
+            tex = nt.nodes.new("ShaderNodeTexImage")
+            tex.image = dil_img
+            nt.links.new(uvm.outputs["UV"], tex.inputs["Vector"])
+            return tex.outputs["Color"]
+        return _fn
+
+    def make_vc_nodes(attr_name):
+        def _fn(nt):
+            vc = nt.nodes.new("ShaderNodeVertexColor")
+            vc.layer_name = attr_name
+            return vc.outputs["Color"]
+        return _fn
+
+    alb_r = bake_emit_to_array("Bake_R", make_photo_nodes("PhotoUV_R"))
+    alb_l = bake_emit_to_array("Bake_L", make_photo_nodes("PhotoUV_L"))
+    alb_vc = bake_emit_to_array("Bake_VC", make_vc_nodes(color_attr_name))
+    mask_rgb = bake_emit_to_array("Bake_Mask", make_vc_nodes("BlendMask"))
+    print(f"Bake stats: dil_img std={dilated_rgb.std():.3f} | alb_r mean={alb_r.mean((0,1)).round(3).tolist()} std={alb_r.std():.3f} | alb_l std={alb_l.std():.3f} | alb_vc mean={alb_vc.mean((0,1)).round(3).tolist()} std={alb_vc.std():.3f} | mask mean={mask_rgb.mean((0,1)).round(3).tolist()} std={mask_rgb.std():.3f}")
+
+    # Histogram-match TripoSR vertex color (narrow seam) straight to real spotted_deer.jpg chestnut RGB!
+    valid_vc = alb_vc.max(axis=2) > 0.02
+    if valid_vc.any():
+        vc_mean = alb_vc[valid_vc].mean(axis=0)
+        vc_std = alb_vc[valid_vc].std(axis=0) + 1e-5
+        vc_cal = np.clip((alb_vc - vc_mean) * (photo_std / vc_std * 0.72) + photo_mean, 0.0, 1.0)
+    else:
+        vc_cal = np.full_like(alb_vc, photo_mean)
+
+    # Blend R (right photo), L (mirrored left photo), and B (narrow spine/belly/rump seam)
+    wr = mask_rgb[:, :, 0:1]
+    wl = mask_rgb[:, :, 1:2]
+    wb = mask_rgb[:, :, 2:3]
+    wsum = wr + wl + wb + 1e-6
+    seam_rgb = 0.45 * (0.5 * alb_r + 0.5 * alb_l) + 0.55 * vc_cal
+    rgb = (wr * alb_r + wl * alb_l + wb * seam_rgb) / wsum
+
+    # Rich warm-chestnut polish (NO bleaching!): slight contrast + gentle saturation lift
+    rgb = np.clip((rgb ** 1.04) * 1.02, 0.0, 1.0)
+    lum = (0.299 * rgb[:, :, 0] + 0.587 * rgb[:, :, 1] + 0.114 * rgb[:, :, 2])[:, :, None]
+    rgb = np.clip(lum + (rgb - lum) * 1.08, 0.0, 1.0)
+    print(f"Final baked Chital Albedo mean RGB={rgb[valid_vc].mean(axis=0).round(3).tolist()} (target photo={photo_mean.round(3).tolist()})")
+
+    # Pack final Chital_Albedo, matte-satin Roughness & gentle Tangent Normal
     alb_img = bpy.data.images.new("Chital_Albedo", width=tex_size, height=tex_size, alpha=False, float_buffer=False)
     alb_img.colorspace_settings.name = 'sRGB'
-
-    # Temp emission material reading vertex color attribute for instant exact Cycles bake
-    bake_mat = bpy.data.materials.new("TempBake")
-    bake_mat.use_nodes = True
-    nt = bake_mat.node_tree
-    nt.nodes.clear()
-    out_n = nt.nodes.new("ShaderNodeOutputMaterial")
-    em_n = nt.nodes.new("ShaderNodeEmission")
-    vc_n = nt.nodes.new("ShaderNodeVertexColor")
-    vc_n.layer_name = color_attr_name
-    img_n = nt.nodes.new("ShaderNodeTexImage")
-    img_n.image = alb_img
-    nt.links.new(vc_n.outputs["Color"], em_n.inputs["Color"])
-    nt.links.new(em_n.outputs["Emission"], out_n.inputs["Surface"])
-    nt.nodes.active = img_n
-
-    obj.data.materials.clear()
-    obj.data.materials.append(bake_mat)
-
-    scene.render.engine = 'CYCLES'
-    scene.cycles.device = 'CPU'
-    scene.cycles.samples = 1
-    scene.render.bake.margin = 10
-    scene.render.bake.use_clear = True
-    bpy.ops.object.bake(type='EMIT')
-
-    # Gently brighten deep shadowed cheek/belly tones while keeping rich golden-brown spots!
-    arr = np.array(alb_img.pixels[:], dtype=np.float32).reshape((tex_size, tex_size, 4))
-    rgb = np.clip(arr[:, :, :3], 0.0, 1.0)
-    rgb = np.clip((rgb ** 0.79) * 1.16, 0.0, 1.0)
-    arr[:, :, :3] = rgb
-    alb_img.pixels.foreach_set(arr.ravel())
+    alb_rgba = np.ones((tex_size, tex_size, 4), dtype=np.float32)
+    alb_rgba[:, :, :3] = rgb
+    alb_img.pixels.foreach_set(alb_rgba.ravel())
     alb_img.pack()
 
-    # Synthesize matte-satin fur Roughness & ultra-gentle Tangent-Space Normal Map (smooth velvety hide!)
-    lum = (0.299 * rgb[:, :, 0] + 0.587 * rgb[:, :, 1] + 0.114 * rgb[:, :, 2]).astype(np.float32)
-    rgh_arr = np.clip(0.82 - (lum - 0.35) * 0.10, 0.70, 0.90)
-    nrm_arr = height_to_tangent_normal(lum, strength=0.14)
+    lum2 = lum[:, :, 0].astype(np.float32)
+    rgh_arr = np.clip(0.84 - (lum2 - 0.35) * 0.10, 0.72, 0.88)
+    nrm_arr = height_to_tangent_normal(lum2, strength=0.14)
 
     def pack_np(name, data, is_srgb):
         im = bpy.data.images.new(name, width=tex_size, height=tex_size, alpha=False, float_buffer=False)
@@ -235,7 +472,18 @@ def bake_vertex_colors_to_pbr(obj, tex_size=1024):
     rgh_img = pack_np("Chital_Roughness", rgh_arr, False)
     nrm_img = pack_np("Chital_Normal", nrm_arr, False)
 
-    # Build clean glTF-ready PBR material (direct ShaderNodeNormalMap, NEVER ShaderNodeBump!)
+    # Remove all temporary projection layers & images so exported GLB stays lean (single UVMap!)
+    obj.data.uv_layers.remove(obj.data.uv_layers["PhotoUV_R"])
+    obj.data.uv_layers.remove(obj.data.uv_layers["PhotoUV_L"])
+    obj.data.color_attributes.remove(obj.data.color_attributes["BlendMask"])
+    bpy.data.images.remove(dil_img)
+    uv_final = obj.data.uv_layers["UVMap"]
+    obj.data.uv_layers.active = uv_final
+    uv_final.active_render = True
+    uv_sample = np.array([list(d.uv) for d in uv_final.data])
+    print(f"Final UVMap check: layers={[u.name for u in obj.data.uv_layers]} uv_min={uv_sample.min(0).round(3).tolist()} uv_max={uv_sample.max(0).round(3).tolist()} rgb_std={rgb.std():.3f}")
+
+    # Clean glTF-ready PBR material (direct ShaderNodeNormalMap, NEVER ShaderNodeBump!)
     pbr = bpy.data.materials.new("Chital_PBR")
     pbr.use_nodes = True
     pnt = pbr.node_tree
@@ -245,7 +493,7 @@ def bake_vertex_colors_to_pbr(obj, tex_size=1024):
     ta = pnt.nodes.new("ShaderNodeTexImage"); ta.image = alb_img
     tr = pnt.nodes.new("ShaderNodeTexImage"); tr.image = rgh_img
     tn = pnt.nodes.new("ShaderNodeTexImage"); tn.image = nrm_img
-    nm = pnt.nodes.new("ShaderNodeNormalMap"); nm.inputs["Strength"].default_value = 0.12
+    nm = pnt.nodes.new("ShaderNodeNormalMap"); nm.inputs["Strength"].default_value = 0.14
 
     pnt.links.new(tc.outputs["UV"], ta.inputs["Vector"])
     pnt.links.new(ta.outputs["Color"], bsdf.inputs["Base Color"])
@@ -256,12 +504,11 @@ def bake_vertex_colors_to_pbr(obj, tex_size=1024):
     pnt.links.new(nm.outputs["Normal"], bsdf.inputs["Normal"])
     bsdf.inputs["Metallic"].default_value = 0.0
     if "Specular IOR Level" in bsdf.inputs:
-        bsdf.inputs["Specular IOR Level"].default_value = 0.22
+        bsdf.inputs["Specular IOR Level"].default_value = 0.20
 
     obj.data.materials.clear()
     obj.data.materials.append(pbr)
-    bpy.data.materials.remove(bake_mat)
-    print("Baked 1024x1024 Chital PBR Albedo + Tangent Normal + Roughness cleanly!")
+    print("Baked 1024x1024 Camera-Matched Photo-Projected Chital PBR cleanly!")
 
 
 # ---------------------------------------------------------------------------
@@ -752,8 +999,8 @@ def author_animations(arm_obj):
 
 
 def main():
-    obj = load_and_clean_triposr_mesh()
-    bake_vertex_colors_to_pbr(obj, tex_size=1024)
+    obj, norm_to_raw = load_and_clean_triposr_mesh()
+    bake_photo_projected_pbr(obj, norm_to_raw, tex_size=1024)
     arm_obj, snout_indices = build_landmark_armature(obj)
     author_animations(arm_obj)
 
