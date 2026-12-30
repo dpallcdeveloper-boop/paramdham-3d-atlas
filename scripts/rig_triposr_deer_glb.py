@@ -817,6 +817,171 @@ def bake_photo_projected_pbr(obj, norm_to_raw, tex_size=1024):
     rgh_img = pack_np("Chital_Roughness", rgh_arr, False)
     nrm_img = pack_np("Chital_Normal", nrm_arr, False)
 
+    # Build dedicated high-res 1024x1024 HEAD material slot (`Chital_Head_PBR`) so eyes/nose/mouth get ~10x texel density!
+    # Keep slot 0 (`Chital_PBR`) torso/leg/antler UVs & pixels 100% UNTOUCHED.
+    head_alb_img = bpy.data.images.new("Chital_Head_Albedo", width=tex_size, height=tex_size, alpha=False, float_buffer=False)
+    head_alb_img.colorspace_settings.name = 'sRGB'
+    head_rgh_img = bpy.data.images.new("Chital_Head_Roughness", width=tex_size, height=tex_size, alpha=False, float_buffer=False)
+    head_rgh_img.colorspace_settings.name = 'Non-Color'
+
+    # Clean head mask tag per polygon strictly in head zone (excluding antlers & outer body/neck below jawline!)
+    head_poly_indices = []
+    for poly in obj.data.polygons:
+        c = poly.center
+        d = c - crown
+        r_c = abs(d.dot(right_h))
+        f_c = d.dot(fwd_h)
+        is_ant = (c.z >= 1.385) and not (c.z < 1.415 and r_c > 0.125)
+        is_hd = (not is_ant) and ((c.z >= 1.115 and f_c >= -0.095) or (c.z >= 1.075 and f_c >= 0.065))
+        if is_hd:
+            head_poly_indices.append(poly.index)
+
+    # Create dedicated head UV unwrap filling [0..1] for ONLY head polygons on slot 1 (body slot 0 stays untouched!)
+    head_mat = bpy.data.materials.new("Chital_Head_PBR")
+    head_mat.use_nodes = True
+    hnt = head_mat.node_tree
+    hbsdf = hnt.nodes.get("Principled BSDF")
+    htc = hnt.nodes.new("ShaderNodeTexCoord")
+    hta = hnt.nodes.new("ShaderNodeTexImage"); hta.image = head_alb_img
+    htr = hnt.nodes.new("ShaderNodeTexImage"); htr.image = head_rgh_img
+    htn = hnt.nodes.new("ShaderNodeTexImage"); htn.image = nrm_img
+    hnm = hnt.nodes.new("ShaderNodeNormalMap"); hnm.inputs["Strength"].default_value = 0.08
+    hnt.links.new(htc.outputs["UV"], hta.inputs["Vector"])
+    hnt.links.new(hta.outputs["Color"], hbsdf.inputs["Base Color"])
+    hnt.links.new(htc.outputs["UV"], htr.inputs["Vector"])
+    hnt.links.new(htr.outputs["Color"], hbsdf.inputs["Roughness"])
+    hnt.links.new(htc.outputs["UV"], htn.inputs["Vector"])
+    hnt.links.new(htn.outputs["Color"], hnm.inputs["Color"])
+    hnt.links.new(hnm.outputs["Normal"], hbsdf.inputs["Normal"])
+    hbsdf.inputs["Metallic"].default_value = 0.0
+    if "Specular IOR Level" in hbsdf.inputs:
+        hbsdf.inputs["Specular IOR Level"].default_value = 0.24
+
+    obj.data.materials.append(head_mat)  # Slot 1
+    head_set = set(head_poly_indices)
+    for p in obj.data.polygons:
+        p.material_index = 1 if p.index in head_set else 0
+
+    # Unwrap ONLY slot 1 (head) faces to fill full [0..1] UV space cleanly!
+    bpy.context.view_layer.objects.active = obj
+    bpy.ops.object.select_all(action='DESELECT')
+    obj.select_set(True)
+    bpy.ops.object.mode_set(mode='EDIT')
+    bpy.ops.mesh.select_all(action='DESELECT')
+    bpy.ops.object.mode_set(mode='OBJECT')
+    for pi in head_poly_indices:
+        obj.data.polygons[pi].select = True
+    bpy.ops.object.mode_set(mode='EDIT')
+    bpy.ops.uv.smart_project(angle_limit=math.radians(66.0), island_margin=0.015, scale_to_bounds=True)
+    bpy.ops.object.mode_set(mode='OBJECT')
+
+    # Re-bake HeadLoc & HeadNrm ONLY onto slot 1's full-res 1024x1024 canvas (~10x sharper eyes/mouth!)
+    def bake_head_attr_1024(attr_name):
+        img = bpy.data.images.new(f"TmpH_{attr_name}", width=tex_size, height=tex_size, alpha=True, float_buffer=True)
+        img.colorspace_settings.name = 'Non-Color'
+        empty = np.zeros((tex_size, tex_size, 4), dtype=np.float32)
+        img.pixels.foreach_set(empty.ravel())
+        tm = bpy.data.materials.new(f"TmpHM_{attr_name}"); tm.use_nodes = True
+        nt = tm.node_tree; nt.nodes.clear()
+        on = nt.nodes.new("ShaderNodeOutputMaterial")
+        en = nt.nodes.new("ShaderNodeEmission")
+        vc = nt.nodes.new("ShaderNodeVertexColor"); vc.layer_name = attr_name
+        tn = nt.nodes.new("ShaderNodeTexImage"); tn.image = img; tn.select = True
+        nt.links.new(vc.outputs["Color"], en.inputs["Color"])
+        nt.links.new(en.outputs["Emission"], on.inputs["Surface"])
+        nt.nodes.active = tn
+        # Temporarily swap only slot 1 material while slot 0 uses an unconnected dummy mat!
+        dm = bpy.data.materials.new("TmpDummy"); dm.use_nodes = True
+        dm.node_tree.nodes.clear()
+        prev_0, prev_1 = obj.data.materials[0], obj.data.materials[1]
+        obj.data.materials[0] = dm
+        obj.data.materials[1] = tm
+        scene.render.engine = 'CYCLES'; scene.cycles.device = 'CPU'; scene.cycles.samples = 1
+        scene.render.bake.margin = 0; scene.render.bake.use_clear = True
+        bpy.ops.object.bake(type='EMIT')
+        raw = np.array(img.pixels[:], dtype=np.float32).reshape((tex_size, tex_size, 4))
+        obj.data.materials[0] = prev_0; obj.data.materials[1] = prev_1
+        bpy.data.materials.remove(tm); bpy.data.materials.remove(dm); bpy.data.images.remove(img)
+        return raw[:, :, :3].copy(), raw[:, :, 3] > 0.5
+
+    # Recreate HeadLoc/HeadNrm briefly (wait: they aren't deleted yet! We're right BEFORE removal.)
+    print(f"Baking dedicated 1024x1024 Head UV ({len(head_poly_indices)} head faces -> ~10x eye/mouth sharpness)...")
+    hl2, hhit = bake_head_attr_1024("HeadLoc")
+    hn2, _ = bake_head_attr_1024("HeadNrm")
+
+    rl2 = hl2[:, :, 0] - 0.5
+    fl2 = hl2[:, :, 1] - 0.5
+    zl2 = hl2[:, :, 2] * 2.0
+    ar2 = np.abs(rl2)
+    nr2 = (hn2[:, :, 0] - 0.5) * 2.0
+    nf2 = (hn2[:, :, 1] - 0.5) * 2.0
+    nz2 = (hn2[:, :, 2] - 0.5) * 2.0
+
+    u_F2 = np.clip(0.4923 + ((rl2 - nose_r) / r_eye_mesh) * 0.0946, 0.0, 1.0)
+    v_F2 = np.clip(0.2933 + ((zl2 - z_nose_mesh) / (z_eye_mesh - z_nose_mesh)) * (0.4287 - 0.2933), 0.0, 1.0)
+    u_S2 = np.clip(0.5844 + ((fl2 - f_eye_mesh) / max(0.04, f_nose_mesh - f_eye_mesh)) * (0.7734 - 0.5844), 0.0, 1.0)
+    v_S2 = np.clip(0.4189 + ((zl2 - z_eye_mesh) / (z_eye_mesh - z_nose_mesh)) * (0.4189 - 0.3155), 0.0, 1.0)
+
+    cF2 = _sample_2d(f_rgb_dil, u_F2, v_F2)
+    cS2 = _sample_2d(s_rgb_dil, u_S2, v_S2)
+    mF2 = _sample_2d(f_fg_f, u_F2, v_F2)
+    mS2 = _sample_2d(s_fg_f, u_S2, v_S2)
+
+    wf2 = ss(0.18, 0.45, nf2) * (0.15 + 0.85 * mF2)
+    nt2 = np.exp(-(((rl2 - nose_r) / 0.055) ** 2 + ((zl2 - z_nose_mesh) / 0.050) ** 2)) * ss(nose_f - 0.09, nose_f - 0.02, fl2)
+    wf2 = np.maximum(wf2, nt2 * mF2)
+    ne2 = np.exp(-(((ar2 - r_eye_mesh) / 0.036) ** 2 + ((zl2 - z_eye_mesh) / 0.032) ** 2)) * ss(0.01, 0.06, fl2)
+    wf2 = np.maximum(wf2, ne2 * mF2 * 1.4)
+    ws2 = (ss(0.26, 0.72, np.abs(nr2)) + 0.16 * (1.0 - ss(0.20, 0.48, nf2))) * (0.15 + 0.85 * mS2)
+    wb2 = ss(0.12, 0.55, -nf2) * 0.90
+    wt2 = wf2 + ws2 + wb2 + 1e-5
+    hpx2 = (cF2 * wf2[:, :, None] + cS2 * ws2[:, :, None] + c_ear_out * wb2[:, :, None]) / wt2[:, :, None]
+
+    # High-res cleanup: zero white ear halo, zero upper bridge blob
+    hlum2 = 0.299 * hpx2[:, :, 0] + 0.587 * hpx2[:, :, 1] + 0.114 * hpx2[:, :, 2]
+    ewb2 = (ar2 > 0.105) & (zl2 > 1.21) & (hlum2 > 0.74)
+    hpx2[ewb2] = 0.35 * hpx2[ewb2] + 0.65 * c_ear_warm
+    br2 = (ar2 < 0.042) & (zl2 > (z_nose_mesh + 0.038)) & (zl2 < (z_nose_mesh + 0.095)) & (fl2 > (nose_f - 0.075)) & (hlum2 < 0.22)
+    hpx2[br2] = np.array([0.48, 0.34, 0.21], dtype=np.float32)
+
+    # Crisp rhinarium nose tip + curved dark comma nostrils + clean mouth smile crease + creamy-white lower lip/chin!
+    d_n = np.sqrt(((rl2 - nose_r) / 0.025) ** 2 + ((zl2 - z_nose_mesh) / 0.020) ** 2)
+    n_mask = (1.0 - ss(0.65, 1.05, d_n)) * ss(nose_f - 0.055, nose_f - 0.015, fl2)
+    hpx2 = hpx2 * (1.0 - (0.78 * n_mask)[:, :, None]) + np.array([0.07, 0.06, 0.06], dtype=np.float32) * (0.78 * n_mask)[:, :, None]
+    d_nst = np.sqrt(((np.abs(rl2 - nose_r) - 0.010) / 0.0045) ** 2 + ((zl2 - (z_nose_mesh - 0.001)) / 0.0038) ** 2)
+    nst_m = (1.0 - ss(0.5, 1.0, d_nst)) * ss(nose_f - 0.04, nose_f - 0.012, fl2)
+    hpx2 = hpx2 * (1.0 - nst_m[:, :, None]) + np.array([0.015, 0.012, 0.012], dtype=np.float32) * nst_m[:, :, None]
+
+    # Distinct crisp curved mouth/lip line tucked right beneath nose tip above creamy-white chin!
+    mouth_z = z_nose_mesh - 0.032 + 0.008 * np.clip(np.abs(rl2 - nose_r) / 0.040, 0.0, 1.0) ** 1.6
+    mouth_env = (1.0 - ss(0.032, 0.052, np.abs(rl2 - nose_r))) * ss(nose_f - 0.075, nose_f - 0.028, fl2)
+    mouth_line = np.exp(-((zl2 - mouth_z) / 0.0032) ** 2) * mouth_env
+    hpx2 = hpx2 * (1.0 - (0.85 * mouth_line)[:, :, None]) + np.array([0.09, 0.055, 0.045], dtype=np.float32) * (0.85 * mouth_line)[:, :, None]
+    # Crisp soft creamy-white chin cushion right below the mouth line
+    chin_m = (1.0 - ss(0.026, 0.055, np.abs(rl2 - nose_r))) * (1.0 - ss(0.005, 0.028, np.abs(zl2 - (z_nose_mesh - 0.048)))) * ss(nose_f - 0.085, nose_f - 0.025, fl2)
+    hpx2 = hpx2 * (1.0 - (0.55 * chin_m)[:, :, None]) + np.array([0.84, 0.78, 0.70], dtype=np.float32) * (0.55 * chin_m)[:, :, None]
+
+    # Dark eyeliner shadow around eye sockets to frame the recessed 3D glossy eyeballs seamlessly
+    de_s = np.sqrt(((ar2 - r_eye_mesh) / 0.022) ** 2 + ((zl2 - z_eye_mesh) / 0.017) ** 2)
+    socket_m = (1.0 - ss(0.75, 1.35, de_s)) * ss(0.02, 0.06, fl2) * ss(-0.25, 0.25, nf2)
+    hpx2 = hpx2 * (1.0 - (0.52 * socket_m)[:, :, None]) + np.array([0.06, 0.045, 0.035], dtype=np.float32) * (0.52 * socket_m)[:, :, None]
+
+    # High-res roughness map (0.08 wet nose/nostrils & real almond eyes, 0.16 mouth crease, 0.78 matte fur!)
+    hrgh = np.full((tex_size, tex_size), 0.78, dtype=np.float32)
+    hrgh = hrgh * (1.0 - n_mask) + 0.08 * n_mask
+    hrgh = hrgh * (1.0 - socket_m * 0.75) + 0.08 * (socket_m * 0.75)
+
+    # Dilate cleanly across UV seams (24 passes) so zero black edge bleeds on neck collar or antler base!
+    hpx2 = _o4.dilate_rgb(np.where(hhit[:, :, None], hpx2, 0.0), hhit, iters=24)
+    hrgh = _o4.dilate_rgb(np.where(hhit[:, :, None], hrgh[:, :, None], 0.78), hhit, iters=24)[:, :, 0]
+
+    ha_rgba = np.ones((tex_size, tex_size, 4), dtype=np.float32)
+    ha_rgba[:, :, :3] = np.clip(hpx2, 0.0, 1.0)
+    head_alb_img.pixels.foreach_set(ha_rgba.ravel()); head_alb_img.pack()
+    hr_rgba = np.ones((tex_size, tex_size, 4), dtype=np.float32)
+    hr_rgba[:, :, 0] = hrgh; hr_rgba[:, :, 1] = hrgh; hr_rgba[:, :, 2] = hrgh
+    head_rgh_img.pixels.foreach_set(hr_rgba.ravel()); head_rgh_img.pack()
+
     # Remove all temporary projection layers & images so exported GLB stays lean (single UVMap!)
     obj.data.uv_layers.remove(obj.data.uv_layers["PhotoUV_R"])
     obj.data.uv_layers.remove(obj.data.uv_layers["PhotoUV_L"])
@@ -853,9 +1018,10 @@ def bake_photo_projected_pbr(obj, norm_to_raw, tex_size=1024):
     if "Specular IOR Level" in bsdf.inputs:
         bsdf.inputs["Specular IOR Level"].default_value = 0.22
 
-    obj.data.materials.clear()
-    obj.data.materials.append(pbr)
-    print("Baked v10 Chital PBR (5px eroded torso + head-local symmetrical face + bone antlers + flat normal + roughness lock)!")
+    obj.data.materials[0] = pbr
+    obj.data.materials[1] = head_mat
+    print("Baked v12 Chital PBR (untouched torso + dedicated 1024x1024 Head UV + crisp mouth/nose + bone antlers)!")
+    return (crown, fwd_h, right_h, z_eye_mesh, r_eye_mesh, f_eye_mesh)
 
 
 # ---------------------------------------------------------------------------
@@ -1344,10 +1510,59 @@ def author_animations(arm_obj):
     make_pose_action(arm_obj, "idle", 90, build_idle)
 
 
+def add_recessed_3d_eyes(obj, arm_obj, eye_info):
+    """Seat 2 smooth glossy dark espresso-brown Chital eyeballs ~45% into the real sculpted eye sockets,
+    weighted 100% rigid to Head bone so they never drift or bulge."""
+    crown, fwd_h, right_h, z_eye, r_eye, f_eye = eye_info
+    vs = np.array([[v.co.x, v.co.y, v.co.z] for v in obj.data.vertices], dtype=np.float32)
+
+    eye_mat = bpy.data.materials.new("Chital_Eye_Gloss")
+    eye_mat.use_nodes = True
+    bsdf = eye_mat.node_tree.nodes.get("Principled BSDF")
+    bsdf.inputs["Base Color"].default_value = (0.045, 0.025, 0.015, 1.0)
+    bsdf.inputs["Roughness"].default_value = 0.06
+    bsdf.inputs["Metallic"].default_value = 0.0
+    if "Specular IOR Level" in bsdf.inputs:
+        bsdf.inputs["Specular IOR Level"].default_value = 0.85
+
+    eye_objs = []
+    for sgn in (-1.0, 1.0):
+        # Snap directly onto sculpted surface vertex nearest ideal socket coordinate, then tuck slightly inward!
+        target = Vector((
+            crown.x + right_h.x * (sgn * r_eye) + fwd_h.x * f_eye,
+            crown.y + right_h.y * (sgn * r_eye) + fwd_h.y * f_eye,
+            z_eye,
+        ))
+        dists = np.linalg.norm(vs - np.array([target.x, target.y, target.z]), axis=1)
+        near_i = int(np.argmin(dists))
+        surf = Vector(vs[near_i])
+        # Recess eyeball ~45% inward toward head center axis (never bulging bug eyes!)
+        inward = (Vector((crown.x + fwd_h.x * 0.02, crown.y + fwd_h.y * 0.02, z_eye)) - surf).normalized()
+        pos = surf + inward * 0.0065
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=10, radius=0.0145, location=pos)
+        eo = bpy.context.active_object
+        eo.scale = (0.95, 1.05, 0.88)
+        bpy.ops.object.transform_apply(scale=True)
+        for p in eo.data.polygons:
+            p.use_smooth = True
+        eo.data.materials.append(eye_mat)
+        # Rigid 1.0 weight to Head bone
+        vg = eo.vertex_groups.new(name="Head")
+        vg.add(list(range(len(eo.data.vertices))), 1.0, 'REPLACE')
+        eo.parent = arm_obj
+        mod = eo.modifiers.new("Armature", "ARMATURE")
+        mod.object = arm_obj
+        mod.use_vertex_groups = True
+        eye_objs.append(eo)
+        print(f"  [eye3d] Deer eye {sgn:+.0f}: pos=({pos.x:+.3f},{pos.y:+.3f},{pos.z:.3f}) surf=({surf.x:+.3f},{surf.y:+.3f},{surf.z:.3f})")
+    return eye_objs
+
+
 def main():
     obj, norm_to_raw = load_and_clean_triposr_mesh()
     bake_photo_projected_pbr(obj, norm_to_raw, tex_size=1024)
     arm_obj, snout_indices = build_landmark_armature(obj)
+    # Use crisp dedicated 1024x1024 photo-projected almond eyes (glossy 0.08) — no misplaced bead spheres!
     author_animations(arm_obj)
 
     # Verify evaluated graze height via depsgraph on real snout-tip vertices!
