@@ -18,9 +18,9 @@
   <script src="./virat-pat-data.js?v=4"></script>
   <script src="./brahma-vani-data.js?v=4"></script>
   <script src="./cosmos-realms-3d.js?v=5"></script>
-  <script src="./realm-akshar-3d.js?v=29"></script>
-  <script src="./animal-system-3d.js?v=3"></script>
-  <script src="./realm-kshar-3d.js?v=43"></script>
+  <script src="./realm-akshar-3d.js?v=30"></script>
+  <script src="./animal-system-3d.js?v=4"></script>
+  <script src="./realm-kshar-3d.js?v=44"></script>
   <script>
     tailwind.config = {
       darkMode: 'class',
@@ -4267,6 +4267,7 @@
         }
         window._pdAnimatedSwans = window._pdAnimatedSwans || [];
         const hamsaTex = getPdFaunaTex('./fauna-flora/hamsa_swan.jpg');
+        const pdSwanGltfLoader = typeof THREE.GLTFLoader === 'function' ? new THREE.GLTFLoader() : null;
         [[-14, -14], [14, -14], [-14, 14], [14, 14]].forEach(([qx, qz], qi) => {
           addLotusCluster(hk, qx, qz, 2.84, 7, 7.5);
           const swGrp = new THREE.Group();
@@ -4283,7 +4284,76 @@
           swGrp.add(swMesh, swRip);
           swGrp.position.set(qx, 2.84, qz);
           hk.add(swGrp);
-          window._pdAnimatedSwans.push({ grp: swGrp, rip: swRip, cx: qx, cz: qz, rad: 4.2, spd: 0.28 + qi * 0.05, ph: qi * 1.6 });
+          const glbState = {
+            loaded: false,
+            mixer: null,
+            clips: {},
+            activeName: null,
+            activeAction: null,
+            playClip(name, speed) {
+              if (!this.mixer) return;
+              const clip = this.clips[name] || this.clips.swim || this.clips[Object.keys(this.clips)[0]];
+              if (!clip) return;
+              const ts = speed !== undefined ? speed : 1.0;
+              if (this.activeName === clip.name && this.activeAction) {
+                this.activeAction.timeScale = ts;
+                return;
+              }
+              const next = this.mixer.clipAction(clip);
+              if (this.activeAction && this.activeAction !== next) this.activeAction.fadeOut(0.22);
+              next.reset().setLoop(THREE.LoopRepeat);
+              next.timeScale = ts;
+              next.fadeIn(0.22).play();
+              this.activeAction = next;
+              this.activeName = clip.name;
+            }
+          };
+          if (pdSwanGltfLoader) {
+            const glbKey = './models/hamsa_swan.glb';
+            const glbSrc = (window.__ATLAS_ASSETS__ && window.__ATLAS_ASSETS__[glbKey]) || glbKey;
+            const loadPdSwan = () => {
+              pdSwanGltfLoader.load(glbSrc, (gltf) => {
+                if (!gltf || !gltf.scene) return;
+                const model = gltf.scene;
+                model.traverse((obj) => {
+                  if (obj.isMesh && obj.material) {
+                    const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+                    mats.forEach((m) => {
+                      if (m.map) m.map.encoding = THREE.sRGBEncoding;
+                      if (m.emissiveMap) m.emissiveMap.encoding = THREE.sRGBEncoding;
+                      m.needsUpdate = true;
+                    });
+                  }
+                });
+                // Rotate Blender +Y forward -> Three.js +Z forward
+                model.rotation.y = Math.PI;
+                model.updateMatrixWorld(true);
+                const box = new THREE.Box3().setFromObject(model);
+                const size = new THREE.Vector3();
+                box.getSize(size);
+                const s = 2.4 / Math.max(0.01, size.y);
+                model.scale.setScalar(s);
+                model.updateMatrixWorld(true);
+                const gBox = new THREE.Box3().setFromObject(model);
+                const gCenter = new THREE.Vector3();
+                gBox.getCenter(gCenter);
+                model.position.set(-gCenter.x, -gBox.min.y, -gCenter.z);
+                swGrp.add(model);
+                swMesh.visible = false;
+                if (gltf.animations && gltf.animations.length > 0) {
+                  glbState.mixer = new THREE.AnimationMixer(model);
+                  gltf.animations.forEach((c) => { glbState.clips[c.name] = c; });
+                  glbState.playClip('swim', 1.0);
+                }
+                glbState.loaded = true;
+              }, undefined, () => {});
+            };
+            if (typeof glbSrc === 'string' && glbSrc.startsWith('data:')) loadPdSwan();
+            else if (typeof fetch === 'function' && !String(window.location && window.location.protocol).startsWith('file')) {
+              fetch(glbSrc, { method: 'HEAD' }).then((r) => { if (r.ok) loadPdSwan(); }).catch(() => {});
+            }
+          }
+          window._pdAnimatedSwans.push({ grp: swGrp, rip: swRip, cx: qx, cz: qz, rad: 4.2, spd: 0.28 + qi * 0.05, ph: qi * 1.6, orbitAng: qi * 1.6, glb: glbState });
         });
 
         // 4 Marble Causeways with slender golden railing posts connecting Pal to Tapu Mahal
@@ -5277,9 +5347,15 @@
       // ANIMATION LOOP
       // -----------------------------------------------------------------------
       let animId = null;
+      let lastAnimTimeMs = null;
       function animate(time) {
         animId = requestAnimationFrame(animate);
-        if (state.activeView !== '3d-world') return;
+        if (state.activeView !== '3d-world') { lastAnimTimeMs = time; return; }
+        const rawDt = lastAnimTimeMs === null ? 0.016 : (time - lastAnimTimeMs) * 0.001;
+        lastAnimTimeMs = time;
+        const pdStep = (prefersReducedMotionQuery && prefersReducedMotionQuery.matches)
+          ? 0
+          : Math.max(0.001, Math.min(0.05, rawDt));
 
         if (state.autoOrbit && !state.isDragging) {
           camState.target.theta += 0.0022;
@@ -5384,14 +5460,27 @@
         }
         // Keep oceans rock-steady without dizzying emissive strobing
 
-        // Animate Photorealistic Hamsa Swans gliding smoothly across Paramdham's Hauz Kausar
+        // Animate Rigged 3D Hamsa Swans gliding smoothly across Paramdham's Hauz Kausar (with 2D fallback)
         if (window._pdAnimatedSwans && window._pdAnimatedSwans.length) {
           window._pdAnimatedSwans.forEach((s) => {
-            const ang = t * s.spd + s.ph;
-            s.grp.position.x = s.cx + Math.cos(ang) * s.rad;
-            s.grp.position.z = s.cz + Math.sin(ang) * s.rad;
-            s.grp.position.y = 2.84 + Math.sin(t * 2.1 + s.ph) * 0.06;
-            s.grp.rotation.y = -ang + Math.PI / 2;
+            if (s.glb && s.glb.loaded) {
+              const c = ((time * 0.001) + s.ph * 2.1) % 13.0;
+              const isDip = c > 9.4;
+              s.orbitAng += (isDip ? pdStep * 0.05 : pdStep * s.spd * 2.5);
+              s.grp.position.x = s.cx + Math.cos(s.orbitAng) * s.rad;
+              s.grp.position.z = s.cz + Math.sin(s.orbitAng) * s.rad;
+              s.grp.position.y = 2.84 + Math.sin(t * 2.1 + s.ph) * 0.04;
+              // Tangent (-sin, cos) matches +Z-forward 3D swan at rotation.y = -orbitAng
+              s.grp.rotation.y = -s.orbitAng;
+              s.glb.playClip(isDip ? 'dip_head' : 'swim', 1.0);
+              if (s.glb.mixer) s.glb.mixer.update(pdStep);
+            } else {
+              const ang = t * s.spd + s.ph;
+              s.grp.position.x = s.cx + Math.cos(ang) * s.rad;
+              s.grp.position.z = s.cz + Math.sin(ang) * s.rad;
+              s.grp.position.y = 2.84 + Math.sin(t * 2.1 + s.ph) * 0.06;
+              s.grp.rotation.y = -ang + Math.PI / 2;
+            }
             const rp = 0.85 + 0.35 * ((t * 0.55 + s.ph) % 1);
             s.rip.scale.set(rp, rp, 1);
             s.rip.material.opacity = 0.42 * (1 - ((t * 0.55 + s.ph) % 1));
@@ -5409,9 +5498,9 @@
         // Render active 3D realm (Unified Cosmos/Paramdham OR Dedicated Ultra-Detailed Akshar / Kshar PBR Scene!)
         const activeScene = getActiveThreeScene();
         if (state.activeRealm === 'akshar' && aksharDetailController) {
-          aksharDetailController.animate(t);
+          aksharDetailController.animate(t, pdStep);
         } else if (state.activeRealm === 'kshar' && ksharDetailController) {
-          ksharDetailController.animate(t, 0.016, camera);
+          ksharDetailController.animate(t, pdStep || 0.016, camera);
         } else if (cosmosRealmsController && state.layers.cosmosRealms) {
           cosmosRealmsController.animate(0.016);
         }

@@ -1026,6 +1026,85 @@
     });
 
     const animatedAnimals = [];
+    const _aksharGltfLoader = typeof THREE.GLTFLoader === 'function' ? new THREE.GLTFLoader() : null;
+    let prevAnimT = null;
+
+    function attachAksharAnimalGlb(parentGrp, proceduralNodes, glbKey, targetHeight, defaultClip) {
+      const glbState = {
+        loaded: false,
+        mixer: null,
+        clips: {},
+        activeName: null,
+        activeAction: null,
+        playClip(name, speed) {
+          if (!this.mixer) return;
+          const clip = this.clips[name] || this.clips[defaultClip] || this.clips[Object.keys(this.clips)[0]];
+          if (!clip) return;
+          const ts = speed !== undefined ? speed : 1.0;
+          if (this.activeName === clip.name && this.activeAction) {
+            this.activeAction.timeScale = ts;
+            return;
+          }
+          const next = this.mixer.clipAction(clip);
+          if (this.activeAction && this.activeAction !== next) this.activeAction.fadeOut(0.22);
+          next.reset().setLoop(THREE.LoopRepeat);
+          next.timeScale = ts;
+          next.fadeIn(0.22).play();
+          this.activeAction = next;
+          this.activeName = clip.name;
+        }
+      };
+      if (!_aksharGltfLoader) return glbState;
+      const glbSrc = (window.__ATLAS_ASSETS__ && window.__ATLAS_ASSETS__[glbKey]) || glbKey;
+      const loadGlb = () => {
+        _aksharGltfLoader.load(glbSrc, (gltf) => {
+          if (!gltf || !gltf.scene) return;
+          const model = gltf.scene;
+          model.traverse((obj) => {
+            if (obj.isMesh && obj.material) {
+              const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+              mats.forEach((m) => {
+                if (m.map) m.map.encoding = THREE.sRGBEncoding;
+                if (m.emissiveMap) m.emissiveMap.encoding = THREE.sRGBEncoding;
+                if (m.name && m.name.toLowerCase().includes('fan')) {
+                  m.side = THREE.DoubleSide;
+                  m.alphaTest = 0.25;
+                  m.transparent = false;
+                }
+                m.needsUpdate = true;
+              });
+            }
+          });
+          // Blender +Y forward -> Three.js +Z forward
+          model.rotation.y = Math.PI;
+          model.updateMatrixWorld(true);
+          const box = new THREE.Box3().setFromObject(model);
+          const size = new THREE.Vector3();
+          box.getSize(size);
+          const scaleFactor = targetHeight / Math.max(0.01, size.y);
+          model.scale.setScalar(scaleFactor);
+          model.updateMatrixWorld(true);
+          const gBox = new THREE.Box3().setFromObject(model);
+          const gCenter = new THREE.Vector3();
+          gBox.getCenter(gCenter);
+          model.position.set(-gCenter.x, -gBox.min.y, -gCenter.z);
+          parentGrp.add(model);
+          proceduralNodes.forEach((n) => { if (n) n.visible = false; });
+          if (gltf.animations && gltf.animations.length > 0) {
+            glbState.mixer = new THREE.AnimationMixer(model);
+            gltf.animations.forEach((c) => { glbState.clips[c.name] = c; });
+            glbState.playClip(defaultClip, 1.0);
+          }
+          glbState.loaded = true;
+        }, undefined, () => {});
+      };
+      if (typeof glbSrc === 'string' && glbSrc.startsWith('data:')) {
+        loadGlb();
+      } else if (typeof fetch === 'function' && !String(window.location && window.location.protocol).startsWith('file')) {
+        fetch(glbSrc, { method: 'HEAD' }).then((r) => { if (r.ok) loadGlb(); }).catch(() => {});
+      }
+      return glbState;
+    }
 
     // Helper: Living Anatomical 3D CAD Royal White Elephant with 4-Legged Walking Gait,
     // Organic Flapping Ears, Swishing Tail, Curved Tusks & Lotus-Holding Trunk!
@@ -1205,7 +1284,8 @@
       }
       trunkPivot.add(heldLotus);
 
-      animatedAnimals.push({ kind: 'elephant', root: g, bodyRoot, legs, tailPivot, ears, trunkPivot, ph: (facingY || 0) * 2.1 + s, basePos: null });
+      const elephGlb = attachAksharAnimalGlb(g, [bodyRoot], './models/airavata_elephant.glb', 4.15 * s, 'walk');
+      animatedAnimals.push({ kind: 'elephant', root: g, bodyRoot, legs, tailPivot, ears, trunkPivot, glb: elephGlb, walkAngle: (facingY || 0) * 2.1 + s, ph: (facingY || 0) * 2.1 + s, basePos: null });
       return g;
     }
 
@@ -1316,7 +1396,9 @@
       });
       bodyWrap.add(tailFan);
 
-      animatedAnimals.push({ kind: 'peacock', root: g, bodyWrap, pLegs, headG, tailFan, ph: (facingY || 0) * 1.7 + s, basePos: null });
+      const peacockProcNodes = [bodyWrap].concat(pLegs.map((l) => l.pivot));
+      const peacockGlb = attachAksharAnimalGlb(g, peacockProcNodes, './models/peacock.glb', 4.65 * s, 'walk');
+      animatedAnimals.push({ kind: 'peacock', root: g, bodyWrap, pLegs, headG, tailFan, glb: peacockGlb, walkAngle: (facingY || 0) * 1.7 + s, ph: (facingY || 0) * 1.7 + s, basePos: null });
       return g;
     }
 
@@ -2533,7 +2615,11 @@
       clickableMeshes: clickable,
       setSlice,
       getActiveSlice: () => activeSliceIdx,
-      animate(t) {
+      animate(t, stepOpt) {
+        const dt = (typeof stepOpt === 'number' && stepOpt > 0)
+          ? Math.min(0.05, stepOpt)
+          : (prevAnimT !== null ? Math.min(0.05, Math.max(0.001, (t - prevAnimT) / 2.5)) : 0.016);
+        prevAnimT = t;
         // Flowing Water & Waterfall Caustics
         waterTex.offset.x = (t * 0.032) % 1;
         waterTex.offset.y = (t * 0.022) % 1;
@@ -2548,29 +2634,61 @@
             an.basePos = an.root.position.clone();
           }
           if (an.kind === 'elephant' && an.basePos) {
-            // Smooth oval habitat promenade stroll (tightened rx/rz so elephants stay strictly on open grass!)
-            const ang = t * 0.26 + an.ph;
-            const rx = 3.6, rz = 2.6;
-            const nx = an.basePos.x + Math.cos(ang) * rx;
-            const nz = an.basePos.z + Math.sin(ang) * rz;
-            const dx = -Math.sin(ang) * rx, dz = Math.cos(ang) * rz;
-            an.root.position.set(nx, an.basePos.y, nz);
-            an.root.rotation.y = Math.atan2(dx, dz);
-            // Diagonal 4-leg walking gait + subtle lumbering shoulder roll
-            const gait = t * 2.4 + an.ph;
-            an.legs.forEach((lg) => { lg.pivot.rotation.x = Math.sin(gait + lg.phase) * 0.28; });
-            an.bodyRoot.rotation.z = Math.sin(gait) * 0.045;
-            an.bodyRoot.position.y = 0.05 + Math.abs(Math.sin(gait)) * 0.14;
-            an.tailPivot.rotation.z = Math.sin(t * 3.1 + an.ph) * 0.26;
-            an.trunkPivot.rotation.x = Math.sin(t * 1.5 + an.ph) * 0.12;
-            an.ears.forEach((er) => {
-              er.pivot.rotation.y = -er.side * (0.48 + Math.sin(t * 2.1 + an.ph) * 0.18);
-            });
+            if (an.glb && an.glb.loaded) {
+              const eCycle = (t * 0.065 + an.ph) % 1;
+              const isGrazing = eCycle > 0.72;
+              if (!isGrazing) {
+                an.walkAngle += dt * 0.65;
+                const rx = 3.6, rz = 2.6;
+                const nx = an.basePos.x + Math.cos(an.walkAngle) * rx;
+                const nz = an.basePos.z + Math.sin(an.walkAngle) * rz;
+                const dx = -Math.sin(an.walkAngle) * rx, dz = Math.cos(an.walkAngle) * rz;
+                an.root.position.set(nx, an.basePos.y, nz);
+                an.root.rotation.y = Math.atan2(dx, dz);
+                an.glb.playClip('walk', 1.0);
+              } else {
+                an.glb.playClip('graze_trunk', 1.0);
+              }
+              if (an.glb.mixer) an.glb.mixer.update(dt);
+            } else {
+              // Smooth oval habitat promenade stroll (tightened rx/rz so elephants stay strictly on open grass!)
+              const ang = t * 0.26 + an.ph;
+              const rx = 3.6, rz = 2.6;
+              const nx = an.basePos.x + Math.cos(ang) * rx;
+              const nz = an.basePos.z + Math.sin(ang) * rz;
+              const dx = -Math.sin(ang) * rx, dz = Math.cos(ang) * rz;
+              an.root.position.set(nx, an.basePos.y, nz);
+              an.root.rotation.y = Math.atan2(dx, dz);
+              // Diagonal 4-leg walking gait + subtle lumbering shoulder roll
+              const gait = t * 2.4 + an.ph;
+              an.legs.forEach((lg) => { lg.pivot.rotation.x = Math.sin(gait + lg.phase) * 0.28; });
+              an.bodyRoot.rotation.z = Math.sin(gait) * 0.045;
+              an.bodyRoot.position.y = 0.05 + Math.abs(Math.sin(gait)) * 0.14;
+              an.tailPivot.rotation.z = Math.sin(t * 3.1 + an.ph) * 0.26;
+              an.trunkPivot.rotation.x = Math.sin(t * 1.5 + an.ph) * 0.12;
+              an.ears.forEach((er) => {
+                er.pivot.rotation.y = -er.side * (0.48 + Math.sin(t * 2.1 + an.ph) * 0.18);
+              });
+            }
           } else if (an.kind === 'peacock' && an.basePos) {
             // Alternating proud strutting walk & courtship tail-fan shimmer pause!
             const cycle = (t * 0.18 + an.ph) % 1;
             const isDisplaying = cycle > 0.65;
-            if (!isDisplaying) {
+            if (an.glb && an.glb.loaded) {
+              if (!isDisplaying) {
+                an.walkAngle += dt * 0.85;
+                const rx = 4.2, rz = 3.0;
+                const nx = an.basePos.x + Math.cos(an.walkAngle) * rx;
+                const nz = an.basePos.z + Math.sin(an.walkAngle) * rz;
+                const dx = -Math.sin(an.walkAngle) * rx, dz = Math.cos(an.walkAngle) * rz;
+                an.root.position.set(nx, an.basePos.y, nz);
+                an.root.rotation.y = Math.atan2(dx, dz);
+                an.glb.playClip('walk', 1.05);
+              } else {
+                an.glb.playClip('fan_display', 1.0);
+              }
+              if (an.glb.mixer) an.glb.mixer.update(dt);
+            } else if (!isDisplaying) {
               const ang = t * 0.34 + an.ph;
               const rx = 4.2, rz = 3.0;
               const nx = an.basePos.x + Math.cos(ang) * rx;

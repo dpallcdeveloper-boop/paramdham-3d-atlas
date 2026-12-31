@@ -1941,28 +1941,78 @@
       g.add(swanMeshGrp);
 
       // Optional true .glb override if ./models/hamsa_swan.glb is provided
+      const glbState = {
+        loaded: false,
+        mixer: null,
+        clips: {},
+        activeName: null,
+        activeAction: null,
+        playClip(name, speed) {
+          if (!this.mixer) return;
+          const clip = this.clips[name] || this.clips.swim || this.clips[Object.keys(this.clips)[0]];
+          if (!clip) return;
+          const ts = speed !== undefined ? speed : 1.0;
+          if (this.activeName === clip.name && this.activeAction) {
+            this.activeAction.timeScale = ts;
+            return;
+          }
+          const next = this.mixer.clipAction(clip);
+          if (this.activeAction && this.activeAction !== next) this.activeAction.fadeOut(0.22);
+          next.reset().setLoop(THREE.LoopRepeat);
+          next.timeScale = ts;
+          next.fadeIn(0.22).play();
+          this.activeAction = next;
+          this.activeName = clip.name;
+        }
+      };
       if (typeof THREE.GLTFLoader === 'function') {
         const glbKey = './models/hamsa_swan.glb';
         const glbSrc = (window.__ATLAS_ASSETS__ && window.__ATLAS_ASSETS__[glbKey]) || glbKey;
         const loadGlbSwan = () => {
-          new THREE.GLTFLoader().load(glbSrc, (gltf) => {
+          const loader = _sharedGltfLoader || new THREE.GLTFLoader();
+          loader.load(glbSrc, (gltf) => {
             if (!gltf || !gltf.scene) return;
             const model = gltf.scene;
+            model.traverse((obj) => {
+              if (obj.isMesh && obj.material) {
+                const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+                mats.forEach((m) => {
+                  if (m.map) m.map.encoding = THREE.sRGBEncoding;
+                  if (m.emissiveMap) m.emissiveMap.encoding = THREE.sRGBEncoding;
+                  m.needsUpdate = true;
+                });
+              }
+            });
+            // Rotate Blender +Y forward -> Three.js +Z forward along swim tangent
+            model.rotation.y = Math.PI;
+            model.updateMatrixWorld(true);
             const box = new THREE.Box3().setFromObject(model);
-            const size = new THREE.Vector3(), center = new THREE.Vector3();
-            box.getSize(size); box.getCenter(center);
-            const s = (2.6 * sc) / Math.max(0.001, size.y || size.x || size.z);
+            const size = new THREE.Vector3();
+            box.getSize(size);
+            const s = (2.25 * sc) / Math.max(0.001, size.y || size.x || size.z);
             model.scale.setScalar(s);
-            model.position.set(-center.x * s, -box.min.y * s, -center.z * s);
+            model.updateMatrixWorld(true);
+            const gBox = new THREE.Box3().setFromObject(model);
+            const gCenter = new THREE.Vector3();
+            gBox.getCenter(gCenter);
+            model.position.set(-gCenter.x, -gBox.min.y, -gCenter.z);
             g.add(model);
             swanMeshGrp.visible = false;
+            if (gltf.animations && gltf.animations.length > 0) {
+              glbState.mixer = new THREE.AnimationMixer(model);
+              gltf.animations.forEach((c) => { glbState.clips[c.name] = c; });
+              glbState.playClip('swim', 1.0);
+            }
+            glbState.loaded = true;
           }, undefined, () => {});
         };
-        if (glbSrc.startsWith('data:')) loadGlbSwan();
-        else if (typeof fetch === 'function') fetch(glbSrc, { method: 'HEAD' }).then((r) => { if (r.ok) loadGlbSwan(); }).catch(() => {});
+        if (typeof glbSrc === 'string' && glbSrc.startsWith('data:')) loadGlbSwan();
+        else if (typeof fetch === 'function' && !String(window.location && window.location.protocol).startsWith('file')) {
+          fetch(glbSrc, { method: 'HEAD' }).then((r) => { if (r.ok) loadGlbSwan(); }).catch(() => {});
+        }
       }
 
-      return { grp: g, neckGrp, wings };
+      return { grp: g, neckGrp, wings, glb: glbState };
     }
 
     // True 3D Sculpted Ivory-Pearl Hamsa Swan grounded in Brahmapuri's open sacred pond (100% clear of bDais!)
@@ -2145,6 +2195,7 @@
     );
     satyaGrp.add(shivaSec);
 
+    let swanSwimTime = 0;
     registerAnim(1, (time, step) => {
       nexusCore.rotation.y += step * 0.65;
       sudarshanaGrp.rotation.z -= step * 3.8;
@@ -2159,16 +2210,29 @@
         if (dist > 2.75) { lx *= 2.75 / dist; lz *= 2.75 / dist; }
         return [lx, POND_Z + lz];
       };
-      const [hx, hz] = swanPosAt(time);
-      const [hx2, hz2] = swanPosAt(time + 0.04);
-      hamsaGlide.position.set(hx, 0.44, hz);
-      hamsaBird.position.y = -0.05 + Math.sin(time * 2.1) * 0.03;
-      hamsaGlide.rotation.y = Math.atan2(hx2 - hx, hz2 - hz);
-      hamsaSwan3D.neckGrp.rotation.x = Math.sin(time * 0.95) * 0.12;
-      hamsaSwan3D.neckGrp.rotation.y = Math.sin(time * 0.55) * 0.18;
-      hamsaSwan3D.wings.forEach((w) => {
-        w.grp.rotation.z = w.side * (-0.04 + Math.sin(time * 1.6) * 0.04);
-      });
+      if (hamsaSwan3D.glb && hamsaSwan3D.glb.loaded) {
+        const cycleT = time % 12.0;
+        const isDipping = cycleT > 8.6;
+        hamsaSwan3D.glb.playClip(isDipping ? 'dip_head' : 'swim', 1.0);
+        if (hamsaSwan3D.glb.mixer) hamsaSwan3D.glb.mixer.update(step);
+        swanSwimTime += isDipping ? step * 0.08 : step;
+        const [hx, hz] = swanPosAt(swanSwimTime);
+        const [hx2, hz2] = swanPosAt(swanSwimTime + 0.04);
+        hamsaGlide.position.set(hx, 0.44, hz);
+        hamsaBird.position.y = 0.0 + Math.sin(time * 2.1) * 0.025;
+        hamsaGlide.rotation.y = Math.atan2(hx2 - hx, hz2 - hz);
+      } else {
+        const [hx, hz] = swanPosAt(time);
+        const [hx2, hz2] = swanPosAt(time + 0.04);
+        hamsaGlide.position.set(hx, 0.44, hz);
+        hamsaBird.position.y = -0.05 + Math.sin(time * 2.1) * 0.03;
+        hamsaGlide.rotation.y = Math.atan2(hx2 - hx, hz2 - hz);
+        hamsaSwan3D.neckGrp.rotation.x = Math.sin(time * 0.95) * 0.12;
+        hamsaSwan3D.neckGrp.rotation.y = Math.sin(time * 0.55) * 0.18;
+        hamsaSwan3D.wings.forEach((w) => {
+          w.grp.rotation.z = w.side * (-0.04 + Math.sin(time * 1.6) * 0.04);
+        });
+      }
       const rPulse = 1 + ((time * 0.35) % 1) * 0.35;
       hamsaOuterRipple.scale.setScalar(rPulse);
       hamsaOuterRipple.material.opacity = 0.28 * (1 - ((time * 0.35) % 1));
@@ -2523,7 +2587,7 @@
     svarGrp.add(indraMain, indraWingL, indraWingR, indraLotus, indra3D.grp);
 
     // Articulated 3D Four-Tusked White Elephant Airavata (Chaturdanta) grounded cleanly on Svar Lok court (y = 1.4)
-    spawnArticulatedAnimal('airavata', svarGrp, -15.5, 8.5, 0.42, () => 1.4, { scale: 1.18, patrolRadius: 2.0 });
+    spawnArticulatedAnimal('airavata', svarGrp, -15.5, 8.5, 0.42, () => 1.4, { scale: 1.18, patrolRadius: 2.0, useGlb: true, probeGlb: true });
 
     // Glowing Kalpavriksha Wish-Fulfilling Celestial Tree!
     const kalpaGrp = new THREE.Group();
@@ -2538,7 +2602,7 @@
 
     // 2 Articulated 3D Indian Peacocks grounded on Svar Lok Nandana-Vana floor (y = 1.4)
     [[26, 22, -0.55], [-23, 19, 0.6]].forEach(([px, pz, rotY]) => {
-      spawnArticulatedAnimal('peacock', svarGrp, px, pz, rotY, () => 1.4, { scale: 1.25, patrolRadius: 3.0 });
+      spawnArticulatedAnimal('peacock', svarGrp, px, pz, rotY, () => 1.4, { scale: 1.25, patrolRadius: 3.0, useGlb: true, probeGlb: true });
     });
 
     // Outer Heavenly Pavilions
@@ -3676,7 +3740,7 @@
 
     // 2 Articulated 3D Indian Peacocks grounded on Sutal Lok emerald garden floor (feet flush at y = 1.5, clear of fountains & shrine)
     [[14, 24, -0.45], [-14, 24, 0.45]].forEach(([px, pz, rotY]) => {
-      spawnArticulatedAnimal('peacock', sutalGrp, px, pz, rotY, () => 1.5, { scale: 1.25, patrolRadius: 3.2 });
+      spawnArticulatedAnimal('peacock', sutalGrp, px, pz, rotY, () => 1.5, { scale: 1.25, patrolRadius: 3.2, useGlb: true, probeGlb: true });
     });
 
     // Orbiting Golden Butterflies & Protective Sudarshana Halo above King Bali's Gate

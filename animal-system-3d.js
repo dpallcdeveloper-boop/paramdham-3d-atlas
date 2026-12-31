@@ -72,6 +72,7 @@
         tailFanRadius: 3.05,
         tailFanArc: Math.PI * 1.14
       },
+      glbTargetHeight: 4.35,
       glbPath: './models/peacock.glb'
     },
 
@@ -1260,6 +1261,26 @@
     };
   }
 
+  function playGlbClip(rig, clipName, timeScale) {
+    if (!rig.glbMixer || !rig.glbClips) return;
+    const clip = rig.glbClips[clipName] || rig.glbClips.idle || rig.glbDefaultClip;
+    if (!clip) return;
+    const ts = timeScale !== undefined ? timeScale : 1.0;
+    if (rig.glbActiveClipName === clip.name && rig.glbActiveAction) {
+      rig.glbActiveAction.timeScale = ts;
+      return;
+    }
+    const nextAction = rig.glbMixer.clipAction(clip);
+    if (rig.glbActiveAction && rig.glbActiveAction !== nextAction) {
+      rig.glbActiveAction.fadeOut(0.22);
+    }
+    nextAction.reset().setLoop(THREE.LoopRepeat);
+    nextAction.timeScale = ts;
+    nextAction.fadeIn(0.22).play();
+    rig.glbActiveAction = nextAction;
+    rig.glbActiveClipName = clip.name;
+  }
+
   function updateAnimalAnimator(rig, dt, state) {
     if (rig.rigType === 'serpent') {
       return updateSerpentAnimator(rig, dt, state);
@@ -1337,7 +1358,30 @@
     state.travelSpeed = lerp(state.travelSpeed, desiredSpeed, step * 7.5);
     rig.root.position.y = state.getTerrainHeight(rig.root.position.x, rig.root.position.z);
 
-    if (rig.isGlbLoaded) return;
+    if (rig.isGlbLoaded) {
+      if (rig.glbMixer) {
+        const sp = rig.config.species;
+        if (sp === 'peacock') {
+          if (state.behavior === 'walk' || state.behavior === 'turn') {
+            playGlbClip(rig, 'walk', state.behavior === 'turn' ? 0.8 : 1.05);
+          } else if (state.behavior === 'display') {
+            playGlbClip(rig, 'fan_display', 1.0);
+          } else {
+            const idleClip = Math.floor((state.time + state.phaseSeed) / 7) % 2 === 0 ? 'graze_closed' : 'idle';
+            playGlbClip(rig, idleClip, 1.0);
+          }
+        } else if (sp === 'airavata') {
+          if (state.behavior === 'walk' || state.behavior === 'turn') {
+            playGlbClip(rig, 'walk', state.behavior === 'turn' ? 0.8 : 1.0);
+          } else if (state.behavior === 'display') {
+            playGlbClip(rig, 'graze_trunk', 1.0);
+          } else {
+            playGlbClip(rig, 'idle', 1.0);
+          }
+        }
+      }
+      return;
+    }
 
     const strideLen = Math.max(0.25, rig.config.bodyProportions.legLength * rig.config.scale * g.strideAngle * 1.65);
     if (state.travelSpeed > 0.02) {
@@ -2018,29 +2062,62 @@
     const rig = cfg.rigType === 'serpent'
       ? buildSerpentRig(THREE, cfg)
       : buildProceduralAnimal(THREE, cfg);
-    if (!cfg.glbPath || !opts.gltfLoader) return rig;
+    if (!cfg.glbPath || !opts.gltfLoader || opts.useGlb !== true) return rig;
 
-    const bundledUrl = global.__ATLAS_ASSETS__ && global.__ATLAS_ASSETS__[cfg.glbPath];
+    const glbKey = cfg.glbPath;
+    const glbSrc = (global.__ATLAS_ASSETS__ && global.__ATLAS_ASSETS__[glbKey]) || glbKey;
     const mountGlb = function (url) {
       opts.gltfLoader.load(
         url,
         function (gltf) {
+          if (!gltf || !gltf.scene) return;
           const model = gltf.scene;
+          model.traverse(function (obj) {
+            if (obj.isMesh && obj.material) {
+              const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+              mats.forEach(function (m) {
+                if (m.map) m.map.encoding = THREE.sRGBEncoding;
+                if (m.emissiveMap) m.emissiveMap.encoding = THREE.sRGBEncoding;
+                if (m.name && m.name.toLowerCase().includes('fan')) {
+                  m.side = THREE.DoubleSide;
+                  m.alphaTest = 0.25;
+                  m.transparent = false;
+                }
+                m.needsUpdate = true;
+              });
+            }
+          });
+          // Blender +Y forward -> Three.js -Z; rotate PI so GLB faces Three.js +Z forward
+          const glbPivot = new THREE.Group();
+          model.rotation.y = Math.PI;
+          glbPivot.add(model);
+          glbPivot.updateMatrixWorld(true);
           const box = new THREE.Box3().setFromObject(model);
           const size = new THREE.Vector3();
           box.getSize(size);
-          const targetH = cfg.rigType === 'serpent'
-            ? (cfg.rearHeight + cfg.bodyRadius * 2.5) * cfg.scale
-            : (cfg.bodyProportions.legLength + cfg.bodyProportions.torsoHeight + cfg.bodyProportions.neckLength) * cfg.scale;
+          const targetH = cfg.glbTargetHeight
+            ? cfg.glbTargetHeight * cfg.scale
+            : (cfg.rigType === 'serpent'
+              ? (cfg.rearHeight + cfg.bodyRadius * 2.5) * cfg.scale
+              : (cfg.bodyProportions.legLength + cfg.bodyProportions.torsoHeight + cfg.bodyProportions.neckLength) * cfg.scale);
           model.scale.setScalar(targetH / Math.max(0.01, size.y));
+          glbPivot.updateMatrixWorld(true);
           const groundedBox = new THREE.Box3().setFromObject(model);
+          const groundedCenter = new THREE.Vector3();
+          groundedBox.getCenter(groundedCenter);
+          model.position.x -= groundedCenter.x;
+          model.position.z -= groundedCenter.z;
           model.position.y -= groundedBox.min.y;
           rig.bodyPivot.visible = false;
-          rig.root.add(model);
+          rig.root.add(glbPivot);
           rig.isGlbLoaded = true;
           if (gltf.animations && gltf.animations.length > 0) {
+            rig.glbClips = {};
+            gltf.animations.forEach(function (clip) { rig.glbClips[clip.name] = clip; });
+            rig.glbDefaultClip = gltf.animations[0];
             rig.glbMixer = new THREE.AnimationMixer(model);
-            rig.glbMixer.clipAction(gltf.animations[0]).play();
+            const initName = (cfg.species === 'peacock' || cfg.species === 'airavata') ? 'idle' : gltf.animations[0].name;
+            playGlbClip(rig, initName, 1.0);
           }
         },
         undefined,
@@ -2048,11 +2125,11 @@
       );
     };
 
-    if (bundledUrl) {
-      mountGlb(bundledUrl);
+    if (typeof glbSrc === 'string' && glbSrc.startsWith('data:')) {
+      mountGlb(glbSrc);
     } else if (opts.probeGlb !== false && typeof fetch === 'function' && !String(global.location && global.location.protocol).startsWith('file')) {
-      fetch(cfg.glbPath, { method: 'HEAD' }).then(function (r) {
-        if (r.ok) mountGlb(cfg.glbPath);
+      fetch(glbSrc, { method: 'HEAD' }).then(function (r) {
+        if (r.ok) mountGlb(glbSrc);
       }).catch(function () {});
     }
     return rig;
