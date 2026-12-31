@@ -1015,21 +1015,21 @@ def build_slithering_cobra():
 
         if t < 0.10:
             rx = ry = 0.012 + 0.040 * (t / 0.10) ** 0.75
-        elif t < 0.72:
-            b = math.sin((t - 0.10) / 0.62 * math.pi)
-            rx = 0.052 + 0.022 * b
-            ry = 0.046 + 0.016 * b
-        elif t < 0.945:
-            # Proud wider flared cobra hood extending RIGHT up behind the compact skull!
-            u = math.sin((t - 0.72) / 0.225 * math.pi)
-            rx = 0.054 + 0.048 * u
-            ry = 0.044 - 0.005 * u
+        elif t < 0.78:
+            b = math.sin((t - 0.10) / 0.68 * math.pi)
+            rx = 0.052 + 0.016 * b
+            ry = 0.046 + 0.012 * b
+        elif t < 0.935:
+            # Sleek subtle flared cobra neck/hood (matches ref photo — ZERO hammerhead T-bar!)
+            u = math.sin((t - 0.78) / 0.155 * math.pi)
+            rx = 0.050 + 0.018 * u
+            ry = 0.042 - 0.004 * u
         else:
-            # Compact rounded oval head & nose (~0.17 m past hood — 60% shorter than v4 dowel!)
-            u = (t - 0.945) / 0.055
+            # Compact rounded oval cobra head & nose smoothly continuous with hood
+            u = (t - 0.935) / 0.065
             oval = math.sqrt(max(0.0, 1.0 - (u * 0.96) ** 2))
-            rx = max(0.016, 0.054 * oval)
-            ry = max(0.014, 0.048 * oval)
+            rx = max(0.014, 0.045 * oval)
+            ry = max(0.013, 0.039 * oval)
 
         ring = []
         for j in range(n_rad):
@@ -1063,10 +1063,10 @@ def build_slithering_cobra():
     for j in range(n_rad):
         jn = (j + 1) % n_rad
         ft = bm.faces.new((rings[0][1][jn], rings[0][1][j], tail_tip))
-        # Center of emerald scale (sin=1,1 -> zero dark tip dot on snout!)
-        for lp in ft.loops: lp[uv_layer].uv = (0.55, 0.05)
+        # Pure emerald scale center: (0.55 ± 0.00)*10 = 5.5 -> |sin|=1.0 (ZERO dark tip dot!)
+        for lp in ft.loops: lp[uv_layer].uv = (0.55, 0.00)
         fs = bm.faces.new((rings[-1][1][j], rings[-1][1][jn], snout_tip))
-        for lp in fs.loops: lp[uv_layer].uv = (0.55, 0.05)
+        for lp in fs.loops: lp[uv_layer].uv = (0.55, 0.00)
 
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     mesh = bpy.data.meshes.new("SlitherCobraMesh")
@@ -1077,18 +1077,18 @@ def build_slithering_cobra():
     bpy.context.collection.objects.link(body_obj)
     body_obj.data.materials.append(mat)
 
-    # Flush-sunk dark amber-black oval eyes seated inside the compact skull ridge (ZERO protruding pins!)
-    head_y = (0.962 - 0.5) * L
-    head_z = center_pts[int(0.962 * (n_len - 1))].z
+    # Flush-sunk dark amber-black oval eyes seated inside the sleek compact skull ridge
+    head_y = (0.958 - 0.5) * L
+    head_z = center_pts[int(0.958 * (n_len - 1))].z
     eye_mat = bpy.data.materials.new("CobraEye_Mat"); eye_mat.use_nodes = True
     ebs = eye_mat.node_tree.nodes["Principled BSDF"]
     ebs.inputs["Base Color"].default_value = (0.04, 0.03, 0.015, 1.0)
     ebs.inputs["Roughness"].default_value = 0.06
     extras = []
     for sx in (-1.0, 1.0):
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=12, ring_count=8, radius=0.015, location=(sx * 0.043, head_y, head_z + 0.015))
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=12, ring_count=8, radius=0.013, location=(sx * 0.036, head_y, head_z + 0.012))
         eo = bpy.context.active_object
-        eo.scale = (0.62, 1.0, 0.86)
+        eo.scale = (0.55, 1.0, 0.85)
         bpy.ops.object.transform_apply(scale=True)
         for p in eo.data.polygons: p.use_smooth = True
         eo.data.materials.append(eye_mat)
@@ -1100,7 +1100,7 @@ def build_slithering_cobra():
     bbs.inputs["Base Color"].default_value = (0.76, 0.58, 0.22, 1.0)
     bbs.inputs["Metallic"].default_value = 0.88
     bbs.inputs["Roughness"].default_value = 0.26
-    bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=0.014, depth=0.008, location=(0.0, head_y - 0.008, head_z + 0.038))
+    bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=0.012, depth=0.007, location=(0.0, head_y - 0.006, head_z + 0.033))
     bez = bpy.context.active_object
     bez.data.materials.append(bez_mat)
     extras.append(bez)
@@ -1109,7 +1109,7 @@ def build_slithering_cobra():
     gbs = gem_mat.node_tree.nodes["Principled BSDF"]
     gbs.inputs["Base Color"].default_value = (0.04, 0.56, 0.26, 1.0)
     gbs.inputs["Roughness"].default_value = 0.08
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=12, ring_count=8, radius=0.011, location=(0.0, head_y - 0.008, head_z + 0.040))
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=12, ring_count=8, radius=0.0095, location=(0.0, head_y - 0.006, head_z + 0.035))
     gem = bpy.context.active_object
     gem.scale = (1.0, 1.2, 0.35)
     bpy.ops.object.transform_apply(scale=True)
@@ -1130,7 +1130,15 @@ def build_slithering_cobra():
     cobra.data.vertices.foreach_set("co", vs.ravel())
     cobra.data.update()
 
-    # HEAD-LED 16-bone chain: Seg_0 = HEAD (+L/2) -> Seg_15 = TAIL (-L/2)!
+    # HEAD-LED 16-bone chain following REAL spine Z height: Seg_0 = HEAD (+L/2) -> Seg_15 = TAIL (-L/2)!
+    def spine_z_at(y_val):
+        t_v = max(0.0, min(1.0, (y_val + 0.5 * L) / L))
+        if t_v < 0.64:
+            return 0.048 * max(0.30, min(1.0, (t_v / 0.16) ** 0.65))
+        u_v = min(1.0, (t_v - 0.64) / 0.30)
+        su_v = u_v * u_v * (3.0 - 2.0 * u_v)
+        return 0.048 + 0.25 * su_v
+
     n_bones = 16
     bpy.ops.object.armature_add(enter_editmode=True, location=(0, 0, 0))
     arm = bpy.context.active_object
@@ -1142,8 +1150,8 @@ def build_slithering_cobra():
         y0 = (0.5 - k / float(n_bones)) * L
         y1 = (0.5 - (k + 1) / float(n_bones)) * L
         b = eb.new(f"Seg_{k}")
-        b.head = (0.0, y0, 0.05)
-        b.tail = (0.0, y1, 0.05)
+        b.head = (0.0, y0, spine_z_at(y0))
+        b.tail = (0.0, y1, spine_z_at(y1))
         if prev: b.parent = prev
         prev = b
     bpy.ops.object.mode_set(mode='OBJECT')
@@ -1160,22 +1168,56 @@ def build_slithering_cobra():
     cobra.parent = arm
     mod = cobra.modifiers.new("Armature", 'ARMATURE'); mod.object = arm
 
+    # EXACT DISCRETE-CURVATURE S-WAVE: compute exact world heading theta_k along sinusoidal
+    # centerline x(s, ph) = A(s) * sin(k_w * s - ph), then apply RELATIVE delta_theta_k = theta_k - theta_{k-1}
+    # around WORLD +Z! Eliminates cumulative parent-child L/T-section drift completely!
     arm.animation_data_create()
     act = bpy.data.actions.new("slither"); act.use_fake_user = True
     arm.animation_data.action = act
-    for f in range(1, 62, 6):
+    world_z = Vector((0.0, 0.0, 1.0))
+    kw = (2.0 * math.pi * 1.65) / L
+    ds = L / float(n_bones)
+    for f in range(1, 62, 5):
         ph = 2.0 * math.pi * (f - 1) / 60.0
-        rots = {}
+        xs = []
+        for k in range(n_bones + 1):
+            s_val = k * ds
+            amp = 0.025 + 0.165 * ((s_val / L) ** 0.85)
+            xs.append(amp * math.sin(kw * s_val - ph))
+        thetas = []
         for k in range(n_bones):
-            if k <= 1:
-                amp = 1.4
-            else:
-                amp = 2.8 + 14.0 * ((k - 1) / float(n_bones - 2)) ** 0.85
-            yaw = math.sin(k * 0.78 - ph) * amp
-            rots[f"Seg_{k}"] = (0.0, 0.0, yaw)
-        add_key(arm, f, rots)
+            # Rest bone vector points along -Y -> world +Z rotation theta maps (0,-1) to (+sin(theta), -cos(theta))
+            thetas.append(math.atan2(xs[k + 1] - xs[k], ds))
+        for k in range(n_bones):
+            b = arm.pose.bones[f"Seg_{k}"]
+            local_z = (b.bone.matrix_local.to_3x3().inverted() @ world_z).normalized()
+            d_theta = thetas[0] if k == 0 else (thetas[k] - thetas[k - 1])
+            b.rotation_mode = 'QUATERNION'
+            b.rotation_quaternion = Quaternion(local_z, d_theta)
+            b.keyframe_insert(data_path="rotation_quaternion", frame=f)
+            if k == 0:
+                b.location = b.bone.matrix_local.to_3x3().inverted() @ Vector((xs[0], 0.0, 0.0))
+                b.keyframe_insert(data_path="location", frame=f)
+
     tr = arm.animation_data.nla_tracks.new(); tr.name = "slither"
     st = tr.strips.new("slither", 1, act); st.action_frame_start = 1; st.action_frame_end = 60
+
+    # Mandatory Depsgraph Verification: confirm ZERO T/L-section drift across full cycle!
+    deps = bpy.context.evaluated_depsgraph_get()
+    for chk_f in (1, 16, 31, 46):
+        bpy.context.scene.frame_set(chk_f)
+        ev = cobra.evaluated_get(deps)
+        em = ev.to_mesh()
+        evs = np.array([[v.co.x, v.co.y, v.co.z] for v in em.vertices], dtype=np.float32)
+        ev.to_mesh_clear()
+        mean_x = float(evs[:, 0].mean())
+        max_ax = float(np.abs(evs[:, 0]).max())
+        h_mask = evs[:, 1] > (evs[:, 1].max() - 0.14)
+        n_mask = (evs[:, 1] > (evs[:, 1].max() - 0.36)) & (evs[:, 1] <= (evs[:, 1].max() - 0.14))
+        hd = Vector((float(evs[h_mask, 0].mean() - evs[n_mask, 0].mean()), float(evs[h_mask, 1].mean() - evs[n_mask, 1].mean()), 0.0))
+        hyaw = math.degrees(math.atan2(hd.x, max(1e-4, hd.y)))
+        print(f"  [slither-QA] f={chk_f:2d}: mean_x={mean_x:+.3f} m | max|x|={max_ax:.3f} m | head_yaw={hyaw:+.1f} deg")
+
     arm.animation_data.action = None
     bpy.context.scene.frame_set(1)
 
@@ -1183,9 +1225,14 @@ def build_slithering_cobra():
     o4.export_glb_safe(out_glb)
 
     sc, cm, cd = setup_qa_world(size=8.0, cam_dist=3.4)
-    shoot(sc, cm, cd, "naga_slither_v5_front.png",        (0.14, 2.35, 0.44), (0.0, head_y, head_z - 0.02), 54)
-    shoot(sc, cm, cd, "naga_slither_v5_side.png",         (3.4,  0.0,  0.76), (0.0, 0.0, 0.16), 44)
-    shoot(sc, cm, cd, "naga_slither_v5_head_closeup.png", (0.28, head_y + 0.34, head_z + 0.12), (0.0, head_y - 0.04, head_z + 0.01), 62)
+    bpy.context.scene.frame_set(1)
+    shoot(sc, cm, cd, "naga_slither_v6_top_f1.png",       (0.0,  0.0,  3.8),  (0.0, 0.0, 0.05), 38)
+    bpy.context.scene.frame_set(16)
+    shoot(sc, cm, cd, "naga_slither_v6_top_f16.png",      (0.0,  0.0,  3.8),  (0.0, 0.0, 0.05), 38)
+    bpy.context.scene.frame_set(1)
+    shoot(sc, cm, cd, "naga_slither_v6_front.png",        (0.14, 2.35, 0.44), (0.0, head_y, head_z - 0.02), 54)
+    shoot(sc, cm, cd, "naga_slither_v6_side.png",         (3.4,  0.0,  0.76), (0.0, 0.0, 0.16), 44)
+    shoot(sc, cm, cd, "naga_slither_v6_head_closeup.png", (0.26, head_y + 0.30, head_z + 0.11), (0.0, head_y - 0.04, head_z + 0.01), 62)
 
 
 def main():
