@@ -3,7 +3,7 @@
 **Execution Order (Updated by Sir — Common Assets First):**
 > **0. FINISH ALL SHARED COMMON ASSETS (`SH-02`..`SH-15`: Animals, Trees, Grass, Flowers, Domes, Pedestals, Water)** → **1. FINISH KSHAR PURUSH** → **2. FINISH AKSHAR PURUSH** → **3. FINISH PARAMDHAM (Rangmahal 10 Bhoms + All 25 Pakshas)**
 
-> **Quota Status (`[2026-12-30 19:39 EST]`):** `image-generator` returned `HTTP 429 RESOURCE_EXHAUSTED` (reset in ~`19h 27m 33s`, approx. `2026-12-31 15:07 EST`). Per SOP, stopped immediately without retrying. Resume queue at 5-Headed Naga ortho (if still needed) → `REV-08` → `SH-09` → `SH-10` → `ARCH-05` → `ARCH-08` → `K7-HEAD` → `K8-BLDG` → `K9-RIVER` → `K13-BLDG` → Paramdham Hero Floors & Mountains once quota resets.
+> **Quota Status (`[2026-12-31 07:55 EST]`):** `image-generator` returned `HTTP 429 RESOURCE_EXHAUSTED` (*"Individual quota reached"*, reset in **`120h 9m 24s`**, approx. **`2027-01-05 08:05 EST`** / `13:05 UTC`). Per SOP, stopped immediately without retrying (0 images generated). Resume queue at 5-Headed Naga ortho (if still needed) → `REV-08` → `SH-09` → `SH-10` → `ARCH-05` → `ARCH-08` → `K7-HEAD` → `K8-BLDG` → `K9-RIVER` → `K13-BLDG` → Paramdham Hero Floors & Mountains once quota resets.
 
 ---
 
