@@ -393,182 +393,236 @@ def build_standing_naga(variant_key="green"):
 
 
 # ---------------------------------------------------------------------------
-# 2. 5-HEADED SOVEREIGN NAGA (naga_multihead.glb) — WELDED PALM-FAN SCULPTURE!
-#    One thick torso column -> flared palm fan ridge -> 5 staggered candelabra necks
-#    -> 5 sculpted Takshaka hoods -> VOXEL REMESH single watertight skin ->
-#    unified 1024x1024 per-pixel Cycles bake (exact inverse-hood 4-ortho projection
-#    + periodic integer-tile coil wrap from naga_takshaka_back.png).
+# 2. 5-HEADED SOVEREIGN NAGA (naga_multihead.glb) — v7 CLEAN LOFTED COIL + S-CURVE TRUNK
+#    * 2 distinct stacked rounded coil tiers (crisp recessed groove, no pancake/crater/terracing)
+#    * Inner end of top coil curves continuously upward into the vertical trunk as ONE S-curve tube
+#    * 5 necks fan organically from the rounded top of the shared trunk (vertical lotus/candelabra)
+#    * Analytic olive-green & gold-tan diamond scales: U along tube length, V around circumference
 # ---------------------------------------------------------------------------
-def build_palm_fan_loft(z0=0.42, z1=0.72):
-    """Vertical torso column smoothly widening along X into a flat, arched palm-like fan ridge."""
-    bm = bmesh.new()
-    n_z = 14
-    n_rad = 28
-    rings = []
-    for iz in range(n_z):
-        u = iz / float(n_z - 1)
-        su = u * u * (3.0 - 2.0 * u)
-        z = z0 + (z1 - z0) * u
-        rx = 0.145 * (1.0 - su) + 0.37 * su
-        ry = 0.140 * (1.0 - su) + 0.105 * su
-        ring = []
-        for j in range(n_rad):
-            ang = 2.0 * math.pi * j / float(n_rad)
-            x = math.sin(ang) * rx
-            y = math.cos(ang) * ry
-            # Gentle arched crest (slightly taller at center like a palm spreading into 5 fingers)
-            z_arch = z + su * 0.045 * (1.0 - (x / max(0.01, rx)) ** 2)
-            ring.append(bm.verts.new((x, y, z_arch)))
-        rings.append(ring)
+def _smooth(x):
+    x = min(1.0, max(0.0, x))
+    return x * x * (3.0 - 2.0 * x)
 
-    for iz in range(n_z - 1):
-        r0, r1 = rings[iz], rings[iz + 1]
-        for j in range(n_rad):
-            jn = (j + 1) % n_rad
-            bm.faces.new((r0[j], r0[jn], r1[jn], r1[j]))
 
-    # Cap bottom & top cleanly so mesh is watertight for voxel remesh!
-    vb = bm.verts.new((0.0, 0.0, z0 - 0.02))
-    vt = bm.verts.new((0.0, 0.0, z1 + 0.04))
-    for j in range(n_rad):
-        jn = (j + 1) % n_rad
-        bm.faces.new((rings[0][jn], rings[0][j], vb))
-        bm.faces.new((rings[-1][j], rings[-1][jn], vt))
+def _np_smooth(e0, e1, x):
+    t = np.clip((x - e0) / (e1 - e0), 0.0, 1.0)
+    return t * t * (3.0 - 2.0 * t)
 
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    mesh = bpy.data.meshes.new("PalmFanMesh")
-    bm.to_mesh(mesh)
-    bm.free()
-    for p in mesh.polygons: p.use_smooth = True
-    obj = bpy.data.objects.new("PalmFan", mesh)
-    bpy.context.collection.objects.link(obj)
-    return obj
+
+# Palette matched to naga_multihead_ref_front.jpg (sRGB, zero blue cast!)
+TK_G_DK = np.array([0.12, 0.17, 0.09], dtype=np.float32)
+TK_G_MD = np.array([0.23, 0.30, 0.15], dtype=np.float32)
+TK_AU_DK = np.array([0.54, 0.45, 0.24], dtype=np.float32)
+TK_AU = np.array([0.74, 0.63, 0.37], dtype=np.float32)
+TK_OUT = np.array([0.05, 0.065, 0.035], dtype=np.float32)
+TK_CREAM = np.array([0.86, 0.80, 0.59], dtype=np.float32)
+TK_CREAM_DK = np.array([0.70, 0.63, 0.42], dtype=np.float32)
+TK_GROOVE = np.array([0.36, 0.33, 0.21], dtype=np.float32)
+
+
+def takshaka_tube_shade(arc, phi, n_around, band_period):
+    """Crisp overlapping diamond scales + gold-tan cross bands + cream ventral scutes.
+    arc: metres along the tube (U), phi: angle around tube with 0 = belly direction (V).
+    Seam-free: hash/band keys are invariant to the phi = +/-pi wrap."""
+    S = 0.034
+    sa = arc / S
+    sb = phi / (2.0 * math.pi) * n_around
+    p = sa + sb
+    q = sa - sb
+    ip = np.floor(p)
+    iq = np.floor(q)
+    fp = p - ip - 0.5
+    fq = q - iq - 0.5
+    d = np.maximum(np.abs(fp), np.abs(fq)) * 2.0
+
+    k1 = ip + iq
+    k2 = np.mod(ip - iq, 2.0 * n_around)
+    hsh = np.sin(k1 * 12.9898 + k2 * 78.233) * 43758.5453
+    hsh = hsh - np.floor(hsh)
+
+    ca = (k1 + 1.0) * 0.5 * S
+    bandv = ca / band_period + 0.10 * np.sin(phi)
+    bandv = bandv - np.floor(bandv)
+    is_band = bandv < 0.36
+
+    green = TK_G_DK[None, :] * (1.0 - hsh[:, None]) + TK_G_MD[None, :] * hsh[:, None]
+    gold = TK_AU_DK[None, :] * (1.0 - hsh[:, None]) + TK_AU[None, :] * hsh[:, None]
+    base = np.where(is_band[:, None], gold, green)
+    fleck = (~is_band) & (hsh > 0.90)
+    base[fleck] = 0.55 * base[fleck] + 0.45 * TK_AU_DK[None, :]
+
+    dome = np.clip(1.0 - d, 0.0, 1.0) ** 0.55
+    shade = 0.74 + 0.34 * dome + 0.08 * (fp + fq)
+    outline = _np_smooth(0.80, 0.97, d)
+    col = base * shade[:, None] * (1.0 - 0.88 * outline[:, None]) + TK_OUT[None, :] * (0.88 * outline[:, None])
+
+    # Cream ventral scutes (transverse plates) facing the belly direction
+    belly_w = _np_smooth(0.35, 0.70, np.cos(phi))
+    rib = arc / 0.042
+    rib = rib - np.floor(rib)
+    groove = _np_smooth(0.80, 0.96, rib)
+    lat = np.clip(1.0 - np.cos(phi), 0.0, 1.0)
+    cream = TK_CREAM[None, :] * (1.0 - lat[:, None]) + TK_CREAM_DK[None, :] * lat[:, None]
+    col_b = cream * (1.0 - 0.5 * groove[:, None]) + TK_GROOVE[None, :] * (0.5 * groove[:, None])
+    edge = _np_smooth(0.30, 0.42, np.cos(phi)) * (1.0 - _np_smooth(0.42, 0.60, np.cos(phi)))
+    col = col * (1.0 - 0.25 * edge[:, None])
+    col = col * (1.0 - belly_w[:, None]) + col_b * belly_w[:, None]
+
+    h_d = dome * (1.0 - outline)
+    height = h_d * (1.0 - belly_w) + (1.0 - groove) * belly_w
+    rgh = (0.52 - 0.10 * h_d) * (1.0 - belly_w) + (0.55 + 0.10 * groove) * belly_w
+    return np.clip(col, 0.0, 1.0), height.astype(np.float32), rgh.astype(np.float32)
+
+
+def _polyline_frames(P, bref_fn):
+    """Tangents + belly reference vectors (perpendicular to tangent) + cumulative arc."""
+    n = len(P)
+    T = np.zeros_like(P)
+    T[1:-1] = P[2:] - P[:-2]
+    T[0] = P[1] - P[0]
+    T[-1] = P[-1] - P[-2]
+    T /= (np.linalg.norm(T, axis=1, keepdims=True) + 1e-9)
+    arc = np.zeros(n, dtype=np.float32)
+    arc[1:] = np.cumsum(np.linalg.norm(P[1:] - P[:-1], axis=1))
+    B = np.zeros_like(P)
+    for i in range(n):
+        b = bref_fn(T[i])
+        b = b - T[i] * float(np.dot(b, T[i]))
+        nb = float(np.linalg.norm(b))
+        if nb < 1e-4:
+            b = np.array([1.0, 0.0, 0.0], dtype=np.float32)
+            b = b - T[i] * float(np.dot(b, T[i]))
+            nb = float(np.linalg.norm(b)) + 1e-9
+        B[i] = b / nb
+    return T.astype(np.float32), B.astype(np.float32), arc
+
+
+def _resample_polyline(P, step=0.006):
+    seg = np.linalg.norm(P[1:] - P[:-1], axis=1)
+    arc = np.concatenate([[0.0], np.cumsum(seg)])
+    n = max(2, int(arc[-1] / step) + 1)
+    s = np.linspace(0.0, arc[-1], n)
+    out = np.stack([np.interp(s, arc, P[:, k]) for k in range(3)], axis=1)
+    return out.astype(np.float32)
+
+
+def _nearest_idx(Q, Pts, chunk=4096):
+    idx = np.empty(len(Q), dtype=np.int64)
+    p2 = (Pts ** 2).sum(axis=1)
+    PtsT = Pts.T.copy()
+    for s in range(0, len(Q), chunk):
+        q = Q[s:s + chunk]
+        D = p2[None, :] - 2.0 * (q @ PtsT)
+        idx[s:s + chunk] = np.argmin(D, axis=1)
+    return idx
+
+
+def build_takshaka_coil_spine():
+    """Two distinct stacked coil tiers -> inner end curves continuously up into a vertical trunk."""
+    r_t = 0.125
+    R1, R2 = 0.50, 0.38
+    z2 = r_t + 0.215
+    th_r0, th_r1 = 2.0 * math.pi - 0.9, 2.0 * math.pi + 0.2
+    th_t0, th_t1 = 4.0 * math.pi - 1.2, 4.0 * math.pi + 0.6
+    pts, rads = [], []
+    for th in np.linspace(0.0, th_t1, 320):
+        th = float(th)
+        rr = r_t * max(0.11, min(1.0, (th / 1.7) ** 0.7)) if th < 1.7 else r_t
+        if th < th_r0:
+            R, z = R1, rr
+        elif th < th_r1:
+            ss = _smooth((th - th_r0) / (th_r1 - th_r0))
+            R, z = R1 + (R2 - R1) * ss, r_t + (z2 - r_t) * ss
+        elif th < th_t0:
+            R, z = R2, z2
+        else:
+            s = (th - th_t0) / (th_t1 - th_t0)
+            R = R2 * (1.0 - _smooth(s))
+            z = z2 + 0.34 * (s ** 1.5)
+            rr = r_t + (0.140 - r_t) * s
+        pts.append((R * math.cos(th), R * math.sin(th), z))
+        rads.append(rr)
+    arc_tr0_idx = len(pts)
+    z_end = z2 + 0.34
+    for k in range(1, 14):
+        u = k / 13.0
+        pts.append((0.0, 0.0, z_end + 0.12 * u))
+        # Smooth organic rounded crown at trunk top (no flat step/ledge in side view)
+        taper_top = 1.0 - 0.30 * _smooth((u - 0.55) / 0.45)
+        rads.append((0.138 + 0.018 * _smooth(min(1.0, u / 0.6))) * taper_top)
+    return np.array(pts, dtype=np.float32), np.array(rads, dtype=np.float32), th_t0, th_t1
 
 
 def build_multihead_naga():
-    print("\n=== Forging Welded Palm-Fan 5-Headed Naga (Watertight Single Skin) -> naga_multihead.glb ===")
+    print("\n=== Forging 5-Headed Naga v7 (Clean Lofted Coil Tiers + Continuous S-Curve Trunk) -> naga_multihead.glb ===")
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.scene.render.fps = 30
 
-    # 1. Load normalized 1.80 m TripoSR Takshaka master (NO pre-bake needed; we bake ONCE after welding!)
+    # 1. Normalized Takshaka master -> bisect hood+upper neck (z >= 0.80) watertight
     master_full = o4.load_and_normalize_triposr_obj(
-        OBJ_PATH,
-        target_height=1.80,
-        yaw_deg=90.0,
-        target_tris=9000,
-        lap_iters=5,
-        lap_factor=0.25,
-        smooth_iters=2,
-        target_aspect_xy=(1.13, 1.09),
+        OBJ_PATH, target_height=1.80, yaw_deg=90.0, target_tris=9000,
+        lap_iters=5, lap_factor=0.25, smooth_iters=2, target_aspect_xy=(1.13, 1.09),
     )
-    m_all_vs = np.array([[v.co.x, v.co.y, v.co.z] for v in master_full.data.vertices], dtype=np.float32)
-    orig_bmin = m_all_vs.min(axis=0)
-    orig_bmax = m_all_vs.max(axis=0)
-    orig_bspan = np.maximum(orig_bmax - orig_bmin, 1e-4)
+    m_all = np.array([[v.co.x, v.co.y, v.co.z] for v in master_full.data.vertices], dtype=np.float32)
+    orig_bmin = m_all.min(axis=0)
+    orig_bspan = np.maximum(m_all.max(axis=0) - orig_bmin, 1e-4)
 
-    # Clean planar closed bisect at z = 0.66 so each hood is watertight before voxel remesh!
     bpy.ops.object.select_all(action='DESELECT')
     master_full.select_set(True)
     bpy.context.view_layer.objects.active = master_full
     bpy.ops.object.mode_set(mode='EDIT')
     bm = bmesh.from_edit_mesh(master_full.data)
-    bmesh.ops.bisect_plane(
-        bm,
-        geom=bm.verts[:] + bm.edges[:] + bm.faces[:],
-        plane_co=(0.0, 0.0, 0.66),
-        plane_no=(0.0, 0.0, 1.0),
-        clear_inner=True,
-    )
-    # Fill cut boundary edge loop so hood is closed watertight
-    boundary_edges = [e for e in bm.edges if e.is_boundary]
-    if boundary_edges:
-        bmesh.ops.contextual_create(bm, geom=boundary_edges)
+    bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:],
+                           plane_co=(0.0, 0.0, 0.80), plane_no=(0.0, 0.0, 1.0), clear_inner=True)
+    be = [e for e in bm.edges if e.is_boundary]
+    if be:
+        bmesh.ops.contextual_create(bm, geom=be)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     bmesh.update_edit_mesh(master_full.data)
     bpy.ops.object.mode_set(mode='OBJECT')
 
     m_vs = np.array([[v.co.x, v.co.y, v.co.z] for v in master_full.data.vertices], dtype=np.float32)
-    base_slice = m_vs[m_vs[:, 2] < 0.74]
-    cx = float(base_slice[:, 0].mean())
-    cy = float(base_slice[:, 1].mean())
-    cz = float(m_vs[:, 2].min())
-    shift_vec = Vector((cx, cy, cz))
-    m_vs -= np.array([cx, cy, cz], dtype=np.float32)
+    base_sl = m_vs[m_vs[:, 2] < 0.88]
+    cx, cy, cz = float(base_sl[:, 0].mean()), float(base_sl[:, 1].mean()), float(m_vs[:, 2].min())
+    shift_np = np.array([cx, cy, cz], dtype=np.float32)
+    m_vs -= shift_np[None, :]
     master_full.data.vertices.foreach_set("co", m_vs.ravel())
     master_full.data.update()
+    ring = m_vs[m_vs[:, 2] < 0.05]
+    base_r = max(0.070, 0.25 * float((ring[:, 0].max() - ring[:, 0].min()) + (ring[:, 1].max() - ring[:, 1].min())))
+    hood_h = float(m_vs[:, 2].max())
+    print(f"  [multi v7] hood piece base_r={base_r:.3f} m, height={hood_h:.3f} m")
 
-    # 2. Build clean concentric coiled base (2.1 turns flush at Z=0, smooth 0.015 m tail tip)
-    #    rising straight up vertically at (0, 0) as ONE thick torso column (0.24..0.52 m)!
-    coil_pts, coil_rx, coil_ry = [], [], []
-    n_coil = 96
-    turns = 2.05
-    coil_r = 0.57
-    for i in range(n_coil):
-        t = i / float(n_coil - 1)
-        if t < 0.74:
-            u = t / 0.74
-            ang = u * turns * 2.0 * math.pi
-            rad = coil_r * (1.20 - 0.54 * u)
-            z = 0.018 + 0.23 * u
-            r_b = 0.138 * max(0.11, min(1.0, (t / 0.22) ** 0.72))
-            coil_pts.append(Vector((rad * math.cos(ang), rad * math.sin(ang), z)))
-            coil_rx.append(r_b * 1.05)
-            coil_ry.append(r_b * 0.90)
-        elif t < 0.88:
-            # Smooth curve into exact center (0, 0)
-            u = (t - 0.74) / 0.14
-            su = u * u * (3.0 - 2.0 * u)
-            ang = turns * 2.0 * math.pi + u * 0.55 * math.pi
-            rad = coil_r * 0.66 * (1.0 - su)
-            z = 0.248 + 0.12 * su
-            r_t = 0.140 + 0.010 * math.sin(u * math.pi)
-            coil_pts.append(Vector((rad * math.cos(ang), rad * math.sin(ang), z)))
-            coil_rx.append(r_t)
-            coil_ry.append(r_t)
-        else:
-            # Straight vertical thick torso column (0.36..0.54 m) — ZERO front knot!
-            u = (t - 0.88) / 0.12
-            coil_pts.append(Vector((0.0, 0.0, 0.368 + 0.18 * u)))
-            coil_rx.append(0.148)
-            coil_ry.append(0.142)
+    # 2. Continuous lofted coil (2 tiers) + S-curve rise + vertical trunk — ONE tube
+    sp_pts, sp_rads, _, _ = build_takshaka_coil_spine()
+    coil_obj = build_lofted_tube_bmesh([Vector(p) for p in sp_pts], list(sp_rads), list(sp_rads),
+                                       n_rad=28, name="NagaCoilTrunk")
 
-    coil_obj = build_lofted_tube_bmesh(coil_pts, coil_rx, coil_ry, n_rad=20, name="NagaCoilCol")
-
-    # 3. Build flared Palm-Fan ridge (widening smoothly along X from torso column into arched fan!)
-    palm_obj = build_palm_fan_loft(z0=0.40, z1=0.70)
-
-    # 4. Staggered candelabra / lotus arc — 5 curved necks emerging from the palm fan ridge!
-    #    (Zero hood collision; generous horizontal clearance so voxel remesh keeps all 5 hoods separate!)
+    # 3. Five necks fanning from the rounded top of the shared trunk (vertical lotus/candelabra)
     fan_specs = [
-        # (idx, root_pos, hood_pos, yaw_deg, roll_deg, scale)
-        (0, Vector(( 0.00,  0.00, 0.66)), Vector(( 0.00,  0.02, 1.08)),   0.0,   0.0, 0.94),
-        (1, Vector((-0.15,  0.02, 0.65)), Vector((-0.37,  0.10, 0.98)),  10.0, -11.0, 0.84),
-        (2, Vector(( 0.15,  0.02, 0.65)), Vector(( 0.37,  0.10, 0.98)), -10.0,  11.0, 0.84),
-        # Tuck outer roots inside palm ridge shoulder (zero protruding corner nub!)
-        (3, Vector((-0.24,  0.00, 0.64)), Vector((-0.73,  0.00, 0.86)),  18.0, -16.0, 0.76),
-        (4, Vector(( 0.24,  0.00, 0.64)), Vector(( 0.73,  0.00, 0.86)), -18.0,  16.0, 0.76),
+        # idx, root, hood base, yaw, roll, scale
+        (0, Vector((0.00, 0.01, 0.75)), Vector((0.00, 0.02, 1.30)), 0.0, 0.0, 0.92),
+        (1, Vector((-0.075, 0.01, 0.74)), Vector((-0.30, 0.06, 1.20)), 8.0, -13.0, 0.85),
+        (2, Vector((0.075, 0.01, 0.74)), Vector((0.30, 0.06, 1.20)), -8.0, 13.0, 0.85),
+        (3, Vector((-0.11, 0.00, 0.72)), Vector((-0.56, 0.00, 1.08)), 14.0, -26.0, 0.78),
+        (4, Vector((0.11, 0.00, 0.72)), Vector((0.56, 0.00, 1.08)), -14.0, 26.0, 0.78),
     ]
-
-    neck_objs = []
-    head_objs = []
-    hood_transforms = []
+    neck_objs, hood_objs, hts = [], [], []
     for idx, r_pos, h_pos, yd, rd, sc_f in fan_specs:
-        R_h = Euler((math.radians(3.0), math.radians(rd), math.radians(yd)), 'XYZ').to_matrix()
+        Rm = Euler((math.radians(3.0), math.radians(rd), math.radians(yd)), 'XYZ').to_matrix()
+        Rz = Rm @ Vector((0.0, 0.0, 1.0))
         p0 = r_pos + Vector((0.0, 0.0, -0.06))
-        p3 = h_pos + R_h @ Vector((0.0, 0.0, 0.16 * sc_f))
-        c1 = r_pos + Vector(( (h_pos.x - r_pos.x) * 0.35, (h_pos.y - r_pos.y) * 0.30, 0.14 ))
-        c2 = h_pos + R_h @ Vector((0.0, 0.0, -0.14 * sc_f))
-        npts, nrx, nry = [], [], []
-        bot_r = 0.098 if idx == 0 else (0.090 if idx <= 2 else 0.082)
-        top_r = 0.106 * sc_f
-        for s_i in range(18):
-            u = s_i / 17.0
-            su = u * u * (3.0 - 2.0 * u)
+        c1 = r_pos + Vector(((h_pos.x - r_pos.x) * 0.30, (h_pos.y - r_pos.y) * 0.25, 0.16))
+        c2 = h_pos - Rz * (0.20 * sc_f)
+        p3 = h_pos + Rz * (0.12 * sc_f)
+        r_b = 0.090 if idx == 0 else (0.085 if idx <= 2 else 0.080)
+        r_top = base_r * sc_f * 0.95
+        npts, nr = [], []
+        for s_i in range(40):
+            u = s_i / 39.0
             npts.append(bezier3(p0, c1, c2, p3, u))
-            nrx.append(bot_r * (1.0 - su) + top_r * 1.12 * su)
-            nry.append(bot_r * 0.90 * (1.0 - su) + top_r * 0.92 * su)
-        nobj = build_lofted_tube_bmesh(npts, nrx, nry, n_rad=16, name=f"NeckTube_{idx}")
-        neck_objs.append(nobj)
+            nr.append(r_b + (r_top - r_b) * _smooth(u))
+        neck_objs.append(build_lofted_tube_bmesh(npts, nr, nr, n_rad=18, name=f"Neck_{idx}"))
 
         du = master_full.copy()
         du.data = master_full.data.copy()
@@ -581,75 +635,105 @@ def build_multihead_naga():
         du.select_set(True)
         bpy.context.view_layer.objects.active = du
         bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
-        head_objs.append(du)
-
-        hood_transforms.append({
-            "idx": idx,
-            "r_pos": r_pos.copy(),
-            "h_pos": h_pos.copy(),
-            "R_inv": R_h.transposed(),
-            "sc": sc_f,
-            "center_w": h_pos + R_h @ Vector((0.0, 0.0, 0.56 * sc_f)),
-            "top_w": h_pos + R_h @ Vector((0.0, 0.0, 1.12 * sc_f)),
-        })
-
+        hood_objs.append(du)
+        hts.append({"idx": idx, "r_pos": np.array(r_pos, dtype=np.float32), "h_pos": np.array(h_pos, dtype=np.float32),
+                    "R": np.array(Rm, dtype=np.float32), "Rz": np.array(Rz, dtype=np.float32), "sc": sc_f,
+                    "neck_pts": np.array([list(p) for p in npts], dtype=np.float32)})
     bpy.data.objects.remove(master_full, do_unlink=True)
 
-    # 5. Join ALL parts & VOXEL REMESH into ONE seamless, watertight sculpture skin!
+    # 4. Join + weld (voxel remesh). Coil tiers only touch tangentially -> crisp recessed groove.
     bpy.ops.object.select_all(action='DESELECT')
     coil_obj.select_set(True)
-    palm_obj.select_set(True)
-    for o in neck_objs + head_objs:
+    for o in neck_objs + hood_objs:
         o.select_set(True)
     bpy.context.view_layer.objects.active = coil_obj
     bpy.ops.object.join()
     joined = bpy.context.active_object
     joined.name = "NagaMultiHead"
 
-    print("  [multi v5] Running Voxel Remesh (0.011 m) for single watertight sculpture skin...")
-    rem = joined.modifiers.new("WeldRemesh", 'REMESH')
-    rem.mode = 'VOXEL'
-    rem.voxel_size = 0.011
-    rem.adaptivity = 0.0
-    rem.use_smooth_shade = True
+    rem = joined.modifiers.new("Weld", 'REMESH')
+    rem.mode = 'VOXEL'; rem.voxel_size = 0.0085; rem.adaptivity = 0.0; rem.use_smooth_shade = True
     bpy.ops.object.modifier_apply(modifier=rem.name)
-
-    lap = joined.modifiers.new("FairLap", 'LAPLACIANSMOOTH')
-    lap.iterations = 6
-    lap.lambda_factor = 0.25
-    lap.use_volume_preserve = True
+    lap = joined.modifiers.new("Fair", 'LAPLACIANSMOOTH')
+    lap.iterations = 6; lap.lambda_factor = 0.30; lap.use_volume_preserve = True
     bpy.ops.object.modifier_apply(modifier=lap.name)
-
-    cur_polys = len(joined.data.polygons)
-    target_polys = 11500
-    if cur_polys > target_polys:
-        dec = joined.modifiers.new("Decim", 'DECIMATE')
-        dec.ratio = float(target_polys) / float(cur_polys)
+    npoly = len(joined.data.polygons)
+    if npoly > 15000:
+        dec = joined.modifiers.new("Decim", 'DECIMATE'); dec.ratio = 15000.0 / float(npoly)
         bpy.ops.object.modifier_apply(modifier=dec.name)
-
     o4.keep_largest_island(joined)
     bpy.ops.object.mode_set(mode='EDIT')
     bpy.ops.mesh.select_all(action='SELECT')
     bpy.ops.mesh.quads_convert_to_tris()
     bpy.ops.mesh.normals_make_consistent(inside=False)
     bpy.ops.object.mode_set(mode='OBJECT')
-    for p in joined.data.polygons: p.use_smooth = True
+    for p in joined.data.polygons:
+        p.use_smooth = True
 
-    # Ground min_z === 0.0 and adjust transform references by identical z_shift!
     jvs = np.array([[v.co.x, v.co.y, v.co.z] for v in joined.data.vertices], dtype=np.float32)
     z_shift = float(jvs[:, 2].min())
     jvs[:, 2] -= z_shift
     joined.data.vertices.foreach_set("co", jvs.ravel())
     joined.data.update()
-    for ht in hood_transforms:
-        ht["r_pos"].z -= z_shift
-        ht["h_pos"].z -= z_shift
-        ht["center_w"].z -= z_shift
-        ht["top_w"].z -= z_shift
-    print(f"  [multi v5] Welded single skin ready: verts={len(joined.data.vertices)} tris={len(joined.data.polygons)} H={jvs[:,2].max():.2f} m")
+    zs = np.array([0.0, 0.0, z_shift], dtype=np.float32)
+    sp_pts = sp_pts - zs[None, :]
+    for ht in hts:
+        ht["r_pos"] = ht["r_pos"] - zs
+        ht["h_pos"] = ht["h_pos"] - zs
+        ht["neck_pts"] = ht["neck_pts"] - zs[None, :]
+    print(f"  [multi v7] Welded skin: verts={len(jvs)} tris={len(joined.data.polygons)} H={jvs[:, 2].max():.2f} m")
 
-    # 6. ONE seamless UV unwrap + Unified 1024x1024 per-pixel Cycles bake!
-    tex_size = 1024
+    # 5. Labeled axis points: spine (coil+trunk), 5 necks, 5 hood axes
+    Zv = np.array([0.0, 0.0, 1.0], dtype=np.float32)
+    Yv = np.array([0.0, 1.0, 0.0], dtype=np.float32)
+
+    def spine_bref(T):
+        w = float(_np_smooth(0.30, 0.75, np.array([abs(T[2])]))[0])
+        return (1.0 - w) * (-Zv) + w * Yv
+
+    sp_dense = _resample_polyline(sp_pts, 0.006)
+    T_s, B_s, A_s = _polyline_frames(sp_dense, spine_bref)
+    # arc where the S-curve rise begins (for rig weights)
+    tier_end_z = 0.125 + 0.215 + 0.02 - z_shift
+    rise_mask = (sp_dense[:, 2] > tier_end_z) & (np.hypot(sp_dense[:, 0], sp_dense[:, 1]) < 0.36)
+    arc_rise0 = float(A_s[np.argmax(rise_mask)]) if np.any(rise_mask) else float(A_s[-1]) * 0.85
+    arc_sp_end = float(A_s[-1])
+
+    P_all = [sp_dense]; T_all = [T_s]; B_all = [B_s]; A_all = [A_s]
+    L_all = [np.zeros(len(sp_dense), dtype=np.int32)]
+    neck_len = {}
+    for ht in hts:
+        fwd = ht["R"] @ Yv
+        fwd = fwd.astype(np.float32)
+        nd = _resample_polyline(ht["neck_pts"], 0.006)
+        Tn, Bn, An = _polyline_frames(nd, lambda T, f=fwd: f)
+        neck_len[ht["idx"]] = float(An[-1])
+        P_all.append(nd); T_all.append(Tn); B_all.append(Bn); A_all.append(An)
+        L_all.append(np.full(len(nd), 1 + ht["idx"], dtype=np.int32))
+        hz = np.linspace(-0.02, hood_h * ht["sc"], 180).astype(np.float32)
+        hp = ht["h_pos"][None, :] + hz[:, None] * ht["Rz"][None, :]
+        Th = np.repeat(ht["Rz"][None, :], len(hz), axis=0)
+        bh = fwd - ht["Rz"] * float(np.dot(fwd, ht["Rz"]))
+        bh = bh / (np.linalg.norm(bh) + 1e-9)
+        Bh = np.repeat(bh[None, :].astype(np.float32), len(hz), axis=0)
+        P_all.append(hp.astype(np.float32)); T_all.append(Th.astype(np.float32)); B_all.append(Bh)
+        A_all.append(hz); L_all.append(np.full(len(hz), 6 + ht["idx"], dtype=np.int32))
+    P_all = np.concatenate(P_all); T_all = np.concatenate(T_all); B_all = np.concatenate(B_all)
+    A_all = np.concatenate(A_all).astype(np.float32); L_all = np.concatenate(L_all)
+
+    def classify(Q):
+        j = _nearest_idx(Q, P_all)
+        d = Q - P_all[j]
+        T = T_all[j]
+        along = (d * T).sum(axis=1)
+        dperp = d - T * along[:, None]
+        B = B_all[j]
+        C = np.cross(T, B)
+        phi = np.arctan2((dperp * C).sum(axis=1), (dperp * B).sum(axis=1))
+        return L_all[j], A_all[j] + along, phi
+
+    # 6. One UV unwrap + per-pixel analytic bake
+    tex = 1024
     uv_name = "UVMap"
     bpy.context.view_layer.objects.active = joined
     bpy.ops.object.select_all(action='DESELECT')
@@ -657,145 +741,104 @@ def build_multihead_naga():
     while len(joined.data.uv_layers) > 0:
         joined.data.uv_layers.remove(joined.data.uv_layers[0])
     joined.data.uv_layers.new(name=uv_name)
-    uv_layer = joined.data.uv_layers[uv_name]
     bpy.ops.object.mode_set(mode='EDIT')
     bpy.ops.mesh.select_all(action='SELECT')
-    bpy.ops.uv.smart_project(angle_limit=math.radians(66.0), island_margin=0.008, scale_to_bounds=True)
+    bpy.ops.uv.smart_project(angle_limit=math.radians(66.0), island_margin=0.006, scale_to_bounds=True)
     bpy.ops.object.mode_set(mode='OBJECT')
 
-    bbox_min = jvs.min(axis=0)
-    bbox_max = jvs.max(axis=0)
-    bbox_span = np.maximum(bbox_max - bbox_min, 1e-4)
-
-    print("  [multi v5] Baking per-pixel world Position & Normal (1024x1024)...")
-    pos_norm, hit = o4._bake_geometry_channel_to_np(joined, uv_name, tex_size, mode="pos", bbox_min=bbox_min, bbox_span=bbox_span)
-    nrm_enc, _ = o4._bake_geometry_channel_to_np(joined, uv_name, tex_size, mode="nrm")
+    bmin = jvs.min(axis=0)
+    bspan = np.maximum(jvs.max(axis=0) - bmin, 1e-4)
+    pos_n, hit = o4._bake_geometry_channel_to_np(joined, uv_name, tex, mode="pos", bbox_min=bmin, bbox_span=bspan)
+    nrm_e, _ = o4._bake_geometry_channel_to_np(joined, uv_name, tex, mode="nrm")
     hit_idx = np.nonzero(hit)
-    pos_w = bbox_min[None, :] + pos_norm[hit_idx] * bbox_span[None, :]
-    N_w = nrm_enc[hit_idx] * 2.0 - 1.0
-    n_len = np.linalg.norm(N_w, axis=1, keepdims=True) + 1e-6
-    N_w = N_w / n_len
-    n_pix = pos_w.shape[0]
+    pos_w = (bmin[None, :] + pos_n[hit_idx] * bspan[None, :]).astype(np.float32)
+    N_w = nrm_e[hit_idx] * 2.0 - 1.0
+    N_w = (N_w / (np.linalg.norm(N_w, axis=1, keepdims=True) + 1e-6)).astype(np.float32)
+    n_pix = len(pos_w)
+    print(f"  [multi v7] Shading {n_pix} texels analytically...")
 
-    # Prepare 4-view Takshaka orthos (for exact inverse-hood head/eye/gem/throat projection!)
-    views = o4.prepare_ortho_views(ORTHO_PATHS, erode_iters=2, dilate_iters=42, white_min=0.935, sat_max=0.055)
+    lbl, arc_px, phi_px = classify(pos_w)
+    col = np.zeros((n_pix, 3), dtype=np.float32)
+    hgt = np.full(n_pix, 0.5, dtype=np.float32)
+    rgh = np.full(n_pix, 0.47, dtype=np.float32)
 
-    # Sample seamless dorsal diamond-scale band strictly from naga_takshaka_back.png (ZERO white bg!)
-    back_img = o4.load_image_srgb(ORTHO_PATHS["back"])
-    bh, bw, _ = back_img.shape
-    dors_tile = back_img[int(bh * 0.10):int(bh * 0.22), int(bw * 0.34):int(bw * 0.66), :].copy()
-    dlum = 0.299 * dors_tile[:, :, 0] + 0.587 * dors_tile[:, :, 1] + 0.114 * dors_tile[:, :, 2]
-    bad = (dors_tile.min(axis=2) > 0.72) | (dlum > 0.72)
-    if np.any(bad) and not np.all(bad):
-        dors_tile[bad] = np.median(dors_tile[~bad], axis=0)
-    # Cosine-feathered periodic square tile!
-    dors_sq = np.concatenate([dors_tile, dors_tile[:, ::-1, :]], axis=1)
-    dors_sq = np.concatenate([dors_sq, dors_sq[::-1, :, :]], axis=0)
+    m_sp = lbl == 0
+    c_, h_, r_ = takshaka_tube_shade(arc_px[m_sp], phi_px[m_sp], 28, 0.36)
+    col[m_sp], hgt[m_sp], rgh[m_sp] = c_, h_, r_
+    m_tb = lbl >= 1
+    c_, h_, r_ = takshaka_tube_shade(arc_px[m_tb], phi_px[m_tb], 18, 0.22)
+    col[m_tb], hgt[m_tb], rgh[m_tb] = c_, h_, r_
 
-    # 6A. Assign each pixel to its nearest hood/neck branch (exact inverse-hood ortho projection!)
-    branch_dists = np.empty((n_pix, 5), dtype=np.float32)
-    for bi, ht in enumerate(hood_transforms):
-        a = np.array(ht["r_pos"], dtype=np.float32)
-        b = np.array(ht["top_w"], dtype=np.float32)
-        ab = b - a
-        ab2 = float(np.dot(ab, ab)) + 1e-6
-        t_seg = np.clip(((pos_w - a[None, :]) @ ab) / ab2, 0.0, 1.0)
-        proj = a[None, :] + t_seg[:, None] * ab[None, :]
-        branch_dists[:, bi] = np.linalg.norm(pos_w - proj, axis=1)
-    nearest_b = np.argmin(branch_dists, axis=1)
-
-    # Exact 4-view ortho sample for each pixel using its nearest hood's inverse transform
-    hood_rgb = np.zeros((n_pix, 3), dtype=np.float32)
-    hood_rgh = np.full(n_pix, 0.56, dtype=np.float32)
-    shift_np = np.array([shift_vec.x, shift_vec.y, shift_vec.z], dtype=np.float32)
-    for bi, ht in enumerate(hood_transforms):
-        sel = (nearest_b == bi)
-        if not np.any(sel):
+    # Hoods: exact inverse-hood 4-ortho projection (white-bleed scrubbed) blended above hood base
+    views = o4.prepare_ortho_views(ORTHO_PATHS, erode_iters=3, dilate_iters=42, white_min=0.935, sat_max=0.055)
+    for ht in hts:
+        sel = np.nonzero(lbl == 6 + ht["idx"])[0]
+        if len(sel) == 0:
             continue
-        pw_s = pos_w[sel]
-        nw_s = N_w[sel]
-        hp = np.array(ht["h_pos"], dtype=np.float32)
-        Ri = np.array(ht["R_inv"], dtype=np.float32)  # (3, 3)
-        p_orig = ((pw_s - hp[None, :]) @ Ri.T) / float(ht["sc"]) + shift_np[None, :]
-        N_loc = nw_s @ Ri.T
+        hz_px = arc_px[sel]
+        w_h = _np_smooth(0.0, 0.14 * ht["sc"], hz_px)
+        Ri = ht["R"].T
+        p_orig = ((pos_w[sel] - ht["h_pos"][None, :]) @ Ri.T) / float(ht["sc"]) + shift_np[None, :]
+        N_loc = N_w[sel] @ Ri.T
         nxyz = np.clip((p_orig - orig_bmin[None, :]) / orig_bspan[None, :], 0.0, 1.0)
         nx, ny, nz = nxyz[:, 0], nxyz[:, 1], nxyz[:, 2]
+        f_b = views["front"]["bbox"]; b_b = views["back"]["bbox"]; r_b = views["right"]["bbox"]; l_b = views["left"]["bbox"]
+        uvs = {
+            "front": (f_b[2] - nx * (f_b[2] - f_b[0]), f_b[1] + nz * (f_b[3] - f_b[1]), np.clip(N_loc[:, 1], 0, 1)),
+            "back": (b_b[0] + nx * (b_b[2] - b_b[0]), b_b[1] + nz * (b_b[3] - b_b[1]), np.clip(-N_loc[:, 1], 0, 1)),
+            "right": (r_b[0] + ny * (r_b[2] - r_b[0]), r_b[1] + nz * (r_b[3] - r_b[1]), np.clip(N_loc[:, 0], 0, 1)),
+            "left": (l_b[2] - ny * (l_b[2] - l_b[0]), l_b[1] + nz * (l_b[3] - l_b[1]), np.clip(-N_loc[:, 0], 0, 1)),
+        }
+        acc = np.zeros((len(sel), 3), dtype=np.float32)
+        wsum = np.zeros(len(sel), dtype=np.float32)
+        for vk, (uu, vv, cosw) in uvs.items():
+            c = o4.sample_bilinear(views[vk]["rgb"], uu, vv)
+            m = np.clip(o4.sample_bilinear(views[vk]["fg"], uu, vv), 0.0, 1.0)
+            m = m * (c.min(axis=1) < 0.84)  # scrub white-background bleed (pale hood-edge patch)
+            w = (np.power(cosw, 4.0) + 0.02) * m
+            acc += c * w[:, None]
+            wsum += w
+        bad = wsum < 1e-4
+        ortho = acc / np.maximum(wsum[:, None], 1e-5)
+        w_h = np.where(bad, 0.0, w_h)
+        col[sel] = col[sel] * (1.0 - w_h[:, None]) + ortho * w_h[:, None]
+        r_nr = naga_roughness(p_orig, N_loc, ortho)
+        r_map = np.where(r_nr >= 0.60, 0.60, np.where(r_nr >= 0.50, 0.47, 0.08)).astype(np.float32)
+        rgh[sel] = rgh[sel] * (1.0 - w_h) + r_map * w_h
+        hgt[sel] = hgt[sel] * (1.0 - w_h) + 0.5 * w_h
 
-        f_b = views["front"]["bbox"]; u_F = f_b[2] - nx * (f_b[2] - f_b[0]); v_F = f_b[1] + nz * (f_b[3] - f_b[1])
-        b_b = views["back"]["bbox"];  u_B = b_b[0] + nx * (b_b[2] - b_b[0]); v_B = b_b[1] + nz * (b_b[3] - b_b[1])
-        r_b = views["right"]["bbox"]; u_R = r_b[0] + ny * (r_b[2] - r_b[0]); v_R = r_b[1] + nz * (r_b[3] - r_b[1])
-        l_b = views["left"]["bbox"];  u_L = l_b[2] - ny * (l_b[2] - l_b[0]); v_L = l_b[1] + nz * (l_b[3] - l_b[1])
+    alb = np.zeros((tex, tex, 3), dtype=np.float32)
+    alb[hit_idx] = col
+    alb = o4.dilate_rgb(alb, hit, iters=18)
+    rg = np.full((tex, tex, 1), 0.47, dtype=np.float32)
+    rg[hit_idx[0], hit_idx[1], 0] = rgh
+    rg = o4.dilate_rgb(rg, hit, iters=18)[:, :, 0]
 
-        c_F = o4.sample_bilinear(views["front"]["rgb"], u_F, v_F)
-        c_B = o4.sample_bilinear(views["back"]["rgb"], u_B, v_B)
-        c_R = o4.sample_bilinear(views["right"]["rgb"], u_R, v_R)
-        c_L = o4.sample_bilinear(views["left"]["rgb"], u_L, v_L)
-        m_F = np.clip(o4.sample_bilinear(views["front"]["fg"], u_F, v_F), 0.0, 1.0)
-        m_B = np.clip(o4.sample_bilinear(views["back"]["fg"], u_B, v_B), 0.0, 1.0)
-        m_R = np.clip(o4.sample_bilinear(views["right"]["fg"], u_R, v_R), 0.0, 1.0)
-        m_L = np.clip(o4.sample_bilinear(views["left"]["fg"], u_L, v_L), 0.0, 1.0)
+    # Slight tangent-space scale relief from UV-space height gradient
+    H3 = np.zeros((tex, tex, 3), dtype=np.float32)
+    H3[hit_idx[0], hit_idx[1], 0] = hgt
+    Hd = o4.dilate_rgb(H3, hit, iters=6)[:, :, 0]
+    gx = 0.5 * (np.roll(Hd, -1, axis=1) - np.roll(Hd, 1, axis=1))
+    gy = 0.5 * (np.roll(Hd, -1, axis=0) - np.roll(Hd, 1, axis=0))
+    valid = hit & np.roll(hit, 1, 0) & np.roll(hit, -1, 0) & np.roll(hit, 1, 1) & np.roll(hit, -1, 1)
+    gx = np.where(valid, np.clip(gx, -0.5, 0.5), 0.0)
+    gy = np.where(valid, np.clip(gy, -0.5, 0.5), 0.0)
+    k = 0.9
+    nz_ = np.ones_like(gx)
+    nl = np.sqrt((gx * k) ** 2 + (gy * k) ** 2 + 1.0)
+    nrm = np.stack([(-gx * k / nl) * 0.5 + 0.5, (-gy * k / nl) * 0.5 + 0.5, (nz_ / nl) * 0.5 + 0.5], axis=-1).astype(np.float32)
 
-        w_F = np.power(np.clip(N_loc[:, 1], 0.0, 1.0), 4.0) * m_F
-        w_B = np.power(np.clip(-N_loc[:, 1], 0.0, 1.0), 4.0) * m_B
-        w_R = np.power(np.clip(N_loc[:, 0], 0.0, 1.0), 4.0) * m_R
-        w_L = np.power(np.clip(-N_loc[:, 0], 0.0, 1.0), 4.0) * m_L
-        w_sum = w_F + w_B + w_R + w_L
-        low = w_sum < 0.05
-        if np.any(low):
-            w_F[low] += 0.25 * m_F[low]; w_B[low] += 0.25 * m_B[low]
-            w_R[low] += 0.25 * m_R[low]; w_L[low] += 0.25 * m_L[low]
-            w_sum = w_F + w_B + w_R + w_L
-        bad_w = w_sum < 1e-4
-        if np.any(bad_w):
-            w_B[bad_w] = 1.0; w_sum[bad_w] = 1.0
-        rgb_s = (c_F * w_F[:, None] + c_B * w_B[:, None] + c_R * w_R[:, None] + c_L * w_L[:, None]) / w_sum[:, None]
-        hood_rgb[sel] = rgb_s
-        hood_rgh[sel] = naga_roughness(p_orig, N_loc, rgb_s)
-
-    # 6B. Seamless Periodic Coil & Palm-Fan Texture (integer 10 tiles ALONG coil arc — matches single cobra!)
-    ang_coil = (np.arctan2(pos_w[:, 1], pos_w[:, 0]) + math.pi) / (2.0 * math.pi)  # 0..1 periodic
-    rad_coil = np.hypot(pos_w[:, 0], pos_w[:, 1])
-    u_coil = (rad_coil * 4.5 + pos_w[:, 2] * 3.8) % 1.0
-    v_coil = (ang_coil * 10.0) % 1.0
-    coil_dors = o4.sample_bilinear(dors_sq, u_coil, v_coil)
-
-    # Subtle cream ribbed ventral throat across front-facing palm fan & torso column!
-    front_env = np.clip((N_w[:, 1] - 0.12) / 0.42, 0.0, 1.0)
-    palm_zone = np.clip((pos_w[:, 2] - 0.34) / 0.16, 0.0, 1.0) * (1.0 - np.clip((pos_w[:, 2] - 0.90) / 0.16, 0.0, 1.0))
-    rib_p = np.power(0.5 + 0.5 * np.sin(pos_w[:, 2] * 48.0 * math.pi), 2.8)
-    cream = np.array([0.82, 0.76, 0.58], dtype=np.float32)
-    groove = np.array([0.46, 0.42, 0.28], dtype=np.float32)
-    throat_col = cream * (1.0 - 0.50 * rib_p[:, None]) + groove * (0.50 * rib_p[:, None])
-    palm_rgb = coil_dors * (1.0 - (front_env * palm_zone)[:, None]) + throat_col * (front_env * palm_zone)[:, None]
-
-    # Smooth height blend: periodic coil+palm below z=0.68 -> exact 4-ortho hoods above z=0.86!
-    hood_blend = np.clip((pos_w[:, 2] - 0.66) / 0.20, 0.0, 1.0)
-    hood_blend = hood_blend * hood_blend * (3.0 - 2.0 * hood_blend)
-    final_rgb = np.clip(palm_rgb * (1.0 - hood_blend[:, None]) + hood_rgb * hood_blend[:, None], 0.0, 1.0)
-    final_rgh = np.clip(0.56 * (1.0 - hood_blend) + hood_rgh * hood_blend, 0.06, 0.95)
-
-    alb_full = np.zeros((tex_size, tex_size, 3), dtype=np.float32)
-    alb_full[hit_idx] = final_rgb
-    alb_full = o4.dilate_rgb(alb_full, hit, iters=18)
-
-    rgh_full = np.full((tex_size, tex_size, 1), 0.56, dtype=np.float32)
-    rgh_full[hit_idx[0], hit_idx[1], 0] = final_rgh
-    rgh_full = o4.dilate_rgb(rgh_full, hit, iters=18)[:, :, 0]
-
-    nrm_full = np.empty((tex_size, tex_size, 3), dtype=np.float32)
-    nrm_full[:, :, 0] = 0.5; nrm_full[:, :, 1] = 0.5; nrm_full[:, :, 2] = 1.0
-
-    mat = bpy.data.materials.new("NagaMultiWelded_Mat")
+    mat = bpy.data.materials.new("NagaMultiV7_Mat")
     mat.use_nodes = True
     nt = mat.node_tree; nt.nodes.clear()
     out_n = nt.nodes.new("ShaderNodeOutputMaterial")
     bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
     bsdf.inputs["Metallic"].default_value = 0.0
     tc = nt.nodes.new("ShaderNodeTexCoord")
-    ta = nt.nodes.new("ShaderNodeTexImage"); ta.image = o4.make_packed_image("NagaMulti_Alb", alb_full, True)
-    tr = nt.nodes.new("ShaderNodeTexImage"); tr.image = o4.make_packed_image("NagaMulti_Rgh", rgh_full, False)
-    tn = nt.nodes.new("ShaderNodeTexImage"); tn.image = o4.make_packed_image("NagaMulti_Nrm", nrm_full, False)
-    nm = nt.nodes.new("ShaderNodeNormalMap"); nm.inputs["Strength"].default_value = 1.0
+    ta = nt.nodes.new("ShaderNodeTexImage"); ta.image = o4.make_packed_image("NagaMultiV7_Alb", alb, True)
+    tr = nt.nodes.new("ShaderNodeTexImage"); tr.image = o4.make_packed_image("NagaMultiV7_Rgh", rg, False)
+    tn = nt.nodes.new("ShaderNodeTexImage"); tn.image = o4.make_packed_image("NagaMultiV7_Nrm", nrm, False)
+    nm = nt.nodes.new("ShaderNodeNormalMap"); nm.inputs["Strength"].default_value = 0.6
     nt.links.new(tc.outputs["UV"], ta.inputs["Vector"]); nt.links.new(ta.outputs["Color"], bsdf.inputs["Base Color"])
     nt.links.new(tc.outputs["UV"], tr.inputs["Vector"]); nt.links.new(tr.outputs["Color"], bsdf.inputs["Roughness"])
     nt.links.new(tc.outputs["UV"], tn.inputs["Vector"]); nt.links.new(tn.outputs["Color"], nm.inputs["Color"])
@@ -803,270 +846,361 @@ def build_multihead_naga():
     nt.links.new(bsdf.outputs["BSDF"], out_n.inputs["Surface"])
     joined.data.materials.clear()
     joined.data.materials.append(mat)
+    # Strip any stray vertex colors so nothing tints baseColor
+    while len(joined.data.color_attributes) > 0:
+        joined.data.color_attributes.remove(joined.data.color_attributes[0])
+    alb_mean = col.mean(axis=0)
+    print(f"  [multi v7] albedo mean sRGB = ({alb_mean[0]:.3f}, {alb_mean[1]:.3f}, {alb_mean[2]:.3f})  (B < G -> no blue cast)")
 
-    # 7. Independent Staggered Bone Hierarchy: Coil -> TrunkHub -> Neck[i] -> Hood[i] -> Head[i]
+    # 7. Rig: Coil -> TrunkHub -> Neck_i -> Hood_i -> Head_i
+    trunk_top = sp_pts[-1]
     bpy.ops.object.armature_add(enter_editmode=True, location=(0, 0, 0))
     arm = bpy.context.active_object
     arm.name = "NagaMultiRig"
     eb = arm.data.edit_bones
     for b in list(eb): eb.remove(b)
-
-    b_root = eb.new("Root"); b_root.head = (0, 0, 0); b_root.tail = (0, 0, 0.16)
-    b_coil = eb.new("Coil"); b_coil.head = (0, 0, 0.16); b_coil.tail = (0, 0, 0.38 - z_shift); b_coil.parent = b_root
-    b_hub = eb.new("TrunkHub"); b_hub.head = (0, 0, 0.38 - z_shift); b_hub.tail = (0, 0, 0.66 - z_shift); b_hub.parent = b_coil
-
-    for ht in hood_transforms:
+    b_root = eb.new("Root"); b_root.head = (0, 0, 0); b_root.tail = (0, 0, 0.10)
+    b_coil = eb.new("Coil"); b_coil.head = (0, 0, 0.10); b_coil.tail = (0, 0, 0.36); b_coil.parent = b_root
+    b_hub = eb.new("TrunkHub"); b_hub.head = (0, 0, 0.40); b_hub.tail = tuple(float(x) for x in trunk_top); b_hub.parent = b_coil
+    for ht in hts:
         i = ht["idx"]
-        rp = ht["r_pos"]
-        hp = ht["h_pos"]
-        cp = ht["center_w"]
-        tp = ht["top_w"]
-        bn = eb.new(f"Neck_{i}"); bn.head = rp; bn.tail = hp + Vector((0, 0, 0.18 * ht["sc"])); bn.parent = b_hub
-        bhd = eb.new(f"Hood_{i}"); bhd.head = bn.tail; bhd.tail = cp; bhd.parent = bn
-        bh = eb.new(f"Head_{i}"); bh.head = cp; bh.tail = tp; bh.parent = bhd
+        hp = Vector(ht["h_pos"].tolist()); Rz = Vector(ht["Rz"].tolist()); sc = ht["sc"]
+        bn = eb.new(f"Neck_{i}"); bn.head = Vector(ht["r_pos"].tolist()); bn.tail = hp; bn.parent = b_hub
+        bh = eb.new(f"Hood_{i}"); bh.head = hp; bh.tail = hp + Rz * (0.5 * hood_h * sc); bh.parent = bn
+        bd = eb.new(f"Head_{i}"); bd.head = bh.tail; bd.tail = hp + Rz * (hood_h * sc); bd.parent = bh
     bpy.ops.object.mode_set(mode='OBJECT')
 
-    # Smooth distance-blended weights across single welded skin (ZERO tearing/opening!)
     joined.vertex_groups.clear()
-    vg_coil = joined.vertex_groups.new(name="Coil")
-    vg_hub = joined.vertex_groups.new(name="TrunkHub")
-    vg_n = [joined.vertex_groups.new(name=f"Neck_{i}") for i in range(5)]
-    vg_hd = [joined.vertex_groups.new(name=f"Hood_{i}") for i in range(5)]
-    vg_h = [joined.vertex_groups.new(name=f"Head_{i}") for i in range(5)]
-
-    v_d = np.empty((len(jvs), 5), dtype=np.float32)
-    for bi, ht in enumerate(hood_transforms):
-        a = np.array(ht["r_pos"], dtype=np.float32)
-        b = np.array(ht["top_w"], dtype=np.float32)
-        ab = b - a
-        ab2 = float(np.dot(ab, ab)) + 1e-6
-        t_s = np.clip(((jvs - a[None, :]) @ ab) / ab2, 0.0, 1.0)
-        v_d[:, bi] = np.linalg.norm(jvs - (a[None, :] + t_s[:, None] * ab[None, :]), axis=1)
-
-    for vi, co in enumerate(jvs):
-        z = float(co[2])
-        if z < 0.30:
-            vg_coil.add([vi], 1.0, 'REPLACE')
-        elif z < 0.48:
-            u = (z - 0.30) / 0.18
-            su = u * u * (3.0 - 2.0 * u)
-            vg_coil.add([vi], 1.0 - su, 'REPLACE')
-            vg_hub.add([vi], su, 'REPLACE')
-        elif z < 0.62:
-            vg_hub.add([vi], 1.0, 'REPLACE')
-        else:
-            # Soft inverse-power blend across nearest 2 branches so palm/neck junctions NEVER tear!
-            inv = 1.0 / np.maximum(v_d[vi] ** 3.5, 1e-5)
-            inv /= inv.sum()
-            bi = int(np.argmax(inv))
-            ht = hood_transforms[bi]
-            z_base = float(ht["r_pos"].z)
-            z_top = float(ht["top_w"].z)
-            t = float(np.clip((z - z_base) / max(0.25, z_top - z_base), 0.0, 1.0))
-
-            if t < 0.22:
-                u = t / 0.22
-                su = u * u * (3.0 - 2.0 * u)
-                vg_hub.add([vi], 1.0 - su, 'REPLACE')
-                for k in range(5):
-                    if inv[k] > 0.03:
-                        vg_n[k].add([vi], float(su * inv[k]), 'REPLACE')
-            elif t < 0.50:
-                for k in range(5):
-                    if inv[k] > 0.03:
-                        vg_n[k].add([vi], float(inv[k]), 'REPLACE')
-            elif t < 0.78:
-                u = (t - 0.50) / 0.28
-                su = u * u * (3.0 - 2.0 * u)
-                vg_n[bi].add([vi], 1.0 - su, 'REPLACE')
-                vg_hd[bi].add([vi], su, 'REPLACE')
+    vg = {nm_: joined.vertex_groups.new(name=nm_) for nm_ in
+          ["Coil", "TrunkHub"] + [f"{p}_{i}" for p in ("Neck", "Hood", "Head") for i in range(5)]}
+    v_lbl, v_arc, _ = classify(jvs)
+    for vi in range(len(jvs)):
+        L = int(v_lbl[vi]); a = float(v_arc[vi])
+        if L == 0:
+            if a < arc_rise0:
+                vg["Coil"].add([vi], 1.0, 'REPLACE')
             else:
-                u = (t - 0.78) / 0.22
-                su = u * u * (3.0 - 2.0 * u)
-                vg_hd[bi].add([vi], 1.0 - su, 'REPLACE')
-                vg_h[bi].add([vi], su, 'REPLACE')
+                su = _smooth((a - arc_rise0) / max(0.05, arc_sp_end - arc_rise0))
+                vg["Coil"].add([vi], 1.0 - su, 'REPLACE'); vg["TrunkHub"].add([vi], su, 'REPLACE')
+        elif L <= 5:
+            i = L - 1
+            t = a / max(0.05, neck_len[i])
+            su = _smooth(t / 0.40)
+            vg["TrunkHub"].add([vi], 1.0 - su, 'REPLACE'); vg[f"Neck_{i}"].add([vi], su, 'REPLACE')
+        else:
+            i = L - 6
+            qn = a / max(0.05, hood_h * hts[i]["sc"])
+            if qn < 0.15:
+                su = _smooth(max(0.0, qn) / 0.15)
+                vg[f"Neck_{i}"].add([vi], 1.0 - su, 'REPLACE'); vg[f"Hood_{i}"].add([vi], su, 'REPLACE')
+            elif qn < 0.50:
+                vg[f"Hood_{i}"].add([vi], 1.0, 'REPLACE')
+            elif qn < 0.70:
+                su = _smooth((qn - 0.50) / 0.20)
+                vg[f"Hood_{i}"].add([vi], 1.0 - su, 'REPLACE'); vg[f"Head_{i}"].add([vi], su, 'REPLACE')
+            else:
+                vg[f"Head_{i}"].add([vi], 1.0, 'REPLACE')
 
     joined.parent = arm
-    mod = joined.modifiers.new("Armature", 'ARMATURE'); mod.object = arm
+    md = joined.modifiers.new("Armature", 'ARMATURE'); md.object = arm
 
-    # Pure world-Y lateral sway on staggered phases!
     arm.animation_data_create()
     act = bpy.data.actions.new("sway_1axis"); act.use_fake_user = True
     arm.animation_data.action = act
     for f in (1, 26, 52, 78, 104):
         ph = 2.0 * math.pi * (f - 1) / 104.0
-        deg_map = {"Coil": 0.0, "TrunkHub": math.sin(ph) * 2.5}
+        dm = {"Coil": 0.0, "TrunkHub": math.sin(ph) * 2.5}
         for i in range(5):
             s = math.sin(ph + i * 0.38)
-            deg_map[f"Neck_{i}"] = s * 6.5
-            deg_map[f"Hood_{i}"] = s * 3.0
-            deg_map[f"Head_{i}"] = -s * 7.5
-        add_world_y_sway_key(arm, f, deg_map)
-    tr = arm.animation_data.nla_tracks.new(); tr.name = "sway_1axis"
-    st = tr.strips.new("sway_1axis", 1, act); st.action_frame_start = 1; st.action_frame_end = 104
-    verify_lateral_sway(arm, joined, "5-Headed Naga Welded")
+            dm[f"Neck_{i}"] = s * 6.5
+            dm[f"Hood_{i}"] = s * 3.0
+            dm[f"Head_{i}"] = -s * 7.5
+        add_world_y_sway_key(arm, f, dm)
+    tr_ = arm.animation_data.nla_tracks.new(); tr_.name = "sway_1axis"
+    st = tr_.strips.new("sway_1axis", 1, act); st.action_frame_start = 1; st.action_frame_end = 104
+    verify_lateral_sway(arm, joined, "5-Headed Naga v7")
     arm.animation_data.action = None
     bpy.context.scene.frame_set(1)
 
-    out_glb = os.path.join(MODELS_DIR, "naga_multihead.glb")
-    o4.export_glb_safe(out_glb)
+    o4.export_glb_safe(os.path.join(MODELS_DIR, "naga_multihead.glb"))
 
     sc, cm, cd = setup_qa_world(size=10.0, cam_dist=4.5)
-    shoot(sc, cm, cd, "naga_multi_v5_front.png",        (0.0,  4.7, 1.24), (0.0, 0.0, 1.04), 46)
-    shoot(sc, cm, cd, "naga_multi_v5_side.png",         (4.6,  0.0, 1.18), (0.0, 0.0, 1.00), 46)
-    shoot(sc, cm, cd, "naga_multi_v5_rear180.png",      (0.0, -4.7, 1.24), (0.0, 0.0, 1.04), 46)
-    shoot(sc, cm, cd, "naga_multi_v5_palm_closeup.png", (0.45, 2.25, 0.78), (0.0, 0.0, 0.68), 52)
+    shoot(sc, cm, cd, "naga_multi_v7_front.png", (0.0, 4.7, 1.24), (0.0, 0.0, 1.04), 46)
+    shoot(sc, cm, cd, "naga_multi_v7_side.png", (4.6, 0.0, 1.18), (0.0, 0.0, 1.00), 46)
+    shoot(sc, cm, cd, "naga_multi_v7_rear180.png", (0.0, -4.7, 1.24), (0.0, 0.0, 1.04), 46)
+    shoot(sc, cm, cd, "naga_multi_v7_coil_closeup.png", (1.15, 1.65, 0.78), (0.0, 0.0, 0.40), 44)
 
 
 # ---------------------------------------------------------------------------
-# 3. COMPACT SLITHERING COBRA (naga_slither.glb)
-#    60% shorter oval head past hood + flush sunk eyes + flat emerald gem
-#    between eyes + arc-length-normalized 1:1 emerald-and-gold diamond scales!
+# 3. SLITHERING COBRA (naga_slither.glb) — v8
+#    Accepted v7 body skin + discrete-curvature S-wave kept; ONLY the collar/head (front ~12%)
+#    is re-sculpted: flat broad crown, brow ridges, recessed eye sockets, cheek/jaw taper,
+#    blunt squared snout with nostrils, recessed mouth seam, raised gold bezel gem,
+#    and a dedicated large flat shield-scale head texture.
 # ---------------------------------------------------------------------------
-def build_slithering_cobra():
-    print("\n=== Forging Compact Slithering Cobra (1:1 Arc-Length Scales + Short Oval Head) -> naga_slither.glb ===")
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    bpy.context.scene.render.fps = 30
-
-    # Emerald-and-gold diamond scales + warm golden cross-bands + pale ribbed belly strip (1:1 square tile!)
-    H, W = 512, 512
-    yy, xx = np.mgrid[0:H, 0:W]
-    u = xx / float(W - 1)  # 0 & 1 = ventral belly, 0.5 = dorsal spine
-    v = yy / float(H - 1)  # 1:1 tiled along arc length!
-
-    # Match approved Takshaka emerald-and-gold palette!
-    dors_em = np.array([0.16, 0.30, 0.18], dtype=np.float32)   # Deep emerald-olive
-    dors_dk = np.array([0.05, 0.09, 0.06], dtype=np.float32)   # Crisp dark scale rim
-    dors_gd = np.array([0.66, 0.56, 0.30], dtype=np.float32)   # Warm golden cross-band
+def _slither_body_pattern(u, v):
+    """Accepted v7 emerald-and-gold diamond body pattern (periodic in v)."""
+    dors_em = np.array([0.16, 0.30, 0.18], dtype=np.float32)
+    dors_dk = np.array([0.05, 0.09, 0.06], dtype=np.float32)
+    dors_gd = np.array([0.66, 0.56, 0.30], dtype=np.float32)
     belly_base = np.array([0.86, 0.81, 0.63], dtype=np.float32)
     belly_rib = np.array([0.52, 0.47, 0.33], dtype=np.float32)
-
-    # True 1:1 square interlocking diamond scales (NO longitudinal corduroy!)
     s1 = np.abs(np.sin((u * 10.0 + v * 10.0) * math.pi))
     s2 = np.abs(np.sin((u * 10.0 - v * 10.0) * math.pi))
     sc_val = np.power(np.minimum(s1, s2), 0.48)
-    # Clean repeating golden cross-bands wrapping around the body
     band = np.power(0.5 + 0.5 * np.sin(v * 2.0 * math.pi), 3.0)
-    dors_col = (
-        dors_dk * (1.0 - sc_val[:, :, None])
-        + (dors_em * (1.0 - 0.62 * band[:, :, None]) + dors_gd * (0.62 * band[:, :, None])) * sc_val[:, :, None]
-    )
-
-    # Pale ribbed transverse belly plates along ventral strip (u near 0 & 1)
+    dors_col = (dors_dk * (1.0 - sc_val[..., None])
+                + (dors_em * (1.0 - 0.62 * band[..., None]) + dors_gd * (0.62 * band[..., None])) * sc_val[..., None])
     dist_belly = np.minimum(u, 1.0 - u)
     belly_env = 1.0 - np.clip((dist_belly - 0.19) / 0.09, 0.0, 1.0)
     rib_wave = np.power(0.5 + 0.5 * np.sin(v * 14.0 * math.pi), 2.4)
-    belly_col = belly_base * (1.0 - 0.42 * rib_wave[:, :, None]) + belly_rib * (0.42 * rib_wave[:, :, None])
+    belly_col = belly_base * (1.0 - 0.42 * rib_wave[..., None]) + belly_rib * (0.42 * rib_wave[..., None])
+    alb = np.clip(dors_col * (1.0 - belly_env[..., None]) + belly_col * belly_env[..., None], 0.0, 1.0)
+    rgh = 0.52 * (1.0 - belly_env) + 0.68 * belly_env
+    return alb.astype(np.float32), rgh.astype(np.float32), belly_env
 
-    alb = np.clip(dors_col * (1.0 - belly_env[:, :, None]) + belly_col * belly_env[:, :, None], 0.0, 1.0).astype(np.float32)
 
+T_HEAD0 = 0.88   # start of head-material section (front 12%)
+T_SKULL = 0.94   # rear of skull (parietals)
+
+
+def _slither_ring_params(t):
+    """Returns (rx, ry, is_head_shape, h) for ring parameter t."""
+    if t < 0.10:
+        r = 0.012 + 0.040 * (t / 0.10) ** 0.75
+        return r, r, False, -1.0
+    if t < 0.78:
+        b = math.sin((t - 0.10) / 0.68 * math.pi)
+        return 0.052 + 0.016 * b, 0.046 + 0.012 * b, False, -1.0
+    if t < T_HEAD0:
+        # Slim natural collar flare (horizontal crawling pose)
+        u = math.sin((t - 0.78) / 0.10 * math.pi)
+        return 0.052 + 0.010 * u, 0.046 - 0.003 * u, False, -1.0
+    if t < T_SKULL:
+        # Neck into skull
+        s = _smooth((t - T_HEAD0) / (T_SKULL - T_HEAD0))
+        return 0.052 - 0.005 * s, 0.046 - 0.005 * s, True, -1.0 + s
+    h = (t - T_SKULL) / (1.0 - T_SKULL)   # 0 rear skull -> 1 snout tip
+    if h < 0.35:
+        rx = 0.047 + 0.009 * math.sin(h / 0.35 * math.pi * 0.5)        # cheekbones / jaw
+    elif h < 0.90:
+        rx = 0.056 - 0.024 * ((h - 0.35) / 0.55) ** 1.25                 # taper to snout
+    else:
+        rx = 0.032 * math.sqrt(max(0.0, 1.0 - ((h - 0.90) / 0.10 * 0.80) ** 2))
+    if h < 0.30:
+        ry = 0.041 + 0.003 * (h / 0.30)
+    elif h < 0.90:
+        ry = 0.044 - 0.018 * ((h - 0.30) / 0.60) ** 1.2
+    else:
+        ry = 0.026 * math.sqrt(max(0.0, 1.0 - ((h - 0.90) / 0.10 * 0.80) ** 2))
+    return rx, ry, True, h
+
+
+def _slither_ring_offset(t, ang):
+    rx, ry, is_head, h = _slither_ring_params(t)
+    sn, cs = math.sin(ang), math.cos(ang)   # cs = +1 belly, -1 crown
+    if is_head:
+        ex = 2.0 / 2.5   # superellipse -> squarer reptilian cross-section
+        lx = math.copysign(abs(sn) ** ex, sn) * rx
+        lz = -math.copysign(abs(cs) ** ex, cs) * ry
+        if cs < -0.45:
+            lz *= 0.82            # flat broad crown
+    else:
+        lx = sn * rx
+        lz = -cs * ry
+    if cs > 0.30:
+        lz *= 0.68                # flat belly / jaw underside
+    if is_head and h >= 0.0:
+        vpos = -cs                # +1 crown, -1 belly
+        dr = 0.0
+        g_h = math.exp(-((h - 0.50) / 0.13) ** 2)
+        dr += 0.0050 * g_h * math.exp(-((vpos - 0.70) / 0.12) ** 2)         # supraorbital brow ridge
+        dr -= 0.0065 * math.exp(-((h - 0.52) / 0.07) ** 2) * math.exp(-((vpos - 0.28) / 0.14) ** 2)  # eye socket
+        if h > 0.22:
+            dr -= 0.0035 * math.exp(-((vpos + 0.30) / 0.05) ** 2)           # recessed mouth seam
+        dr -= 0.0030 * math.exp(-((h - 0.93) / 0.025) ** 2) * math.exp(-((vpos - 0.30) / 0.10) ** 2)  # nostrils
+        nrm = math.hypot(lx, lz) + 1e-6
+        lx += dr * lx / nrm
+        lz += dr * lz / nrm
+    return lx, lz
+
+
+def build_slither_head_texture(size, v_body_at_t):
+    """Large flat shield-scale head plates (crown/brow/lip) matched to the green body palette."""
+    yy, xx = np.mgrid[0:size, 0:size]
+    u = xx / float(size - 1)
+    vh = yy / float(size - 1)                  # 0 at t=0.88 -> 1 at snout
+    t = T_HEAD0 + vh * (1.0 - T_HEAD0)
+    h = (t - T_SKULL) / (1.0 - T_SKULL)
+    body_rgb, body_rgh, _ = _slither_body_pattern(u, v_body_at_t(t))
+
+    xl = u - 0.5                               # 0 = crown midline
+    ax = np.abs(xl)
+    lab = np.zeros((size, size), dtype=np.int32)
+    # Crown shields
+    crown = ax < 0.20
+    lab[crown & (h < 0.34)] = 1 + (xl[crown & (h < 0.34)] > 0)                       # parietals
+    fr_w = 0.055 - 0.02 * np.clip((h - 0.34) / 0.28, 0, 1)
+    band2 = crown & (h >= 0.34) & (h < 0.62)
+    lab[band2 & (ax < fr_w)] = 3                                                      # frontal
+    lab[band2 & (ax >= fr_w) & (ax < 0.15)] = 4 + (xl[band2 & (ax >= fr_w) & (ax < 0.15)] > 0)   # supraoculars
+    lab[band2 & (ax >= 0.15)] = 6
+    b3 = crown & (h >= 0.62) & (h < 0.78)
+    lab[b3] = 7 + (xl[b3] > 0)                                                        # prefrontals
+    b4 = crown & (h >= 0.78) & (h < 0.90)
+    lab[b4] = 9 + (xl[b4] > 0)                                                        # internasals
+    lab[crown & (h >= 0.90)] = 11                                                     # rostral
+    # Upper labials, mouth seam, lower labials, chin
+    upl = (ax >= 0.20) & (ax < 0.29)
+    lab[upl] = 20 + np.floor(np.clip(h[upl], 0, 0.999) / 0.125).astype(np.int32) + 10 * (xl[upl] > 0)
+    lol = (ax >= 0.30) & (ax < 0.37)
+    lab[lol] = 40 + np.floor(np.clip(h[lol], 0, 0.999) / 0.125).astype(np.int32) + 10 * (xl[lol] > 0)
+    chin = ax >= 0.37
+    lab[chin] = 60 + np.floor(np.clip(h[chin], 0, 0.999) / 0.08).astype(np.int32) + 20 * np.floor(ax[chin] / 0.045).astype(np.int32)
+
+    # 1px organic scale-plate creases (never wrap vertically across v=0/1 so snout tip stays green!)
+    suture = np.zeros((size, size), dtype=bool)
+    suture[1:, :] |= lab[1:, :] != lab[:-1, :]
+    suture[:-1, :] |= lab[:-1, :] != lab[1:, :]
+    suture[:, 1:] |= lab[:, 1:] != lab[:, :-1]
+    suture[:, :-1] |= lab[:, :-1] != lab[:, 1:]
+    suture[0, :] = False
+    suture[-1, :] = False
+
+    rnd = np.sin(lab * 17.31) * 43758.5453
+    rnd = rnd - np.floor(rnd)
+    g_plate = np.array([0.19, 0.31, 0.16], dtype=np.float32)
+    g_plate2 = np.array([0.27, 0.39, 0.20], dtype=np.float32)
+    gold_l = np.array([0.62, 0.55, 0.33], dtype=np.float32)
+    cream_l = np.array([0.81, 0.75, 0.54], dtype=np.float32)
+    chin_c = np.array([0.86, 0.80, 0.62], dtype=np.float32)
+
+    col = g_plate[None, None, :] * (1.0 - rnd[..., None] * 0.45) + g_plate2[None, None, :] * (rnd[..., None] * 0.45)
+    col = np.where(upl[..., None], gold_l * (0.88 + 0.12 * rnd[..., None]), col)
+    col = np.where(lol[..., None], cream_l * (0.91 + 0.09 * rnd[..., None]), col)
+    col = np.where(chin[..., None], chin_c * (0.93 + 0.07 * rnd[..., None]), col)
+    # Soft natural olive-umber plate seams (not harsh black cartoon lines)
+    col = np.where(suture[..., None], col * 0.52, col)
+    seam = np.abs(ax - 0.295) < 0.0055
+    col = np.where((seam & (h > 0.24) & (h < 0.96))[..., None], col * 0.26, col)
+    # Subtle soft-edged eye socket shading & crisp tiny lateral nostrils
+    for side in (-1.0, 1.0):
+        de = np.hypot((xl - side * 0.20) * 0.31, (h - 0.52) * 0.186)
+        eye_sh = 1.0 - 0.36 * np.clip(1.0 - de / 0.015, 0.0, 1.0) ** 1.6
+        col = col * eye_sh[..., None]
+        dn = np.hypot((xl - side * 0.16) * 0.31 / 0.7, (h - 0.90) * 0.186)
+        col = np.where((dn < 0.0038)[..., None], np.array([0.04, 0.04, 0.03], dtype=np.float32), col)
+
+    rgh = np.where(chin, 0.61, np.where(suture, 0.54, 0.44)).astype(np.float32)
+    # Fade from accepted body pattern (neck) into shield plates over rear skull
+    w = np.clip((h + 0.20) / 0.25, 0.0, 1.0)
+    w = w * w * (3.0 - 2.0 * w)
+    col = body_rgb * (1.0 - w[..., None]) + col * w[..., None]
+    rgh = body_rgh * (1.0 - w) + rgh * w
+    return np.clip(col, 0.0, 1.0).astype(np.float32), rgh.astype(np.float32)
+
+
+def build_slithering_cobra():
+    print("\n=== Forging Slithering Cobra v8 (v7 body + sculpted crawling cobra head) -> naga_slither.glb ===")
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.context.scene.render.fps = 30
+
+    # Body material (accepted v7 texture)
+    H, W = 512, 512
+    yy, xx = np.mgrid[0:H, 0:W]
+    alb, rgh, belly_env = _slither_body_pattern(xx / float(W - 1), yy / float(H - 1))
     lum = 0.299 * alb[:, :, 0] + 0.587 * alb[:, :, 1] + 0.114 * alb[:, :, 2]
     dx = (np.roll(lum, -1, axis=1) - np.roll(lum, 1, axis=1)) * 0.65
     dy = (np.roll(lum, -1, axis=0) - np.roll(lum, 1, axis=0)) * 0.65
-    nz = np.ones_like(lum)
-    nl = np.sqrt(dx * dx + dy * dy + nz * nz) + 1e-6
-    nrm = np.stack([(-dx / nl) * 0.5 + 0.5, (-dy / nl) * 0.5 + 0.5, (nz / nl) * 0.5 + 0.5], axis=-1).astype(np.float32)
-    rgh = (0.52 * (1.0 - belly_env) + 0.68 * belly_env).astype(np.float32)
+    nl = np.sqrt(dx * dx + dy * dy + 1.0) + 1e-6
+    nrm = np.stack([(-dx / nl) * 0.5 + 0.5, (-dy / nl) * 0.5 + 0.5, (1.0 / nl) * 0.5 + 0.5], axis=-1).astype(np.float32)
 
-    mat = bpy.data.materials.new("SlitherCobra_Mat")
-    mat.use_nodes = True
-    nt = mat.node_tree
-    bsdf = nt.nodes["Principled BSDF"]
-    tc = nt.nodes.new("ShaderNodeTexCoord")
-    ta = nt.nodes.new("ShaderNodeTexImage"); ta.image = o4.make_packed_image("Slither_Alb", alb, True)
-    tr = nt.nodes.new("ShaderNodeTexImage"); tr.image = o4.make_packed_image("Slither_Rgh", rgh, False)
-    tn = nt.nodes.new("ShaderNodeTexImage"); tn.image = o4.make_packed_image("Slither_Nrm", nrm, False)
-    nm = nt.nodes.new("ShaderNodeNormalMap"); nm.inputs["Strength"].default_value = 0.50
-    nt.links.new(tc.outputs["UV"], ta.inputs["Vector"]); nt.links.new(ta.outputs["Color"], bsdf.inputs["Base Color"])
-    nt.links.new(tc.outputs["UV"], tr.inputs["Vector"]); nt.links.new(tr.outputs["Color"], bsdf.inputs["Roughness"])
-    nt.links.new(tc.outputs["UV"], tn.inputs["Vector"]); nt.links.new(tn.outputs["Color"], nm.inputs["Color"])
-    nt.links.new(nm.outputs["Normal"], bsdf.inputs["Normal"])
+    def make_mat(name, a, r, n=None):
+        m = bpy.data.materials.new(name)
+        m.use_nodes = True
+        nt = m.node_tree
+        bsdf = nt.nodes["Principled BSDF"]
+        tc = nt.nodes.new("ShaderNodeTexCoord")
+        ta = nt.nodes.new("ShaderNodeTexImage"); ta.image = o4.make_packed_image(name + "_Alb", a, True)
+        tr = nt.nodes.new("ShaderNodeTexImage"); tr.image = o4.make_packed_image(name + "_Rgh", r, False)
+        nt.links.new(tc.outputs["UV"], ta.inputs["Vector"]); nt.links.new(ta.outputs["Color"], bsdf.inputs["Base Color"])
+        nt.links.new(tc.outputs["UV"], tr.inputs["Vector"]); nt.links.new(tr.outputs["Color"], bsdf.inputs["Roughness"])
+        if n is not None:
+            tn = nt.nodes.new("ShaderNodeTexImage"); tn.image = o4.make_packed_image(name + "_Nrm", n, False)
+            nmn = nt.nodes.new("ShaderNodeNormalMap"); nmn.inputs["Strength"].default_value = 0.50
+            nt.links.new(tc.outputs["UV"], tn.inputs["Vector"]); nt.links.new(tn.outputs["Color"], nmn.inputs["Color"])
+            nt.links.new(nmn.outputs["Normal"], bsdf.inputs["Normal"])
+        return m
 
-    # Compact cobra silhouette: 60% shorter oval nose past the flared hood (ZERO dowel stick!)
+    body_mat = make_mat("SlitherCobra_Mat", alb, rgh.astype(np.float32), nrm)
+
+    L = 3.10
+    n_rad = 22
+
+    def spine_z(t):
+        if t < 0.64:
+            return 0.048 * max(0.30, min(1.0, (t / 0.16) ** 0.65))
+        u = min(1.0, (t - 0.64) / 0.30)
+        return 0.048 + 0.25 * (u * u * (3.0 - 2.0 * u))
+
+    t_list = list(np.linspace(0.0, T_HEAD0, 57)) + list(np.linspace(T_HEAD0, 1.0, 29)[1:])
+    centers = [Vector((0.0, (t - 0.5) * L, spine_z(t))) for t in t_list]
+    arc = [0.0]
+    for i in range(1, len(centers)):
+        arc.append(arc[-1] + (centers[i] - centers[i - 1]).length)
+    circ = 2.0 * math.pi * 0.062
+    t_np = np.array(t_list); a_np = np.array(arc)
+    v_body_at_t = lambda tt: np.interp(tt, t_np, a_np) / circ
+
+    head_alb, head_rgh = build_slither_head_texture(512, v_body_at_t)
+    hlum = 0.299 * head_alb[:, :, 0] + 0.587 * head_alb[:, :, 1] + 0.114 * head_alb[:, :, 2]
+    hdx = (np.roll(hlum, -1, axis=1) - np.roll(hlum, 1, axis=1)) * 0.42
+    hdy = (np.roll(hlum, -1, axis=0) - np.roll(hlum, 1, axis=0)) * 0.42
+    hnl = np.sqrt(hdx * hdx + hdy * hdy + 1.0) + 1e-6
+    head_nrm = np.stack([(-hdx / hnl) * 0.5 + 0.5, (-hdy / hnl) * 0.5 + 0.5, (1.0 / hnl) * 0.5 + 0.5], axis=-1).astype(np.float32)
+    head_mat = make_mat("SlitherHead_Mat", head_alb, head_rgh, head_nrm)
+
     bm = bmesh.new()
     uv_layer = bm.loops.layers.uv.new("UVMap")
-    n_len = 64
-    n_rad = 22
-    L = 3.10
-    center_pts = []
-    for i in range(n_len):
-        t = i / float(n_len - 1)
-        y = (t - 0.5) * L
-        if t < 0.64:
-            z_c = 0.048 * max(0.30, min(1.0, (t / 0.16) ** 0.65))
-        else:
-            u = min(1.0, (t - 0.64) / 0.30)
-            su = u * u * (3.0 - 2.0 * u)
-            z_c = 0.048 + 0.25 * su
-        center_pts.append(Vector((0.0, y, z_c)))
-
-    # Real cumulative arc length -> exact 1:1 non-stretched scale wrapping!
-    arc_len = [0.0]
-    for i in range(1, n_len):
-        arc_len.append(arc_len[-1] + (center_pts[i] - center_pts[i - 1]).length)
-    r_avg = 0.062
-    circ = 2.0 * math.pi * r_avg
-
     rings = []
-    for i in range(n_len):
-        t = i / float(n_len - 1)
-        p = center_pts[i]
-        v_coord = arc_len[i] / circ  # True 1:1 isotropic scale aspect ratio!
-
-        if t < 0.10:
-            rx = ry = 0.012 + 0.040 * (t / 0.10) ** 0.75
-        elif t < 0.78:
-            b = math.sin((t - 0.10) / 0.68 * math.pi)
-            rx = 0.052 + 0.016 * b
-            ry = 0.046 + 0.012 * b
-        elif t < 0.935:
-            # Sleek subtle flared cobra neck/hood (matches ref photo — ZERO hammerhead T-bar!)
-            u = math.sin((t - 0.78) / 0.155 * math.pi)
-            rx = 0.050 + 0.018 * u
-            ry = 0.042 - 0.004 * u
-        else:
-            # Compact rounded oval cobra head & nose smoothly continuous with hood
-            u = (t - 0.935) / 0.065
-            oval = math.sqrt(max(0.0, 1.0 - (u * 0.96) ** 2))
-            rx = max(0.014, 0.045 * oval)
-            ry = max(0.013, 0.039 * oval)
-
+    for i, t in enumerate(t_list):
+        c = centers[i]
         ring = []
         for j in range(n_rad):
-            ang = 2.0 * math.pi * j / float(n_rad)  # 0=bottom belly, pi=top spine
-            lx = math.sin(ang) * rx
-            lz = -math.cos(ang) * ry
-            if math.cos(ang) > 0.30:
-                lz *= 0.68
-            if 0.94 <= t <= 0.99 and math.cos(ang) < -0.55:
-                lz *= 0.88
-            ring.append(bm.verts.new((lx, p.y, max(0.0, p.z + lz))))
-        rings.append((v_coord, ring))
+            ang = 2.0 * math.pi * j / float(n_rad)
+            lx, lz = _slither_ring_offset(t, ang)
+            ring.append(bm.verts.new((lx, c.y, max(0.0, c.z + lz))))
+        rings.append(ring)
 
-    for i in range(n_len - 1):
-        v0, r0 = rings[i]
-        v1, r1 = rings[i + 1]
+    for i in range(len(t_list) - 1):
+        t0, t1 = t_list[i], t_list[i + 1]
+        is_head = t0 >= T_HEAD0 - 1e-6
         for j in range(n_rad):
             jn = (j + 1) % n_rad
-            f = bm.faces.new((r0[j], r0[jn], r1[jn], r1[j]))
-            u0 = j / float(n_rad)
-            u1 = (j + 1) / float(n_rad)
+            f = bm.faces.new((rings[i][j], rings[i][jn], rings[i + 1][jn], rings[i + 1][j]))
+            u0 = j / float(n_rad); u1 = (j + 1) / float(n_rad)
+            if is_head:
+                f.material_index = 1
+                v0 = (t0 - T_HEAD0) / (1.0 - T_HEAD0); v1 = (t1 - T_HEAD0) / (1.0 - T_HEAD0)
+            else:
+                v0 = arc[i] / circ; v1 = arc[i + 1] / circ
             f.loops[0][uv_layer].uv = (u0, v0)
             f.loops[1][uv_layer].uv = (u1, v0)
             f.loops[2][uv_layer].uv = (u1, v1)
             f.loops[3][uv_layer].uv = (u0, v1)
 
-    tail_tip = bm.verts.new((0.0, center_pts[0].y - 0.010, 0.018))
-    snout_tip = bm.verts.new((0.0, center_pts[-1].y + 0.010, center_pts[-1].z))
-    v_tail = rings[0][0]
-    v_snout = rings[-1][0] + 0.04
+    tail_tip = bm.verts.new((0.0, centers[0].y - 0.010, 0.018))
+    snout_tip = bm.verts.new((0.0, centers[-1].y + 0.006, centers[-1].z + 0.002))
     for j in range(n_rad):
         jn = (j + 1) % n_rad
-        ft = bm.faces.new((rings[0][1][jn], rings[0][1][j], tail_tip))
-        # Pure emerald scale center: (0.55 ± 0.00)*10 = 5.5 -> |sin|=1.0 (ZERO dark tip dot!)
+        ft = bm.faces.new((rings[0][jn], rings[0][j], tail_tip))
         for lp in ft.loops: lp[uv_layer].uv = (0.55, 0.00)
-        fs = bm.faces.new((rings[-1][1][j], rings[-1][1][jn], snout_tip))
-        for lp in fs.loops: lp[uv_layer].uv = (0.55, 0.00)
+        fs = bm.faces.new((rings[-1][j], rings[-1][jn], snout_tip))
+        fs.material_index = 1
+        u0 = j / float(n_rad); u1 = (j + 1) / float(n_rad)
+        fs.loops[0][uv_layer].uv = (u0, 0.96)
+        fs.loops[1][uv_layer].uv = (u1, 0.96)
+        fs.loops[2][uv_layer].uv = (0.5, 0.975)
 
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     mesh = bpy.data.meshes.new("SlitherCobraMesh")
@@ -1075,45 +1209,58 @@ def build_slithering_cobra():
     for p in mesh.polygons: p.use_smooth = True
     body_obj = bpy.data.objects.new("SlitherCobra", mesh)
     bpy.context.collection.objects.link(body_obj)
-    body_obj.data.materials.append(mat)
+    body_obj.data.materials.append(body_mat)
+    body_obj.data.materials.append(head_mat)
 
-    # Flush-sunk dark amber-black oval eyes seated inside the sleek compact skull ridge
-    head_y = (0.958 - 0.5) * L
-    head_z = center_pts[int(0.958 * (n_len - 1))].z
+    # Recessed glossy eyes under the brow overhang
+    t_eye = T_SKULL + 0.52 * (1.0 - T_SKULL)
+    head_y = (t_eye - 0.5) * L
+    cz = spine_z(t_eye)
     eye_mat = bpy.data.materials.new("CobraEye_Mat"); eye_mat.use_nodes = True
     ebs = eye_mat.node_tree.nodes["Principled BSDF"]
-    ebs.inputs["Base Color"].default_value = (0.04, 0.03, 0.015, 1.0)
-    ebs.inputs["Roughness"].default_value = 0.06
+    ebs.inputs["Base Color"].default_value = (0.035, 0.025, 0.012, 1.0)
+    ebs.inputs["Roughness"].default_value = 0.10
     extras = []
+    ang_eye = math.acos(-0.26)          # upper lateral, tucked neatly under the brow overhang
     for sx in (-1.0, 1.0):
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=12, ring_count=8, radius=0.013, location=(sx * 0.036, head_y, head_z + 0.012))
+        lx, lz = _slither_ring_offset(t_eye, ang_eye)
+        ex_ = sx * (abs(lx) + 0.0012)
+        ez_ = cz + lz + 0.0005
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=12, radius=0.0102, location=(ex_, head_y, ez_))
         eo = bpy.context.active_object
-        eo.scale = (0.55, 1.0, 0.85)
+        eo.scale = (0.72, 1.06, 0.88)
         bpy.ops.object.transform_apply(scale=True)
         for p in eo.data.polygons: p.use_smooth = True
         eo.data.materials.append(eye_mat)
         extras.append(eo)
 
-    # Flat faceted emerald jewel seated directly BETWEEN the eyes inside a delicate gold bezel!
+    # Crown gem seated in a small raised gold bezel (embedded into the flat crown)
+    t_gem = T_SKULL + 0.40 * (1.0 - T_SKULL)
+    gy = (t_gem - 0.5) * L
+    _, lz_top = _slither_ring_offset(t_gem, math.pi)
+    top_z = spine_z(t_gem) + lz_top
     bez_mat = bpy.data.materials.new("CobraBezel_Mat"); bez_mat.use_nodes = True
     bbs = bez_mat.node_tree.nodes["Principled BSDF"]
     bbs.inputs["Base Color"].default_value = (0.76, 0.58, 0.22, 1.0)
     bbs.inputs["Metallic"].default_value = 0.88
     bbs.inputs["Roughness"].default_value = 0.26
-    bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=0.012, depth=0.007, location=(0.0, head_y - 0.006, head_z + 0.033))
+    bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=0.0105, depth=0.008, location=(0.0, gy, top_z - 0.001))
     bez = bpy.context.active_object
     bez.data.materials.append(bez_mat)
     extras.append(bez)
-
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.0105, minor_radius=0.0018, major_segments=20, minor_segments=8,
+                                     location=(0.0, gy, top_z + 0.003))
+    rim = bpy.context.active_object
+    rim.data.materials.append(bez_mat)
+    extras.append(rim)
     gem_mat = bpy.data.materials.new("CobraGem_Mat"); gem_mat.use_nodes = True
     gbs = gem_mat.node_tree.nodes["Principled BSDF"]
     gbs.inputs["Base Color"].default_value = (0.04, 0.56, 0.26, 1.0)
     gbs.inputs["Roughness"].default_value = 0.08
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=12, ring_count=8, radius=0.0095, location=(0.0, head_y - 0.006, head_z + 0.035))
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=0.0085, location=(0.0, gy, top_z + 0.0035))
     gem = bpy.context.active_object
-    gem.scale = (1.0, 1.2, 0.35)
+    gem.scale = (1.0, 1.15, 0.42)
     bpy.ops.object.transform_apply(scale=True)
-    for p in gem.data.polygons: p.use_smooth = True
     gem.data.materials.append(gem_mat)
     extras.append(gem)
 
@@ -1130,15 +1277,7 @@ def build_slithering_cobra():
     cobra.data.vertices.foreach_set("co", vs.ravel())
     cobra.data.update()
 
-    # HEAD-LED 16-bone chain following REAL spine Z height: Seg_0 = HEAD (+L/2) -> Seg_15 = TAIL (-L/2)!
-    def spine_z_at(y_val):
-        t_v = max(0.0, min(1.0, (y_val + 0.5 * L) / L))
-        if t_v < 0.64:
-            return 0.048 * max(0.30, min(1.0, (t_v / 0.16) ** 0.65))
-        u_v = min(1.0, (t_v - 0.64) / 0.30)
-        su_v = u_v * u_v * (3.0 - 2.0 * u_v)
-        return 0.048 + 0.25 * su_v
-
+    # v7 head-led 16-bone chain along the real spine Z (unchanged)
     n_bones = 16
     bpy.ops.object.armature_add(enter_editmode=True, location=(0, 0, 0))
     arm = bpy.context.active_object
@@ -1150,8 +1289,8 @@ def build_slithering_cobra():
         y0 = (0.5 - k / float(n_bones)) * L
         y1 = (0.5 - (k + 1) / float(n_bones)) * L
         b = eb.new(f"Seg_{k}")
-        b.head = (0.0, y0, spine_z_at(y0))
-        b.tail = (0.0, y1, spine_z_at(y1))
+        b.head = (0.0, y0, spine_z(y0 / L + 0.5))
+        b.tail = (0.0, y1, spine_z(y1 / L + 0.5))
         if prev: b.parent = prev
         prev = b
     bpy.ops.object.mode_set(mode='OBJECT')
@@ -1168,9 +1307,7 @@ def build_slithering_cobra():
     cobra.parent = arm
     mod = cobra.modifiers.new("Armature", 'ARMATURE'); mod.object = arm
 
-    # EXACT DISCRETE-CURVATURE S-WAVE: compute exact world heading theta_k along sinusoidal
-    # centerline x(s, ph) = A(s) * sin(k_w * s - ph), then apply RELATIVE delta_theta_k = theta_k - theta_{k-1}
-    # around WORLD +Z! Eliminates cumulative parent-child L/T-section drift completely!
+    # v7 exact discrete-curvature S-wave (unchanged)
     arm.animation_data_create()
     act = bpy.data.actions.new("slither"); act.use_fake_user = True
     arm.animation_data.action = act
@@ -1184,10 +1321,7 @@ def build_slithering_cobra():
             s_val = k * ds
             amp = 0.025 + 0.165 * ((s_val / L) ** 0.85)
             xs.append(amp * math.sin(kw * s_val - ph))
-        thetas = []
-        for k in range(n_bones):
-            # Rest bone vector points along -Y -> world +Z rotation theta maps (0,-1) to (+sin(theta), -cos(theta))
-            thetas.append(math.atan2(xs[k + 1] - xs[k], ds))
+        thetas = [math.atan2(xs[k + 1] - xs[k], ds) for k in range(n_bones)]
         for k in range(n_bones):
             b = arm.pose.bones[f"Seg_{k}"]
             local_z = (b.bone.matrix_local.to_3x3().inverted() @ world_z).normalized()
@@ -1198,11 +1332,9 @@ def build_slithering_cobra():
             if k == 0:
                 b.location = b.bone.matrix_local.to_3x3().inverted() @ Vector((xs[0], 0.0, 0.0))
                 b.keyframe_insert(data_path="location", frame=f)
-
     tr = arm.animation_data.nla_tracks.new(); tr.name = "slither"
     st = tr.strips.new("slither", 1, act); st.action_frame_start = 1; st.action_frame_end = 60
 
-    # Mandatory Depsgraph Verification: confirm ZERO T/L-section drift across full cycle!
     deps = bpy.context.evaluated_depsgraph_get()
     for chk_f in (1, 16, 31, 46):
         bpy.context.scene.frame_set(chk_f)
@@ -1210,29 +1342,26 @@ def build_slithering_cobra():
         em = ev.to_mesh()
         evs = np.array([[v.co.x, v.co.y, v.co.z] for v in em.vertices], dtype=np.float32)
         ev.to_mesh_clear()
-        mean_x = float(evs[:, 0].mean())
-        max_ax = float(np.abs(evs[:, 0]).max())
         h_mask = evs[:, 1] > (evs[:, 1].max() - 0.14)
         n_mask = (evs[:, 1] > (evs[:, 1].max() - 0.36)) & (evs[:, 1] <= (evs[:, 1].max() - 0.14))
-        hd = Vector((float(evs[h_mask, 0].mean() - evs[n_mask, 0].mean()), float(evs[h_mask, 1].mean() - evs[n_mask, 1].mean()), 0.0))
-        hyaw = math.degrees(math.atan2(hd.x, max(1e-4, hd.y)))
-        print(f"  [slither-QA] f={chk_f:2d}: mean_x={mean_x:+.3f} m | max|x|={max_ax:.3f} m | head_yaw={hyaw:+.1f} deg")
+        hd = (float(evs[h_mask, 0].mean() - evs[n_mask, 0].mean()), float(evs[h_mask, 1].mean() - evs[n_mask, 1].mean()))
+        hyaw = math.degrees(math.atan2(hd[0], max(1e-4, hd[1])))
+        print(f"  [slither-QA] f={chk_f:2d}: mean_x={float(evs[:, 0].mean()):+.3f} m | max|x|={float(np.abs(evs[:, 0]).max()):.3f} m | head_yaw={hyaw:+.1f} deg")
 
     arm.animation_data.action = None
     bpy.context.scene.frame_set(1)
-
-    out_glb = os.path.join(MODELS_DIR, "naga_slither.glb")
-    o4.export_glb_safe(out_glb)
+    o4.export_glb_safe(os.path.join(MODELS_DIR, "naga_slither.glb"))
 
     sc, cm, cd = setup_qa_world(size=8.0, cam_dist=3.4)
+    hy = (0.97 - 0.5) * L
+    hz = spine_z(0.97)
     bpy.context.scene.frame_set(1)
-    shoot(sc, cm, cd, "naga_slither_v6_top_f1.png",       (0.0,  0.0,  3.8),  (0.0, 0.0, 0.05), 38)
-    bpy.context.scene.frame_set(16)
-    shoot(sc, cm, cd, "naga_slither_v6_top_f16.png",      (0.0,  0.0,  3.8),  (0.0, 0.0, 0.05), 38)
-    bpy.context.scene.frame_set(1)
-    shoot(sc, cm, cd, "naga_slither_v6_front.png",        (0.14, 2.35, 0.44), (0.0, head_y, head_z - 0.02), 54)
-    shoot(sc, cm, cd, "naga_slither_v6_side.png",         (3.4,  0.0,  0.76), (0.0, 0.0, 0.16), 44)
-    shoot(sc, cm, cd, "naga_slither_v6_head_closeup.png", (0.26, head_y + 0.30, head_z + 0.11), (0.0, head_y - 0.04, head_z + 0.01), 62)
+    shoot(sc, cm, cd, "naga_slither_v8_top_f1.png", (0.0, 0.0, 3.8), (0.0, 0.0, 0.05), 38)
+    shoot(sc, cm, cd, "naga_slither_v8_front.png", (0.14, 2.35, 0.44), (0.0, hy, hz - 0.02), 54)
+    shoot(sc, cm, cd, "naga_slither_v8_side.png", (3.4, 0.0, 0.76), (0.0, 0.0, 0.16), 44)
+    shoot(sc, cm, cd, "naga_slither_v8_head_closeup.png", (0.24, hy + 0.30, hz + 0.10), (0.0, hy - 0.02, hz), 62)
+    shoot(sc, cm, cd, "naga_slither_v8_head_34.png", (0.34, hy + 0.12, hz + 0.16), (0.0, hy - 0.01, hz), 66)
+
 
 
 def main():
