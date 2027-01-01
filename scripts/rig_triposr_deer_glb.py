@@ -88,6 +88,11 @@ def load_and_clean_triposr_mesh():
         bmesh.ops.delete(bm, geom=removed, context='VERTS')
     print(f"Connected components: {len(components)} | kept largest={len(components[0])} verts | removed={len(removed)} stray verts")
 
+    # Weld near-duplicate vertices, close any non-manifold holes, and ensure outward normals
+    bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=0.002)
+    nm_edges = [e for e in bm.edges if not e.is_manifold]
+    if nm_edges:
+        bmesh.ops.holes_fill(bm, edges=nm_edges, sides=8)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     bm.to_mesh(obj.data)
     bm.free()
@@ -145,9 +150,11 @@ def load_and_clean_triposr_mesh():
     hd_xs = [v.co.x for v in obj.data.vertices if 1.22 <= v.co.z <= 1.38 and v.co.y > 0.36]
     x_head = float(np.median(hd_xs)) if hd_xs else 0.0
 
-    # --- Surface Fairing: Iron out cellulite flank lumps, melted tail nub & unseen left-cheek spike! ---
+    # --- Surface Fairing: Iron out cellulite flank lumps, melted tail nub, thin ears & flat antlers! ---
     vg_body = obj.vertex_groups.new(name="BodySmooth")
     vg_rump = obj.vertex_groups.new(name="RumpClean")
+    vg_ear = obj.vertex_groups.new(name="EarClean")
+    vg_ant = obj.vertex_groups.new(name="AntlerClean")
     for v in obj.data.vertices:
         p = v.co
         # Soften sharp unseen left-cheek spike sticking out past jaw
@@ -159,10 +166,14 @@ def load_and_clean_triposr_mesh():
             p.z = p.z + (0.74 - p.z) * 0.42
             p.y = p.y + (-0.58 - p.y) * 0.35
 
-        # BodySmooth weights: 1.0 torso/haunches/rump/neck, 0.6 cheeks/head, 0.0 antlers/ears/lower legs
-        is_antler = p.z > 1.38
-        is_ear = p.z > 1.28 and abs(p.x - x_head) > 0.11 and p.y > 0.32
-        if is_antler or is_ear or p.z < 0.20:
+        # BodySmooth weights: 1.0 torso/haunches/rump/neck, 0.6 cheeks/head; separate EarClean & AntlerClean
+        is_antler = p.z > 1.375
+        is_ear = p.z > 1.25 and p.z < 1.44 and abs(p.x - x_head) > 0.105 and p.y > 0.30
+        if is_ear:
+            vg_ear.add([v.index], 1.0, 'REPLACE')
+        elif is_antler:
+            vg_ant.add([v.index], 1.0, 'REPLACE')
+        elif p.z < 0.20:
             pass
         elif 0.42 <= p.z <= 1.24:
             vg_body.add([v.index], 1.0, 'REPLACE')
@@ -194,6 +205,31 @@ def load_and_clean_triposr_mesh():
     sm_rump.vertex_group = "RumpClean"
     bpy.ops.object.modifier_apply(modifier=sm_rump.name)
 
+    # Clean jagged ear openings + smooth pinched antler junctions into rounded organic tines
+    sm_ear = obj.modifiers.new("EarFair", "SMOOTH")
+    sm_ear.factor = 0.42
+    sm_ear.iterations = 5
+    sm_ear.vertex_group = "EarClean"
+    bpy.ops.object.modifier_apply(modifier=sm_ear.name)
+
+    sm_ant = obj.modifiers.new("AntlerFair", "SMOOTH")
+    sm_ant.factor = 0.40
+    sm_ant.iterations = 6
+    sm_ant.vertex_group = "AntlerClean"
+    bpy.ops.object.modifier_apply(modifier=sm_ant.name)
+
+    # Subtle outward normal thickening on thin ear cups & antler bases (prevents inside-out ear clipping & flat ribbons!)
+    obj.data.update()
+    for v in obj.data.vertices:
+        p = v.co
+        is_ear = p.z > 1.25 and p.z < 1.44 and abs(p.x - x_head) > 0.105 and p.y > 0.30
+        if is_ear:
+            v.co += v.normal * 0.0038
+        elif p.z > 1.375:
+            taper = max(0.0, 1.0 - (p.z - 1.375) / 0.45)
+            v.co += v.normal * (0.0028 * taper)
+    obj.data.update()
+
     # Remove temporary fairing groups so only armature bone groups remain!
     obj.vertex_groups.clear()
 
@@ -201,6 +237,16 @@ def load_and_clean_triposr_mesh():
     dec = obj.modifiers.new("Decimate", "DECIMATE")
     dec.ratio = min(1.0, 13600.0 / max(1, len(obj.data.polygons)))
     bpy.ops.object.modifier_apply(modifier=dec.name)
+
+    # Final Edit-Mode non-manifold hole fill + Recalculate Outside (Shift+N)
+    bpy.ops.object.mode_set(mode='EDIT')
+    bm2 = bmesh.from_edit_mesh(obj.data)
+    nm2 = [e for e in bm2.edges if not e.is_manifold]
+    if nm2:
+        bmesh.ops.holes_fill(bm2, edges=nm2, sides=8)
+    bmesh.ops.recalc_face_normals(bm2, faces=bm2.faces)
+    bmesh.update_edit_mesh(obj.data)
+    bpy.ops.object.mode_set(mode='OBJECT')
     bpy.ops.object.shade_smooth()
 
     zs = [v.co.z for v in obj.data.vertices]
@@ -839,20 +885,16 @@ def bake_photo_projected_pbr(obj, norm_to_raw, tex_size=1024):
     # Create dedicated head UV unwrap filling [0..1] for ONLY head polygons on slot 1 (body slot 0 stays untouched!)
     head_mat = bpy.data.materials.new("Chital_Head_PBR")
     head_mat.use_nodes = True
+    head_mat.use_backface_culling = False  # safe double-sided ears after outward normal verification
     hnt = head_mat.node_tree
     hbsdf = hnt.nodes.get("Principled BSDF")
     htc = hnt.nodes.new("ShaderNodeTexCoord")
     hta = hnt.nodes.new("ShaderNodeTexImage"); hta.image = head_alb_img
     htr = hnt.nodes.new("ShaderNodeTexImage"); htr.image = head_rgh_img
-    htn = hnt.nodes.new("ShaderNodeTexImage"); htn.image = nrm_img
-    hnm = hnt.nodes.new("ShaderNodeNormalMap"); hnm.inputs["Strength"].default_value = 0.08
     hnt.links.new(htc.outputs["UV"], hta.inputs["Vector"])
     hnt.links.new(hta.outputs["Color"], hbsdf.inputs["Base Color"])
     hnt.links.new(htc.outputs["UV"], htr.inputs["Vector"])
     hnt.links.new(htr.outputs["Color"], hbsdf.inputs["Roughness"])
-    hnt.links.new(htc.outputs["UV"], htn.inputs["Vector"])
-    hnt.links.new(htn.outputs["Color"], hnm.inputs["Color"])
-    hnt.links.new(hnm.outputs["Normal"], hbsdf.inputs["Normal"])
     hbsdf.inputs["Metallic"].default_value = 0.0
     if "Specular IOR Level" in hbsdf.inputs:
         hbsdf.inputs["Specular IOR Level"].default_value = 0.24
@@ -862,20 +904,36 @@ def bake_photo_projected_pbr(obj, norm_to_raw, tex_size=1024):
     for p in obj.data.polygons:
         p.material_index = 1 if p.index in head_set else 0
 
-    # Unwrap ONLY slot 1 (head) faces to fill full [0..1] UV space cleanly!
+    # Unwrap STRICTLY slot 1 (head) faces in FACE select mode so ZERO adjacent slot 0 antler/jaw triangles get scrambled!
     bpy.context.view_layer.objects.active = obj
     bpy.ops.object.select_all(action='DESELECT')
     obj.select_set(True)
     bpy.ops.object.mode_set(mode='EDIT')
-    bpy.ops.mesh.select_all(action='DESELECT')
-    bpy.ops.object.mode_set(mode='OBJECT')
-    for pi in head_poly_indices:
-        obj.data.polygons[pi].select = True
-    bpy.ops.object.mode_set(mode='EDIT')
+    bpy.ops.mesh.select_mode(type='FACE')
+    bm_uv = bmesh.from_edit_mesh(obj.data)
+    for f in bm_uv.faces:
+        f.select = (f.material_index == 1)
+    bm_uv.select_flush_mode()
+    bmesh.update_edit_mesh(obj.data)
     bpy.ops.uv.smart_project(angle_limit=math.radians(66.0), island_margin=0.015, scale_to_bounds=True)
     bpy.ops.object.mode_set(mode='OBJECT')
 
-    # Re-bake HeadLoc & HeadNrm ONLY onto slot 1's full-res 1024x1024 canvas (~10x sharper eyes/mouth!)
+    # Re-bake HeadLoc & HeadNrm on a temporary HEAD-ONLY mesh copy so slot 0 UVs NEVER collide -> ZERO black gaps!
+    head_only = obj.copy()
+    head_only.data = obj.data.copy()
+    head_only.name = "TmpHeadOnlyBake"
+    bpy.context.collection.objects.link(head_only)
+    bpy.ops.object.select_all(action='DESELECT')
+    head_only.select_set(True)
+    bpy.context.view_layer.objects.active = head_only
+    bpy.ops.object.mode_set(mode='EDIT')
+    bm_ho = bmesh.from_edit_mesh(head_only.data)
+    del_faces = [f for f in bm_ho.faces if f.material_index != 1]
+    if del_faces:
+        bmesh.ops.delete(bm_ho, geom=del_faces, context='FACES')
+    bmesh.update_edit_mesh(head_only.data)
+    bpy.ops.object.mode_set(mode='OBJECT')
+
     def bake_head_attr_1024(attr_name):
         img = bpy.data.images.new(f"TmpH_{attr_name}", width=tex_size, height=tex_size, alpha=True, float_buffer=True)
         img.colorspace_settings.name = 'Non-Color'
@@ -890,24 +948,27 @@ def bake_photo_projected_pbr(obj, norm_to_raw, tex_size=1024):
         nt.links.new(vc.outputs["Color"], en.inputs["Color"])
         nt.links.new(en.outputs["Emission"], on.inputs["Surface"])
         nt.nodes.active = tn
-        # Temporarily swap only slot 1 material while slot 0 uses an unconnected dummy mat!
-        dm = bpy.data.materials.new("TmpDummy"); dm.use_nodes = True
-        dm.node_tree.nodes.clear()
-        prev_0, prev_1 = obj.data.materials[0], obj.data.materials[1]
-        obj.data.materials[0] = dm
-        obj.data.materials[1] = tm
+        head_only.data.materials.clear()
+        head_only.data.materials.append(tm)
+        for p in head_only.data.polygons:
+            p.material_index = 0
+        bpy.ops.object.select_all(action='DESELECT')
+        head_only.select_set(True)
+        bpy.context.view_layer.objects.active = head_only
         scene.render.engine = 'CYCLES'; scene.cycles.device = 'CPU'; scene.cycles.samples = 1
         scene.render.bake.margin = 0; scene.render.bake.use_clear = True
         bpy.ops.object.bake(type='EMIT')
         raw = np.array(img.pixels[:], dtype=np.float32).reshape((tex_size, tex_size, 4))
-        obj.data.materials[0] = prev_0; obj.data.materials[1] = prev_1
-        bpy.data.materials.remove(tm); bpy.data.materials.remove(dm); bpy.data.images.remove(img)
+        bpy.data.materials.remove(tm); bpy.data.images.remove(img)
         return raw[:, :, :3].copy(), raw[:, :, 3] > 0.5
 
-    # Recreate HeadLoc/HeadNrm briefly (wait: they aren't deleted yet! We're right BEFORE removal.)
-    print(f"Baking dedicated 1024x1024 Head UV ({len(head_poly_indices)} head faces -> ~10x eye/mouth sharpness)...")
+    print(f"Baking clean head-only 1024x1024 Head UV ({len(head_poly_indices)} head faces -> zero UV collision/gaps)...")
     hl2, hhit = bake_head_attr_1024("HeadLoc")
     hn2, _ = bake_head_attr_1024("HeadNrm")
+    bpy.data.objects.remove(head_only, do_unlink=True)
+    bpy.ops.object.select_all(action='DESELECT')
+    obj.select_set(True)
+    bpy.context.view_layer.objects.active = obj
 
     rl2 = hl2[:, :, 0] - 0.5
     fl2 = hl2[:, :, 1] - 0.5
@@ -937,12 +998,37 @@ def bake_photo_projected_pbr(obj, norm_to_raw, tex_size=1024):
     wt2 = wf2 + ws2 + wb2 + 1e-5
     hpx2 = (cF2 * wf2[:, :, None] + cS2 * ws2[:, :, None] + c_ear_out * wb2[:, :, None]) / wt2[:, :, None]
 
-    # High-res cleanup: zero white ear halo, zero upper bridge blob
+    # High-res cleanup: eliminate UV ghosting (second temple eye & vertical ear streak), clean inner ear cups!
+    c_tan_coat = np.array([0.49, 0.35, 0.22], dtype=np.float32)
+    c_ear_pink = np.array([0.62, 0.48, 0.39], dtype=np.float32)
+    c_ear_rim  = np.array([0.36, 0.25, 0.16], dtype=np.float32)
     hlum2 = 0.299 * hpx2[:, :, 0] + 0.587 * hpx2[:, :, 1] + 0.114 * hpx2[:, :, 2]
-    ewb2 = (ar2 > 0.105) & (zl2 > 1.21) & (hlum2 > 0.74)
-    hpx2[ewb2] = 0.35 * hpx2[ewb2] + 0.65 * c_ear_warm
-    br2 = (ar2 < 0.042) & (zl2 > (z_nose_mesh + 0.038)) & (zl2 < (z_nose_mesh + 0.095)) & (fl2 > (nose_f - 0.075)) & (hlum2 < 0.22)
-    hpx2[br2] = np.array([0.48, 0.34, 0.21], dtype=np.float32)
+
+    # 1) Temple & under-ear UV ghost suppression: paint warm tan fur over smeared temple/side-eye projection
+    ar2_c = np.abs(rl2 - nose_r)
+    temple_ghost = (
+        ss(r_eye_mesh + 0.022, r_eye_mesh + 0.045, ar2_c)
+        * (1.0 - ss(0.125, 0.165, ar2_c))
+        * (1.0 - ss(f_eye_mesh - 0.006, f_eye_mesh + 0.016, fl2))
+        * ss(1.16, 1.22, zl2)
+        * (1.0 - ss(1.33, 1.38, zl2))
+    )
+    # Add subtle warm fur grain so patched temple reads organically like real coat
+    grain = 0.94 + 0.12 * np.sin(rl2 * 180.0 + zl2 * 240.0) * np.cos(fl2 * 160.0)
+    hpx2 = hpx2 * (1.0 - (0.90 * temple_ghost)[:, :, None]) + (c_tan_coat[None, None, :] * grain[:, :, None]) * (0.90 * temple_ghost)[:, :, None]
+
+    # 2) Clean inner & outer ear cups: remove jagged beige/white cutout triangles & halos
+    ear_zone = ss(0.105, 0.132, ar2) * ss(1.23, 1.27, zl2) * (1.0 - ss(1.41, 1.44, zl2))
+    ear_fwd = ss(-0.15, 0.35, nf2)
+    ear_cup_col = c_ear_rim[None, None, :] * (1.0 - ear_fwd[:, :, None]) + c_ear_pink[None, None, :] * ear_fwd[:, :, None]
+    # Soften any bright/jagged ear triangles into smooth warm pink-beige-to-tan gradient
+    ear_bad = (hlum2 > 0.66) | (hlum2 < 0.16)
+    ear_w = np.where(ear_bad, ear_zone * 0.85, ear_zone * 0.45)
+    hpx2 = hpx2 * (1.0 - ear_w[:, :, None]) + (ear_cup_col * grain[:, :, None]) * ear_w[:, :, None]
+
+    # 3) Zero upper bridge dark blob
+    br2 = (ar2_c < 0.042) & (zl2 > (z_nose_mesh + 0.038)) & (zl2 < (z_nose_mesh + 0.095)) & (fl2 > (nose_f - 0.075)) & (hlum2 < 0.22)
+    hpx2[br2] = c_tan_coat
 
     # Crisp rhinarium nose tip + curved dark comma nostrils + clean mouth smile crease + creamy-white lower lip/chin!
     d_n = np.sqrt(((rl2 - nose_r) / 0.025) ** 2 + ((zl2 - z_nose_mesh) / 0.020) ** 2)
@@ -961,19 +1047,24 @@ def bake_photo_projected_pbr(obj, norm_to_raw, tex_size=1024):
     chin_m = (1.0 - ss(0.026, 0.055, np.abs(rl2 - nose_r))) * (1.0 - ss(0.005, 0.028, np.abs(zl2 - (z_nose_mesh - 0.048)))) * ss(nose_f - 0.085, nose_f - 0.025, fl2)
     hpx2 = hpx2 * (1.0 - (0.55 * chin_m)[:, :, None]) + np.array([0.84, 0.78, 0.70], dtype=np.float32) * (0.55 * chin_m)[:, :, None]
 
-    # Dark eyeliner shadow around eye sockets to frame the recessed 3D glossy eyeballs seamlessly
-    de_s = np.sqrt(((ar2 - r_eye_mesh) / 0.022) ** 2 + ((zl2 - z_eye_mesh) / 0.017) ** 2)
-    socket_m = (1.0 - ss(0.75, 1.35, de_s)) * ss(0.02, 0.06, fl2) * ss(-0.25, 0.25, nf2)
-    hpx2 = hpx2 * (1.0 - (0.52 * socket_m)[:, :, None]) + np.array([0.06, 0.045, 0.035], dtype=np.float32) * (0.52 * socket_m)[:, :, None]
+    # Enhance the REAL photo-projected almond eyes (centered on ar2_c = |rl2 - nose_r| -> ZERO duplicate/3rd eye!)
+    de_s = np.sqrt(((ar2_c - r_eye_mesh) / 0.018) ** 2 + ((zl2 - z_eye_mesh) / 0.014) ** 2)
+    eye_vis = ss(f_eye_mesh - 0.020, f_eye_mesh + 0.010, fl2) * ss(0.05, 0.38, nf2)
+    # Only deepen pixels that are ALREADY dark eye/iris pixels in the aligned front photo (never paint over fur!)
+    cur_lum = 0.299 * hpx2[:, :, 0] + 0.587 * hpx2[:, :, 1] + 0.114 * hpx2[:, :, 2]
+    iris_m = (1.0 - ss(0.55, 1.05, de_s)) * eye_vis * (1.0 - ss(0.18, 0.36, cur_lum))
+    hpx2 = hpx2 * (1.0 - (0.65 * iris_m)[:, :, None]) + np.array([0.045, 0.028, 0.018], dtype=np.float32) * (0.65 * iris_m)[:, :, None]
 
-    # High-res roughness map (0.08 wet nose/nostrils & real almond eyes, 0.16 mouth crease, 0.78 matte fur!)
+    # High-res roughness map: 0.12 glossy eyes, 0.24 damp nose tip, 0.78 matte fur
     hrgh = np.full((tex_size, tex_size), 0.78, dtype=np.float32)
-    hrgh = hrgh * (1.0 - n_mask) + 0.08 * n_mask
-    hrgh = hrgh * (1.0 - socket_m * 0.75) + 0.08 * (socket_m * 0.75)
+    hrgh = hrgh * (1.0 - n_mask) + 0.24 * n_mask
+    hrgh = hrgh * (1.0 - iris_m) + 0.12 * iris_m
 
-    # Dilate cleanly across UV seams (24 passes) so zero black edge bleeds on neck collar or antler base!
-    hpx2 = _o4.dilate_rgb(np.where(hhit[:, :, None], hpx2, 0.0), hhit, iters=24)
-    hrgh = _o4.dilate_rgb(np.where(hhit[:, :, None], hrgh[:, :, None], 0.78), hhit, iters=24)[:, :, 0]
+    # Dilate cleanly across UV seams (36 passes) + warm-tan fallback (NEVER black 0.0 background!)
+    hpx2 = _o4.dilate_rgb(np.where(hhit[:, :, None], hpx2, 0.0), hhit, iters=36)
+    still_blk = (hpx2.max(axis=2) < 0.01)
+    hpx2[still_blk] = c_tan_coat
+    hrgh = _o4.dilate_rgb(np.where(hhit[:, :, None], hrgh[:, :, None], 0.78), hhit, iters=36)[:, :, 0]
 
     ha_rgba = np.ones((tex_size, tex_size, 4), dtype=np.float32)
     ha_rgba[:, :, :3] = np.clip(hpx2, 0.0, 1.0)
@@ -1612,8 +1703,38 @@ def main():
         "export_optimize_animation_size": True,
     }
     bpy.ops.export_scene.gltf(**{k: v for k, v in desired.items() if k in supported})
-    print(f"=== TRIPOSR DEER GLB COMPLETE ===")
+    print(f"=== TRIPOSR DEER v13 GLB COMPLETE ===")
     print(f"Path: {OUT_GLB} | Size: {os.path.getsize(OUT_GLB)/1024:.1f} KB | Tris: {len(me.loop_triangles)} | Unweighted: {unweighted} | Clips: {[a.name for a in bpy.data.actions]}")
+
+    # Render v13 EEVEE QA views (Front, Side, Head Front, Head 3/4 L & R)
+    qa_dir = r"C:\Users\patel.000\.gemini\antigravity\brain\eec074e3-8abb-4d34-9233-16591b64bd57\scratch"
+    os.makedirs(qa_dir, exist_ok=True)
+    scene.render.engine = 'BLENDER_EEVEE'
+    scene.render.resolution_x = 640; scene.render.resolution_y = 480
+    scene.view_settings.view_transform = 'Standard'
+    if scene.world is None:
+        scene.world = bpy.data.worlds.new("QAWorld")
+    scene.world.use_nodes = True
+    bg = scene.world.node_tree.nodes.get("Background")
+    if bg:
+        bg.inputs["Color"].default_value = (0.14, 0.20, 0.28, 1.0); bg.inputs["Strength"].default_value = 0.85
+    for name, loc, energy, sz in [("Key", (2.8, 3.4, 3.8), 420.0, 2.5), ("Fill", (-2.6, 2.2, 2.2), 200.0, 3.0), ("Rim", (0.0, -3.0, 2.6), 220.0, 2.0)]:
+        ld = bpy.data.lights.new(name, 'AREA'); ld.energy = energy; ld.size = sz
+        lo = bpy.data.objects.new(name, ld); bpy.context.collection.objects.link(lo)
+        lo.location = loc; lo.rotation_euler = (Vector((0, 0.3, 1.1)) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
+    cd = bpy.data.cameras.new("QACam"); cm = bpy.data.objects.new("QACam", cd)
+    bpy.context.collection.objects.link(cm); scene.camera = cm
+    def shoot(fn, loc, tgt, lens=55):
+        cm.location = loc; cd.lens = lens
+        cm.rotation_euler = (Vector(tgt) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
+        scene.render.filepath = os.path.join(qa_dir, fn)
+        bpy.ops.render.render(write_still=True)
+    head_t = (0.02, 0.56, 1.27)
+    shoot("deer_v13_side.png",       (2.9,  0.10, 1.05), (0.0,  0.05, 0.96), 45)
+    shoot("deer_v13_front.png",      (0.45, 2.75, 1.10), (0.0,  0.15, 0.98), 48)
+    shoot("deer_v13_head_front.png", (0.02, 1.32, 1.30), head_t, 68)
+    shoot("deer_v13_head_34L.png",   (-0.56, 1.18, 1.30), head_t, 65)
+    shoot("deer_v13_head_34R.png",   ( 0.56, 1.18, 1.30), head_t, 65)
 
 
 if __name__ == "__main__":

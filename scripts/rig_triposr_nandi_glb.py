@@ -73,12 +73,16 @@ def piecewise_elongate_nandi(obj):
     obj.data.vertices.foreach_set("co", vs.ravel())
     obj.data.update()
 
-    # Fair ONLY the stretched mid-barrel seam band cleanly
+    # Fair stretched mid-barrel seam band + smooth pinched under-jaw / dewlap double-chin lump!
     obj.vertex_groups.clear()
     vg_mid = obj.vertex_groups.new(name="MidFair")
-    for i, ny in enumerate(vs[:, 1]):
+    vg_jaw = obj.vertex_groups.new(name="JawFair")
+    for i, co in enumerate(vs):
+        ny, nz, ax = float(co[1]), float(co[2]), abs(float(co[0]))
         if -0.98 <= ny <= 0.58:
             vg_mid.add([i], 1.0, 'REPLACE')
+        if 0.56 <= ny <= 0.94 and 0.48 <= nz <= 0.76 and ax < 0.24:
+            vg_jaw.add([i], 1.0, 'REPLACE')
     mod = obj.modifiers.new("MidSmooth", 'LAPLACIANSMOOTH')
     mod.iterations = 6
     mod.lambda_factor = 0.32
@@ -86,6 +90,12 @@ def piecewise_elongate_nandi(obj):
     mod.vertex_group = "MidFair"
     bpy.context.view_layer.objects.active = obj
     bpy.ops.object.modifier_apply(modifier=mod.name)
+
+    sm_j = obj.modifiers.new("JawSmooth", 'SMOOTH')
+    sm_j.factor = 0.48
+    sm_j.iterations = 9
+    sm_j.vertex_group = "JawFair"
+    bpy.ops.object.modifier_apply(modifier=sm_j.name)
     obj.vertex_groups.clear()
 
     vs2 = np.array([[v.co.x, v.co.y, v.co.z] for v in obj.data.vertices], dtype=np.float32)
@@ -95,37 +105,118 @@ def piecewise_elongate_nandi(obj):
     print(f"  [nandi] Piecewise torso-only elongation -> bbox=({np.ptp(vs2[:,0]):.3f} x {np.ptp(vs2[:,1]):.3f} x {np.ptp(vs2[:,2]):.3f}) m (Head 1.0x intact!)")
 
 
+def _ss_np(e0, e1, x):
+    t = np.clip((x - e0) / (e1 - e0 + 1e-8), 0.0, 1.0)
+    return t * t * (3.0 - 2.0 * t)
+
+
 def nandi_post_albedo(pos_w, N, rgb):
-    """Eliminate stray red/brown flecks on neck/head — let the real photo's centered 3-stripe
-    white Shiva tripundra, crimson bindi, almond eyes, and serene bull mouth shine cleanly!"""
+    """Nandi v5 albedo polish:
+    1) Open, calm dark brown-black almond eyes with soft eyelid rims & lash shadow
+    2) Feather stark white blotches inside both inner ears into warm pink-beige-to-tan gradient
+    3) Clear heavy dark grey shadow/hole baked onto side ear & cheek
+    4) Crisp, symmetric 3-stripe white Shiva Tripundra + clean crimson teardrop tilak
+    5) Luminous white hindquarter/rump (lift muddy grey/black baked AO) + vibrant marigold garland contrast."""
     out = rgb.copy()
     x, y, z = pos_w[:, 0], pos_w[:, 1], pos_w[:, 2]
     ax = np.abs(x)
+    lum = 0.299 * out[:, 0] + 0.587 * out[:, 1] + 0.114 * out[:, 2]
+    sat = out.max(axis=1) - out.min(axis=1)
+    ivory = np.array([0.85, 0.83, 0.78], dtype=np.float32)
 
-    # Isolate velvet red jhul strictly behind garland (y < +0.34) — clean stray red bleed on neck/cheeks!
+    # 0. Isolate velvet red jhul strictly behind garland (y < +0.34)
     red_bleed = (y > 0.34) & (out[:, 0] - out[:, 2] > 0.22) & (out[:, 1] < 0.34) & (z > 0.55)
-    out[red_bleed] = 0.25 * out[red_bleed] + 0.75 * np.array([0.84, 0.82, 0.78], dtype=np.float32)
+    out[red_bleed] = 0.22 * out[red_bleed] + 0.78 * ivory
 
-    # Gently boost contrast on the real photo's crimson bindi (no second duplicate dot!)
-    fore = (y > 0.72) & (N[:, 1] > 0.34) & (ax < 0.10) & (z > 0.99) & (z < 1.13)
-    real_bindi = fore & (out[:, 0] - out[:, 2] > 0.12) & (out[:, 0] > 0.45)
-    out[real_bindi] = np.clip(np.array([0.78, 0.08, 0.09], dtype=np.float32), 0.0, 1.0)
-    return out
+    # 1. Clean stark white blotches inside both inner ears -> smooth warm pink-beige-to-tan gradient
+    ear_in = _ss_np(0.175, 0.215, ax) * _ss_np(0.83, 0.88, z) * (1.0 - _ss_np(1.06, 1.11, z)) * _ss_np(0.52, 0.64, y) * _ss_np(0.02, 0.40, N[:, 1])
+    ear_rad = np.clip((ax - 0.19) / 0.20, 0.0, 1.0)
+    ear_warm = np.array([0.74, 0.59, 0.50], dtype=np.float32)[None, :] * (1.0 - ear_rad[:, None]) + np.array([0.56, 0.44, 0.36], dtype=np.float32)[None, :] * ear_rad[:, None]
+    ear_blotch = (lum > 0.68) | (lum < 0.24)
+    ear_w = np.where(ear_blotch, ear_in * 0.92, ear_in * 0.52)
+    out = out * (1.0 - ear_w[:, None]) + ear_warm * ear_w[:, None]
+
+    # 2. Clear heavy dark grey shadow/hole baked onto side ear & cheek (visible in side & look_180)
+    # Note: after piecewise_elongate_nandi (+0.46m), head/ear/cheek sits at y in [0.55, 1.08]!
+    side_dark = _ss_np(0.11, 0.16, ax) * _ss_np(0.55, 0.65, y) * (1.0 - _ss_np(1.02, 1.10, y)) * _ss_np(0.68, 0.76, z) * (1.0 - _ss_np(1.06, 1.12, z)) * (1.0 - _ss_np(0.35, 0.66, lum)) * (1.0 - _ss_np(0.08, 0.18, sat))
+    out = out * (1.0 - (0.88 * side_dark)[:, None]) + ivory[None, :] * (0.88 * side_dark)[:, None]
+
+    # 3. Lighten muddy grey/black baked AO on hindquarter / rump so sacred white coat stays luminous
+    rump_m = (1.0 - _ss_np(-0.62, -0.45, y)) * (1.0 - _ss_np(0.48, 0.68, z)) * (1.0 - _ss_np(0.12, 0.22, sat)) * (1.0 - _ss_np(0.32, 0.58, lum))
+    out = out * (1.0 - (0.65 * rump_m)[:, None]) + np.array([0.78, 0.76, 0.72], dtype=np.float32)[None, :] * (0.65 * rump_m)[:, None]
+
+    # 4. Crisp symmetric Shiva Tripundra (3 white ash stripes) + clean crimson teardrop kumkum tilak
+    xc = x + 0.014  # exact forehead centerline of TripoSR Nandi mesh
+    fore_box = _ss_np(0.72, 0.80, y) * _ss_np(0.36, 0.55, N[:, 1]) * (1.0 - _ss_np(0.085, 0.115, np.abs(xc))) * _ss_np(0.99, 1.015, z) * (1.0 - _ss_np(1.115, 1.14, z))
+    # Clear smeared old red/white marks cleanly to ivory first
+    out = out * (1.0 - (0.82 * fore_box)[:, None]) + ivory[None, :] * (0.82 * fore_box)[:, None]
+    # Three crisp horizontal white ash bars
+    bar_w = (1.0 - _ss_np(0.056, 0.072, np.abs(xc))) * fore_box
+    s1 = np.exp(-((z - 1.042) / 0.0052) ** 2)
+    s2 = np.exp(-((z - 1.063) / 0.0052) ** 2)
+    s3 = np.exp(-((z - 1.084) / 0.0052) ** 2)
+    tripundra = np.clip(s1 + s2 + s3, 0.0, 1.0) * bar_w
+    out = out * (1.0 - (0.90 * tripundra)[:, None]) + np.array([0.97, 0.96, 0.94], dtype=np.float32)[None, :] * (0.90 * tripundra)[:, None]
+    # Clean symmetric crimson teardrop tilak centered on the middle stripe
+    d_dot = np.sqrt((xc / 0.0145) ** 2 + ((z - 1.064) / 0.0165) ** 2)
+    d_tail = np.sqrt((xc / 0.0065) ** 2 + ((z - 1.045) / 0.014) ** 2)
+    tilak = np.maximum(1.0 - _ss_np(0.75, 1.05, d_dot), 0.85 * (1.0 - _ss_np(0.70, 1.05, d_tail))) * fore_box
+    out = out * (1.0 - (0.92 * tilak)[:, None]) + np.array([0.82, 0.07, 0.08], dtype=np.float32)[None, :] * (0.92 * tilak)[:, None]
+
+    # 5. Open, calm dark brown-black almond eyes symmetrically seated in BOTH front eye sockets!
+    # True forehead/face centerline is x = -0.022 -> left eye at x=-0.150, right eye at x=+0.106
+    ex_sym = x + 0.022
+    ex_d = (np.abs(ex_sym) - 0.128) / 0.029
+    ez_d = (z - 0.950) / 0.020
+    d_eye = np.sqrt(ex_d ** 2 + ez_d ** 2)
+    eye_gate = _ss_np(0.72, 0.80, y) * _ss_np(0.04, 0.28, N[:, 1])
+    lid_rim = (1.0 - _ss_np(0.85, 1.38, d_eye)) * eye_gate
+    iris_m = (1.0 - _ss_np(0.56, 0.90, d_eye)) * eye_gate
+    pupil_m = (1.0 - _ss_np(0.28, 0.50, d_eye)) * eye_gate
+    # Subtle warm corneal catchlight dot (small, crisp — never washes out dark iris)
+    d_glint = np.sqrt(((np.abs(ex_sym) - 0.121) / 0.0045) ** 2 + ((z - 0.956) / 0.0042) ** 2)
+    glint_m = (1.0 - _ss_np(0.35, 1.0, d_glint)) * iris_m
+    out = out * (1.0 - (0.58 * lid_rim)[:, None]) + np.array([0.22, 0.17, 0.14], dtype=np.float32)[None, :] * (0.58 * lid_rim)[:, None]
+    out = out * (1.0 - (0.95 * iris_m)[:, None]) + np.array([0.055, 0.032, 0.020], dtype=np.float32)[None, :] * (0.95 * iris_m)[:, None]
+    out = out * (1.0 - (0.95 * pupil_m)[:, None]) + np.array([0.010, 0.008, 0.007], dtype=np.float32)[None, :] * (0.95 * pupil_m)[:, None]
+    out = out * (1.0 - (0.45 * glint_m)[:, None]) + np.array([0.92, 0.88, 0.82], dtype=np.float32)[None, :] * (0.45 * glint_m)[:, None]
+
+    # 6. Pop marigold orange-white garland cleanly against neck fur
+    marigold = (y > 0.34) & (out[:, 0] > 0.48) & (out[:, 0] - out[:, 2] > 0.24) & (out[:, 1] > 0.22) & (z < 0.86)
+    out[marigold, 0] = np.clip(out[marigold, 0] * 1.12, 0.0, 1.0)
+    out[marigold, 1] = np.clip(out[marigold, 1] * 1.04, 0.0, 1.0)
+    out[marigold, 2] = np.clip(out[marigold, 2] * 0.82, 0.0, 1.0)
+    return np.clip(out, 0.0, 1.0)
 
 
 def nandi_roughness(pos_w, N, rgb):
-    """Matte ivory hide (0.78), satin gold/brass (0.34), glossy dark eyes/nose/hooves (0.12), horns (0.42)."""
+    """Matte ivory hide (0.78), glossy calm eyes (0.09), damp nose/hooves (0.14/0.24), garland (0.48), horns (0.42)."""
     rgh = np.full(pos_w.shape[0], 0.78, dtype=np.float32)
     lum = 0.299 * rgb[:, 0] + 0.587 * rgb[:, 1] + 0.114 * rgb[:, 2]
     sat = rgb.max(axis=1) - rgb.min(axis=1)
-    y, z, ax = pos_w[:, 1], pos_w[:, 2], np.abs(pos_w[:, 0])
+    x, y, z = pos_w[:, 0], pos_w[:, 1], pos_w[:, 2]
+    ax = np.abs(x)
+    xc = x + 0.014
 
-    face_zone = (y > 0.72) & (z > 0.58) & (z < 1.04) & (ax < 0.22)
-    rgh[face_zone & (lum < 0.24)] = 0.10
+    # Tight glossy eye roughness (0.11) on BOTH open almond eyes
+    ex_sym = x + 0.022
+    d_eye = np.sqrt(((np.abs(ex_sym) - 0.128) / 0.029) ** 2 + ((z - 0.950) / 0.020) ** 2)
+    eye_m = (d_eye < 0.92) & (y > 0.72) & (N[:, 1] > 0.04)
+    rgh[eye_m] = 0.11
+
+    # Damp black muzzle/nostrils
+    face_zone = (y > 0.72) & (z > 0.58) & (z < 0.88) & (ax < 0.22)
+    rgh[face_zone & (lum < 0.24)] = 0.14
+
+    # Hooves & horns
     rgh[(z < 0.16) & (lum < 0.42)] = 0.24
     rgh[z > 1.08] = 0.42
+
+    # Velvet saddlecloth vs marigold garland contrast
     red_velvet = (rgb[:, 0] > 0.38) & (rgb[:, 0] - rgb[:, 2] > 0.18) & (y < 0.34)
-    rgh[red_velvet] = 0.80
+    rgh[red_velvet] = 0.82
+    marigold = (y > 0.34) & (rgb[:, 0] > 0.48) & (rgb[:, 0] - rgb[:, 2] > 0.24) & (rgb[:, 1] > 0.22) & (z < 0.86)
+    rgh[marigold] = 0.48
     gold_trim = (rgb[:, 0] > 0.55) & (rgb[:, 1] > 0.42) & (sat > 0.22) & (z > 0.25)
     rgh[gold_trim] = 0.32
     return rgh
@@ -279,7 +370,7 @@ def render_qa_views(arm_obj, prefix="nandi_v4"):
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.scene.render.fps = 30
-    print("=== Forging Sacred Nandi Bull v4 (Piecewise Torso-Only + Brahma Hump + 3D Eyes) ===")
+    print("=== Forging Sacred Nandi Bull v5 (Open Calm Eyes + Clean Ears + Smooth Jaw + Crisp Tripundra + Luminous Rump) ===")
     nandi = o4.load_and_normalize_triposr_obj(
         OBJ_PATH,
         target_height=1.45,
@@ -294,7 +385,7 @@ def main():
     o4.bake_4view_ortho_pbr(
         nandi,
         ORTHO_PATHS,
-        mat_name="Nandi_Mat_v4",
+        mat_name="Nandi_Mat_v5",
         tex_size=1024,
         island_margin=0.008,
         blend_power=4.2,
@@ -309,7 +400,7 @@ def main():
     arm = build_head_only_rig(nandi)
     build_animations(arm)
     o4.export_glb_safe(OUT_GLB)
-    render_qa_views(arm)
+    render_qa_views(arm, prefix="nandi_v5")
 
 
 if __name__ == "__main__":
