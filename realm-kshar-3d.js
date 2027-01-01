@@ -3185,6 +3185,28 @@
     );
     bhuGrp.add(cosmicWeb);
 
+    // Classical Saptadweepa & Golden Mount Meru Mandala Disc (K7-HEAD, Nano Banana 1024px) beneath the Solar System
+    const saptadweepaTex = new THREE.TextureLoader().load('./kshar-tex/k7_pruthvi_earth.jpg');
+    saptadweepaTex.encoding = THREE.sRGBEncoding;
+    const saptadweepaDisc = new THREE.Mesh(
+      new THREE.CircleGeometry(34, 64),
+      new THREE.MeshStandardMaterial({
+        map: saptadweepaTex,
+        emissive: 0x1e293b,
+        emissiveIntensity: 0.14,
+        roughness: 0.55,
+        metalness: 0.18,
+        polygonOffset: true,
+        polygonOffsetFactor: -1
+      })
+    );
+    saptadweepaDisc.rotation.x = -Math.PI / 2;
+    saptadweepaDisc.position.y = 2.0;
+    const saptadweepaRim = new THREE.Mesh(new THREE.TorusGeometry(34.3, 0.45, 8, 64), brightGoldMat);
+    saptadweepaRim.rotation.x = Math.PI / 2;
+    saptadweepaRim.position.y = 2.1;
+    bhuGrp.add(saptadweepaDisc, saptadweepaRim);
+
     // Our Solar System nestled cleanly at the luminous heart of the Milky Way!
     const solarSystemGrp = new THREE.Group();
     solarSystemGrp.position.y = 13.5;
@@ -3761,6 +3783,19 @@
       const tr = makePhotorealisticCrossTree(treeUrl, 8.8 * sc, 11.6 * sc);
       tr.position.set(tx, 1.52, tz);
       sutalGrp.add(tr);
+    }
+
+    // Photorealistic Botanical Meadow Grass (SH-09) & Sacred Lotus/Flower Clusters (SH-10) across Sutal Gardens
+    for (let fl = 0; fl < 18; fl++) {
+      const a = (fl / 18) * Math.PI * 2 + 0.25;
+      const rr = fl % 3 === 0 ? 27.5 : (fl % 2 === 0 ? 36.5 : 41.0);
+      const fx = Math.cos(a) * rr, fz = Math.sin(a) * rr;
+      if (!isClearOf(fx, fz, sutalObstacles)) continue;
+      const isFlower = fl % 2 === 1;
+      const flUrl = isFlower ? './fauna-flora/sacred_flowers.jpg' : './fauna-flora/celestial_grass.jpg';
+      const fMesh = makePhotorealisticCrossTree(flUrl, isFlower ? 3.8 : 4.2, isFlower ? 3.2 : 3.0);
+      fMesh.position.set(fx, 1.51, fz);
+      sutalGrp.add(fMesh);
     }
 
     // 2 Articulated 3D Indian Peacocks grounded on Sutal Lok emerald garden floor (feet flush at y = 1.5, clear of fountains & shrine)

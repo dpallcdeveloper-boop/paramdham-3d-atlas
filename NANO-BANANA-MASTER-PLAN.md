@@ -3,7 +3,7 @@
 **Execution Order (Updated by Sir — Common Assets First):**
 > **0. FINISH ALL SHARED COMMON ASSETS (`SH-02`..`SH-15`: Animals, Trees, Grass, Flowers, Domes, Pedestals, Water)** → **1. FINISH KSHAR PURUSH** → **2. FINISH AKSHAR PURUSH** → **3. FINISH PARAMDHAM (Rangmahal 10 Bhoms + All 25 Pakshas)**
 
-> **Quota Status (`[2026-12-31 07:55 EST]`):** `image-generator` returned `HTTP 429 RESOURCE_EXHAUSTED` (*"Individual quota reached"*, reset in **`120h 9m 24s`**, approx. **`2027-01-05 08:05 EST`** / `13:05 UTC`). Per SOP, stopped immediately without retrying (0 images generated). Resume queue at 5-Headed Naga ortho (if still needed) → `REV-08` → `SH-09` → `SH-10` → `ARCH-05` → `ARCH-08` → `K7-HEAD` → `K8-BLDG` → `K9-RIVER` → `K13-BLDG` → Paramdham Hero Floors & Mountains once quota resets.
+> **Quota Status (`[2027-01-01 18:17 EST]`):** Completed **12 consecutive non-animal Nano Banana assets** (`REV-08`, `SH-09`, `SH-10`, `ARCH-05`, `ARCH-08`, `K7-HEAD`, `K8-BLDG`, `K9-RIVER`, `K13-BLDG`, `PD-A0`, `PD-A2`, `PD-B3`) before `PD-B4` hit `HTTP 429 RESOURCE_EXHAUSTED` (reset in **`4h 51m 15s`**, approx. **`2027-01-01 23:08 EST`** / `2027-01-02 04:08 UTC`). Stopped immediately without retrying. Resume queue at `PD-B4` → `PD-C1` → `PD-C7` → `K2..K15` remaining palaces/discs once quota resets.
 
 ---
 
@@ -13,13 +13,13 @@
 
 | Track (Non-Fauna Scope) | Done | Remaining | Key Notes / Gates |
 |---|---:|---:|---|
-| **Shared Flora & Arch (`SH-03,05,09,10,13..15`)** | `5 / 7` | `2` | Trees + `SH-13/14/15` procedural PBR done! Only `SH-09/10` flora left |
-| **Hero 3D Arch & Vehicle Props (`ARCH-01..08`)** | `6 / 8` | `2` | `ARCH-01..04`, `06`, `07` DONE (zero Nano Banana!); only `ARCH-05`, `08` left |
-| **Order 1 — Kshar Head Entities** | `19 / 20` | `1` *(+ `REV-08`)* | Only `K7-HEAD` Pruthvi Earth/Meru left (+ `REV-08` Naga King rework) |
-| **Order 1 — Kshar Palaces / Rivers** | `4 / 19` | `15` | `K2..K15` (zero volcanoes on Atal `K8` & Rasatal `K13`) |
+| **Shared Flora & Arch (`SH-03,05,09,10,13..15`)** | `7 / 7` | `0` | ALL DONE! Trees + `SH-09` grass + `SH-10` flowers (Nano Banana) + `SH-13/14/15` PBR |
+| **Hero 3D Arch & Vehicle Props (`ARCH-01..08`)** | `8 / 8` | `0` | ALL DONE! `ARCH-01..04,06,07` + Nano Banana `ARCH-05` & `ARCH-08` complete! |
+| **Order 1 — Kshar Head Entities** | `20 / 20` | `0` | ALL 20 DONE! `REV-08` Naga King & `K7-HEAD` Saptadweepa/Meru complete! |
+| **Order 1 — Kshar Palaces / Rivers** | `7 / 19` | `12` | `K0, K1(×3), K8, K9, K13` Nano Banana done! Remaining have procedural stand-ins |
 | **Order 1 — Kshar Cosmic Discs (`cosmic-tex/`)** | `2 / 16` | `14` | `cos_kshar_apex.jpg` & `cos_lok01_satya.jpg` **WIRED** into `cosmos-realms-3d.js`! |
 | **Order 2 — Akshar Brahma (`akshar-tex/`)** | `0 / 19` | `19` | `A1-HEAD` (`Satswaroop — Vishnu`) locked; Keval/Sabalik/Avyakrit = NO Head Entity (Sir 2026-12-30; non-portrait visuals TBD); Sumangala on hold |
-| **Order 3 — Paramdham (`paramdham-tex/`)** | `0 / 40` | `40` | 25/25 dedicated `LANDMARKS` pins done (`e131326`); textures pending |
+| **Order 3 — Paramdham (`paramdham-tex/`)** | `3 / 40` | `37` | 25/25 pins done; `PD-A0`, `PD-A2`, `PD-B3` Nano Banana done + wired! |
 | **Audio TTS (EN / HI)** | `43 / 86` | `43` HI | All 43 EN MP3s live (`9.38 MB`); HI awaits `GEMINI_API_KEY` or Neural TTS |
 
 > **Procedural Stand-Ins Live (`[2027-01-01]`):** While Nano Banana waits for its `2027-01-05` reset, **21 seamless `1024×1024` procedural PBR texture sets** (`scripts/generate_realm_standin_pbr.py` + `scripts/generate_next_non_animal_pbr.py`) are **live & bundled**: `ARCH-05` Rasatal chariot armor, `K13-BLDG` Rasatal fort, `K8-BLDG` Atal ruby-obsidian citadel, `K9-RIVER` Vital liquid-gold Hataki River, `ARCH-08` Pruthvi-only Kilauea caldera, `K7-HEAD` Saptadweepa/Meru mandala, `K2/3/4/5/10/11/12/14` Kshar palaces, `K15-RIVER` Ksheera-Sagar, `PD-A0` Rangmahal facade, `PD-A2` Bhom 2 Bhulavani mirror mosaic, `PD-B3` Manek Chowk, `PD-B4` Pukhraj Pahar, `PD-C1` Manik Pahar, and `PD-C7` 8 Sagars water — alongside non-portrait Akshar visuals in `realm-akshar-3d.js`. They remain queued below for optional Nano Banana photoreal upgrades after reset (leaving `REV-08` deity portrait + `SH-09/10` botanical cutouts as top post-reset priorities).
@@ -71,7 +71,7 @@
 - [x] `REV-05` — **Upgrade Lord Brahma Ji to More Lifelike / Realistic Presence** (`avatars/brahma.jpg`) → *More realistic, lifelike celestial sage-creator Brahma Ji with natural skin texture, flowing white beard, serene living eyes, and realistic lotus/Vedas (less stiff plastic/statue look)*
 - [x] `REV-06` — **Add 4 Symmetrical Tusks (*Chaturdanta*) to Airavata (`SH-07`)** (`fauna-flora/airavata_elephant.jpg`) → *Refined to 4 symmetrical curved ivory tusks (2 on each side of trunk) on pure `#000000` with authentic golden nettipattam, crimson-gold jhul, garland, and anklets; HQ archived & wired into Svar Lok Indrapuri*
 - [x] `REV-07a` — **Mahatal Naga 1: Takshaka Emerald-Gold King Cobra (`SH-12a`)** (`fauna-flora/naga_takshaka.jpg`) → *Generated photorealistic living King Cobra on pure `#000000` (ZERO humanoid body); HQ archived + real photographic scale (`naga_scales_takshaka.jpg`) & ribbed ventral throat (`naga_throat_takshaka.jpg`) PBR textures extracted and wired onto all animated 3D sculpted King Cobras in Mahatal & Patal!*
-- [ ] `REV-08` — **Upgrade Mahatal Naga King Head Entity (`avatars/mahatal_naga_king.jpg`)** → *Lifelike living royal Naga Sovereign (Takshaka/Karkotaka) with warm natural skin, radiant eyes, emerald-gold royal mukut crown, silk angavastram, glowing emerald Nagamani orb, and full-frame hero proportions filling the golden Prabhavali arch cleanly (ZERO flat bronze-statue cutout look, ZERO redundant painted background cobra hoods so the live 3D 5-hooded Takshaka frames him seamlessly) on pure `#000000`*
+- [x] `REV-08` — **Upgrade Mahatal Naga King Head Entity (`avatars/mahatal_naga_king.jpg`)** → *Lifelike living royal Naga Sovereign (Takshaka/Karkotaka) with warm natural skin, radiant eyes, Shaiva Tripundra, emerald-gold royal mukut crown, silk angavastram, glowing emerald Nagamani orb, serpent-finial scepter, 5 anatomical fingers/hand, ZERO painted background cobra hoods on pure `#000000` — HQ archived & wired!*
 - [ ] `REV-07b` — **`[OWNED BY FAUNA CHAT]`** **Mahatal Naga 2: Kaliya Obsidian-Sapphire Cobra (`SH-12b`)** (`fauna-flora/naga_kaliya.jpg`) → *Actual photorealistic living multi-hooded obsidian-sapphire king cobra (ZERO humanoid body) coiled in rearing posture, iridescent indigo-black & cobalt scales, glowing sapphire Nagamani on pure `#000000`*
 - [ ] `REV-07c` — **`[OWNED BY FAUNA CHAT]`** **Mahatal Naga 3: Kuhaka Copper-Crimson Cobra (`SH-12c`)** (`fauna-flora/naga_kuhaka.jpg`) → *Actual photorealistic living king cobra (ZERO humanoid body) in alert S-curved rearing posture, burnished copper-crimson & gold spectacle hood markings, glowing ruby Nagamani on pure `#000000`*
 - [ ] `REV-07d` — **`[OWNED BY FAUNA CHAT]`** **Mahatal Naga 4: Sushena Pearl-Jade Cobra (`SH-12d`)** (`fauna-flora/naga_sushena.jpg`) → *Actual photorealistic living hooded cobra (ZERO humanoid body) coiled in graceful cobra posture, iridescent pearl-silver & jade scales, glowing cyan Nagamani on pure `#000000`*
@@ -87,8 +87,8 @@
 - [x] `SH-06` — **Indian Peacock (Fanned Plumes)** (`fauna-flora/peacock.jpg`) → *Svar Lok, Sutal Lok, Akshar Pad III Raas/Braj, Paramdham Vans*
 - [x] `SH-07` — **White Elephant (*Airavata*)** (`fauna-flora/airavata_elephant.jpg`) → *Svar Lok Indrapuri, Akshar ceremonial groves*
 - [ ] `SH-08` — **`[OWNED BY FAUNA CHAT]`** **Celestial Songbirds (Parrot & Maina)** (`fauna-flora/songbirds.jpg`) → *Svar Lok, Akshar groves, Paramdham 7 Vans*
-- [ ] `SH-09` — **Lush Celestial Meadow Grass** (`fauna-flora/celestial_grass.jpg`) → *Svar Nandana-Vana, Sutal gardens, Akshar Braj, Paramdham Doob-Dulicha*
-- [ ] `SH-10` — **Sacred Lotus & Floral Cluster** (`fauna-flora/sacred_flowers.jpg`) → *All sacred ponds, rivers & gardens*
+- [x] `SH-09` — **Lush Celestial Meadow Grass** (`fauna-flora/celestial_grass.jpg`) → *Photorealistic Doob meadow grass tuft with morning dewdrops on pure `#000000` — HQ archived & mobile 768px encoded!*
+- [x] `SH-10` — **Sacred Lotus & Floral Cluster** (`fauna-flora/sacred_flowers.jpg`) → *Photorealistic pink & white Indian lotuses, emerald pads, jasmine & marigolds on pure `#000000` — HQ archived & mobile 768px encoded!*
 - [ ] `SH-11` — **`[OWNED BY FAUNA CHAT]`** **Sacred Cow (*Kamdhenu*)** (`fauna-flora/kamdhenu_cow.jpg`) → *Pruthvi Lok, Svar Lok, Akshar Pad III Braj Lila*
 - [ ] `SH-12` — **`[OWNED BY FAUNA CHAT]`** **Jeweled King Cobra / Naga** (`fauna-flora/naga_serpent.jpg`) → *Mahatal, Patal & +1 Sheshshayi Base*
 - [x] `SH-13` — **Carved Golden Temple Dome (*Shikhara & Kalash*)** (`shared-arch/golden_dome.jpg` + `golden_dome_nrm.jpg`) → *Procedural 1024×1024 seamless PBR wired onto sculpted `LatheGeometry` domes in `realm-kshar-3d.js` (`makePavilion`) & `realm-akshar-3d.js` (`makeOrnateDome`)*
@@ -104,10 +104,10 @@
 - [x] `ARCH-02` *(alias `SH-14`)* — **Carved Ivory-Gold Lotus Pedestal (*Padma-Peetha*)** (`shared-arch/lotus_pedestal.jpg` + `lotus_pedestal_nrm.jpg`) → *Two-tier curved lotus petals + embossed *Padma-Peetha* drum wired in `makeLotusPedestal`*
 - [x] `ARCH-03` *(alias `SH-15`)* — **Sacred Celestial Water Surface** (`shared-arch/sacred_water.jpg`) → *Tileable fallback/static pond texture with `THREE.sRGBEncoding` & `RepeatWrapping`*
 - [x] `ARCH-04` — **Bhuvar Lok 7-Horse Golden Surya Chariot & 3-Horse Chandra Chariot** → *Built sculpted `Ekachakra` Surya Ratha (12-spoked golden wheel, prow, canopy, *Aruna* halo, 7 galloping white-gold steeds) & silver `Chandra Ratha` (twin 8-spoked wheels, 3 steeds) tangent-aligned in `realm-kshar-3d.js`!*
-- [ ] `ARCH-05` — **Rasatal Lok Manned Daitya War-Chariot PBR Armor & Horses** (`kshar-tex/k13_war_chariot.jpg`) → *Burnished bronze/crimson-sandstone chariot panels & shield textures (**ZERO lava/volcanoes**)*
+- [x] `ARCH-05` — **Rasatal Lok Manned Daitya War-Chariot PBR Armor & Horses** (`kshar-tex/k13_war_chariot.jpg`) → *Nano Banana photorealistic hammered dark-bronze, riveted bands, carved red-sandstone & embossed gold lotus medallions (**ZERO lava/volcanoes**) — HQ archived & wired into Rasatal war-chariots!*
 - [x] `ARCH-06` — **Rangmahal Bhom 7–8 Animated *Do/Char Tali Hindolas*** → *Replaced bare `TorusGeometry` with sculpted golden arch + twin chains + crimson velvet pendulum seat swinging gently in `animate()` (`prefers-reduced-motion` aware) in `index.html`!*
 - [x] `ARCH-07` — **Rangmahal Bhom 6 Celestial *Sukhpal* & *Viman*** → *Replaced bare `OctahedronGeometry` with sculpted golden palanquin hull, crimson velvet cushion, 4 pillars, *Shikhara* canopy & twin aerial wing-scrolls in `index.html`!*
-- [ ] `ARCH-08` — **Pruthvi / Pralaya Kilauea-Grade Volcanic Caldera** (`kshar-tex/k7_volcano_caldera.jpg`) → *Jagged terraced basalt caldera & glowing magma texture — **strictly terrestrial Pruthvi / Pralaya ONLY, NEVER on Atal (8) or Rasatal (13)***
+- [x] `ARCH-08` — **Pruthvi / Pralaya Kilauea-Grade Volcanic Caldera** (`kshar-tex/k7_volcano_caldera.jpg`) → *Nano Banana photorealistic Hawaiian pahoehoe/a'a charcoal basalt crust with incandescent Kilauea magma fissures — **strictly terrestrial Pruthvi / Pralaya ONLY, NEVER Atal (8) or Rasatal (13)** — HQ archived & 1024px encoded!*
 
 ---
 
@@ -160,19 +160,19 @@
 - [ ] `K6-BLDG` — **Landmark:** 7-Horse Golden Solar Chariot & Luminous Atmospheric Cloud-Floor (`kshar-tex/k6_surya_chariot.jpg`)
 
 ### 7. Pruthvi / Bhu Lok — Mortal Universe & Saptadweepa
-- [ ] `K7-HEAD` — **Centerpiece Entity:** 4K Earth / Saptadweepa & Golden Mount Meru (`kshar-tex/k7_pruthvi_earth.jpg`)
+- [x] `K7-HEAD` — **Centerpiece Entity:** 4K Earth / Saptadweepa & Golden Mount Meru (`kshar-tex/k7_pruthvi_earth.jpg`) → *Nano Banana 90° top-down Saptadweepa & golden lotus Mount Meru mandala — HQ archived & 1024px encoded!*
 - [ ] `K7-COS` — **Cosmic Disc:** Pruthvi Lok Mortal Universe Disc (`cosmic-tex/cos_lok07_pruthvi.jpg`)
 - *(Shared Fauna/Flora: `SH-09` Grass, `SH-11` Cow)*
 
 ### 8. Atal Lok — Realm of Balasura
 - [x] `K8-HEAD` — **Head Entity:** Balasura Sovereign 3D Murti (`avatars/atal_asura_king.jpg`)
 - [ ] `K8-COS` — **Cosmic Disc:** Atal Lok Royal Ruby-Obsidian & Gold Inlaid *Bila-svarga* Disc (`cosmic-tex/cos_lok08_atal.jpg`) → *ZERO volcanoes or lava — opulent ruby-amethyst-gold geometric palace mosaic & elixir basins*
-- [ ] `K8-BLDG` — **Palace:** Jeweled Ruby-Obsidian *Maya-Chhatri* Citadel & Elixir Fountains (`kshar-tex/k8_atal_citadel.jpg`) → *ZERO volcanoes/lava*
+- [x] `K8-BLDG` — **Palace:** Jeweled Ruby-Obsidian *Maya-Chhatri* Citadel & Elixir Fountains (`kshar-tex/k8_atal_citadel.jpg`) → *Nano Banana photorealistic ruby-obsidian & gold filigree arches with amethyst/garnet medallions (ZERO volcanoes/lava) — HQ archived & wired!*
 
 ### 9. Vital Lok — Hatakeshwar Mahadev & Hataki River
 - [x] `K9-HEAD` — **Head Entities:** Golden Hatakeshwar Shiva & Bhavani *(uses volumetric `shiva.jpg` + `parvati.jpg` golden-lit)*
 - [ ] `K9-COS` — **Cosmic Disc:** Vital Lok Golden Hataki River Disc (`cosmic-tex/cos_lok09_vital.jpg`)
-- [ ] `K9-RIVER` — **River & Shrine:** Liquid-Gold **Hataki River** & Hatakeshwar Golden Temple (`kshar-tex/k9_hataki_river.jpg`)
+- [x] `K9-RIVER` — **River & Shrine:** Liquid-Gold **Hataki River** & Hatakeshwar Golden Temple (`kshar-tex/k9_hataki_river.jpg`) → *Nano Banana photorealistic liquid-gold Hataki River caustics & ripples — HQ archived & wired!*
 - *(Shared Fauna: `SH-02` Nandi)*
 
 ### 10. Sutal Lok — King Bali & Lord Vamana
@@ -195,7 +195,7 @@
 ### 13. Rasatal Lok — Nivatakavachas & Daitya Clans
 - [x] `K13-HEAD` — **Head Entity:** Daitya War-Sovereign 3D Murti (`avatars/rasatal_daitya_warriors.jpg`)
 - [ ] `K13-COS` — **Cosmic Disc:** Rasatal Carved Red-Sandstone & Bronze Chariot-Track Fortress Disc (`cosmic-tex/cos_lok13_rasatal.jpg`) → *ZERO volcanoes or lava — red sandstone cavern & bronze track only*
-- [ ] `K13-BLDG` — **Palace:** Red-Sandstone & Dark-Bronze Fortified Bastion Citadel (`kshar-tex/k13_rasatal_fort.jpg`) → *Torchlit sandstone fortress, ZERO volcanic lava*
+- [x] `K13-BLDG` — **Palace:** Red-Sandstone & Dark-Bronze Fortified Bastion Citadel (`kshar-tex/k13_rasatal_fort.jpg`) → *Nano Banana photorealistic red-sandstone ashlar, carved fortress battlements & riveted bronze bands (ZERO lava) — HQ archived & wired!*
 
 ### 14. Patal Lok — Jewel-Lit Nagalok (Vasuki)
 - [x] `K14-HEAD` — **Head Entity:** Naga King Vasuki on Gem Throne 3D Murti (`avatars/patal_vasuki.jpg`)
@@ -252,10 +252,10 @@
 - [ ] `PD-COS` — **Cosmic Disc:** Full 25-Paksha Paramdham, Rangmahal, Yamuna, Pukhraj & 8 Sagars Disc (`cosmic-tex/cos_paramdham.jpg`)
 
 ### 3A. Shri Rangmahal — Exterior & Inside Every Single Bhom (Bhom 1 → 10) (`paramdham-tex/` · 16 Assets)
-- [ ] `PD-A0` — **Rangmahal Exterior:** Seamless 4K 201-Faceted Ivory-Ruby-Gold Palace Facade (`paramdham-tex/rm_exterior_facade.jpg`)
+- [x] `PD-A0` — **Rangmahal Exterior:** Seamless 4K 201-Faceted Ivory-Ruby-Gold Palace Facade (`paramdham-tex/rm_exterior_facade.jpg`) → *Nano Banana photorealistic Makrana ivory marble jharokha colonnades, lotus corbels & ruby-gold pietra dura — HQ archived & wired!*
 - [ ] `PD-A1a` — **Inside Bhom 1 (Mool Milava — Floor & 64 Gem Pillars):** 4K Ruby-Emerald-Diamond Inlaid Throne Hall Mosaic (`paramdham-tex/rm_bhom01_floor.jpg`)
 - [ ] `PD-A1b` — **Inside Bhom 1 (Mool Milava — Central Singhasan):** 3D Sculpted Jeweled *Singhasan* Noor-Light Altar (`paramdham-tex/rm_bhom01_singhasan.jpg`)
-- [ ] `PD-A2` — **Inside Bhom 2 (Bhulavani):** 12,000-Mirror Crystalline Labyrinth Floor & Jeweled Mirror-Arch Walls (`paramdham-tex/rm_bhom02_bhulavani.jpg`)
+- [x] `PD-A2` — **Inside Bhom 2 (Bhulavani):** 12,000-Mirror Crystalline Labyrinth Floor & Jeweled Mirror-Arch Walls (`paramdham-tex/rm_bhom02_bhulavani.jpg`) → *Nano Banana Sheesh Mahal beveled crystal-mirror star tessellation & antique-gold filigree — HQ archived & wired!*
 - [ ] `PD-A3` — **Inside Bhom 3 (Padsal & Chhajja):** Carved Golden Chhajja Eaves, Silk Canopies & Ruby Colonnades (`paramdham-tex/rm_bhom03_padsal.jpg`)
 - [ ] `PD-A4` — **Inside Bhom 4 (Nritya Haveli):** Circular Gemstone-Inlaid Celestial Dance Floor Mandala (`paramdham-tex/rm_bhom04_nritya.jpg`)
 - [ ] `PD-A5` — **Inside Bhom 5 (9-Chowk Rang Paravali Shayan):** 9-Courtyard Royal Jewel-Bedchamber Tessellation (`paramdham-tex/rm_bhom05_9chowks.jpg`)
@@ -272,7 +272,7 @@
 ### 3B. Individual Paramdham Palaces, Chowks, Mountains, Rivers, Bridges, Ghats & Gardens (`paramdham-tex/` · 15 Assets)
 - [ ] `PD-B1` — **Shri Akshardham (Main Palace, East):** 4K White-Marble & Diamond-Gold Palace Facade (`paramdham-tex/pd_akshardham_palace.jpg`)
 - [ ] `PD-B2` — **Shri Akshardham (4 Chandni Chowks):** 4-Quadrant Celestial Diamond-Marble Courtyard Mosaic (`paramdham-tex/pd_akshardham_4chowks.jpg`)
-- [ ] `PD-B3` — **Manek Chowk (Ruby Courtyard & Pavilion):** 4K Carved Ruby-Marble *Manek Chowk* Pavement & Jeweled Pavilion (`paramdham-tex/pd_manek_chowk.jpg`)
+- [x] `PD-B3` — **Manek Chowk (Ruby Courtyard & Pavilion):** 4K Carved Ruby-Marble *Manek Chowk* Pavement & Jeweled Pavilion (`paramdham-tex/pd_manek_chowk.jpg`) → *Nano Banana Makrana marble with crimson-ruby pietra dura lotus stars & brass-gold inlay — HQ archived & wired!*
 - [ ] `PD-B4` — **Pukhraj Pahar (Topaz Mountain Cliffs):** Luminous Golden-Topaz Faceted Mountain Rock Texture (`paramdham-tex/pd_pukhraj_pahar.jpg`)
 - [ ] `PD-B5` — **Pukhraj Pahar — Akashi Mahal (13×13) & Bangla Ji (48×48):** Sculpted Topaz-Gold Summit Palace Elevation (`paramdham-tex/pd_pukhraj_palaces.jpg`)
 - [ ] `PD-B6` — **Pukhraj Pahar — Adhbeech Kund & Mool Kund:** Terraced Golden-Crystal Cascade & Sacred Water Pools (`paramdham-tex/pd_pukhraj_kunds.jpg`)
