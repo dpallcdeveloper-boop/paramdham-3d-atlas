@@ -1,10 +1,11 @@
 # Paramdham 25 Paksha — 3D Atlas Audit Table
 
-**Compass Canon (Locked — Naksha 1 / Ratanpuri Plates 7 & 8 / Granth Parikrama):**
-- **West (पश्चिम):** Shri Rangmahal (Central 10-Bhom Palace) & West Gate / Manik Pahad outer ring
-- **East (पूर्व):** Shri Akshardham & Yamuna Ji (facing Rangmahal across the Eastern 7 Vans & Yamuna Ji)
+**Compass & Ring Canon (Locked — Naksha 1 / Ratanpuri Plates 7 & 8 / Granth Parikrama · Synced 2027-01-01):**
+- **East Axis (पूर्व):** Shri Rangmahal faces **East** toward **Chandni Chowk**, **Paat Ghat**, **Shri Yamuna Ji** (flowing North→South from Pukhraj Pahad to Hauz Kausar Talaab), and **Shri Akshardham** East of Yamuna Ji on the same plane. *(The vertical Akshar-below-Paramdham stack lives strictly in optional metaphysical `Virat Pat 3D` mode — never replacing East Akshardham.)*
 - **North (उत्तर):** Pukhraj Pahar, Bat-Pipal & Kunjvan
-- **South (दक्षिण):** Hauz Kausar, Lal Chabutra & Chandni Chowk southern terrace
+- **South (दक्षिण):** Hauz Kausar Talaab, Lal Chabutra & Chandni Chowk southern terrace
+- **West (पश्चिम):** Shri Rangmahal western side & Manik Pahad outer ring
+- **Ring 7 (*Badi Rang* — 25 Paksha Structure):** 9 core wings + **8 Jimis & 8 Sagars** arranged clockwise starting from **Sarvaras Sagar in the East**.
 
 *Rule: Missing pakshas are marked `No` honestly — never invented. No geometry edits without Sir's explicit approval.*
 

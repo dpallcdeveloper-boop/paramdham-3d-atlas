@@ -329,7 +329,7 @@
         { text: 'Buddhi (Intellect · Anand)', cls: 'slate' }
       ],
       dynamicAntahkarana: 'keval',
-      description: '<strong>Divya Brahmapur</strong> — the luminous intellect-form (<em>Buddhi</em> · <em>Anand</em>) of Akshar Brahma, seated upon the golden Simhasan and paired with <strong>Anand Yogmaya</strong>. Sustains the radiant reflection of Paramdham, Yamunaji, and the 7 Vans in unbroken bliss.',
+      description: '<strong>Divya Brahmapur</strong> — the luminous intellect-form (<em>Buddhi</em> reflecting Aksharatit · <em>Anand</em>) of Akshar Brahma, paired with <strong>Anand Yogmaya</strong>. Sustains the radiant reflection of Paramdham, Yamunaji, and the 7 Vans in unbroken bliss.',
       features: [
         'Keval Brahma enthroned in Divya Brahmapur, paired inseparably with Anand Yogmaya (bliss & divine reflection of Paramdham).',
         'Mirrors the celestial architecture of Rang Mahal, Yamunaji, and Paramdham’s groves without distortion.',
@@ -347,7 +347,7 @@
         { text: 'Chitta (Conscious Memory · Chit)', cls: 'slate' }
       ],
       dynamicAntahkarana: 'sabalik',
-      description: 'The four-layered <em>Chitta</em> (conscious memory · <em>Chit</em>) pillar of Akshar Brahma, unfolding from the emerald lotus lake of the <strong>3rd Bahisht of Abbal</strong> through the eternal <strong>Akhand Raas</strong> and <strong>Braj Lila</strong> down to the subtle wave of <strong>Chidananda Lahari</strong> and <strong>Shivakalyani Shakti</strong>.',
+      description: 'The four-layered <em>Chitta</em> (conscious memory · <em>Chit</em>, holding original <strong>Eternal Goloka</strong>) pillar of Akshar Brahma, unfolding from the emerald lotus lake of the <strong>3rd Bahisht of Abbal</strong> through the eternal <strong>Akhand Raas</strong> and <strong>Braj Lila</strong> down to the subtle wave of <strong>Chidananda Lahari</strong> and <strong>Shivakalyani Shakti</strong>.',
       features: [
         'Layer 1 — 3rd Bahisht of Abbal: Spec: Mahamadi Bahisht · Plate 4 (Color): भौरमयी बहिश्त तीसरी (सीधी अब्बल की) · Plate 5 (B&W): भांवरी बहिश्त तीसरी (अब्बल की).',
         'Layer 2 — Mahakaran: Eternal Akhand Raas Moonlit Mandala (4th of Abbal; Spec: प्र. हि. 37/48,49 · Plates 4–5: प्र. हिं. ३४/४८, ४९).',
@@ -371,7 +371,7 @@
         '1. Mahakaran (Turiyatit): Raas Lila reflection (प्र. हि. 29/60, 37/55 [Plates 3/9: 37/56]); explicitly the Gross (Sthula) plane of Sabalik.',
         '2. Shuddha Karan: Braj Lila reflection (प्र. हि. 37/54; Vishnu directed Lakshmi to Brajmandal/Goloka).',
         '3. Shuddha Sukshma: 4 Islands — Vishnu Lok, Nitya Vaikunth [Plate 3 B&W: शिव लोक (Shiv Lok); alternate: Shiv Vaikunth], Shwet Dweep, Pushkar Dweep; Adi Narayan’s highest station; 6th Bahisht (Spec: Malkuti · Plates 3/9: मत्स्युती बहिश्त छठवीं, तीसरी अब्बल की).',
-        '4. Shuddha Sthula: Sumangala Shakti flanked by Avaran & Vikshep; liberation of bal-swaroop devotees (Chaitanya Mahaprabhu, Madhusudan Saraswati, Narsi Mehta, Vallabhacharya) & sages/saints (Vishnu, Shiva, Sanakadi, Shukdev, Kabir ji; Spec: प्र. हि. 24/12 · Plates 3/9: प्र. हिं. ३४/१२).',
+        '4. Shuddha Sthula: Sumangala Shakti (Sadrupa Maya descending from Sabalik into Avyakrit’s Pure-Gross, distinct from Kshar Purush Yogmaya) flanked by Avaran & Vikshep; liberation of bal-swaroop devotees (Chaitanya Mahaprabhu, Madhusudan Saraswati, Narsi Mehta, Vallabhacharya) & sages/saints (Vishnu, Shiva, Sanakadi, Shukdev, Kabir ji; Spec: प्र. हि. 24/12 · Plates 3/9: प्र. हिं. ३४/१२).',
         '5. Karan: 7 Voids with 5 Shaktis (Vastavi, Anirvachaniya, Unmuni, Tuchchha, Shivakalyani); 7th Bahisht (Maharshis, 3rd of Akhir).',
         '6. Sukshma: Kaal-Niranjan (Adhyatma, Adhidaiv, Adhibhut) — Kshar’s Mahatattva reflects this.',
         '7. Sthula: Par Pranav Brahma (Jnana-maya, Gayatri & 5 Vedas, 8th Bahisht, 4th of Akhir) & Apar Pranav Brahma (Ajnana-maya, Rohini Shakti).'
