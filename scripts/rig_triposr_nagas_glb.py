@@ -27,7 +27,7 @@ import sys
 import bpy
 import bmesh
 import numpy as np
-from mathutils import Vector, Euler, Quaternion
+from mathutils import Vector, Euler, Quaternion, Matrix
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 REPO_ROOT = os.path.dirname(SCRIPT_DIR)
@@ -420,7 +420,7 @@ TK_CREAM_DK = np.array([0.70, 0.63, 0.42], dtype=np.float32)
 TK_GROOVE = np.array([0.36, 0.33, 0.21], dtype=np.float32)
 
 
-def takshaka_tube_shade(arc, phi, n_around, band_period):
+def takshaka_tube_shade(arc, phi, n_around, band_period, belly_lo=0.38, belly_hi=0.72, belly_gain=1.0):
     """Crisp overlapping diamond scales + gold-tan cross bands + cream ventral scutes.
     arc: metres along the tube (U), phi: angle around tube with 0 = belly direction (V).
     Seam-free: hash/band keys are invariant to the phi = +/-pi wrap."""
@@ -457,15 +457,15 @@ def takshaka_tube_shade(arc, phi, n_around, band_period):
     col = base * shade[:, None] * (1.0 - 0.88 * outline[:, None]) + TK_OUT[None, :] * (0.88 * outline[:, None])
 
     # Cream ventral scutes (transverse plates) facing the belly direction
-    belly_w = _np_smooth(0.35, 0.70, np.cos(phi))
+    belly_w = _np_smooth(belly_lo, belly_hi, np.cos(phi)) * belly_gain
     rib = arc / 0.042
     rib = rib - np.floor(rib)
     groove = _np_smooth(0.80, 0.96, rib)
     lat = np.clip(1.0 - np.cos(phi), 0.0, 1.0)
     cream = TK_CREAM[None, :] * (1.0 - lat[:, None]) + TK_CREAM_DK[None, :] * lat[:, None]
-    col_b = cream * (1.0 - 0.5 * groove[:, None]) + TK_GROOVE[None, :] * (0.5 * groove[:, None])
-    edge = _np_smooth(0.30, 0.42, np.cos(phi)) * (1.0 - _np_smooth(0.42, 0.60, np.cos(phi)))
-    col = col * (1.0 - 0.25 * edge[:, None])
+    col_b = cream * (1.0 - 0.45 * groove[:, None]) + TK_GROOVE[None, :] * (0.45 * groove[:, None])
+    edge = _np_smooth(belly_lo - 0.08, belly_lo + 0.06, np.cos(phi)) * (1.0 - _np_smooth(belly_lo + 0.06, belly_hi, np.cos(phi))) * belly_gain
+    col = col * (1.0 - 0.22 * edge[:, None])
     col = col * (1.0 - belly_w[:, None]) + col_b * belly_w[:, None]
 
     h_d = dome * (1.0 - outline)
@@ -538,23 +538,23 @@ def build_takshaka_coil_spine():
         else:
             s = (th - th_t0) / (th_t1 - th_t0)
             R = R2 * (1.0 - _smooth(s))
-            z = z2 + 0.34 * (s ** 1.5)
-            rr = r_t + (0.140 - r_t) * s
+            z = z2 + 0.34 * (s ** 1.45)
+            rr = r_t + (0.130 - r_t) * s
         pts.append((R * math.cos(th), R * math.sin(th), z))
         rads.append(rr)
     arc_tr0_idx = len(pts)
     z_end = z2 + 0.34
     for k in range(1, 14):
         u = k / 13.0
-        pts.append((0.0, 0.0, z_end + 0.12 * u))
-        # Smooth organic rounded crown at trunk top (no flat step/ledge in side view)
-        taper_top = 1.0 - 0.30 * _smooth((u - 0.55) / 0.45)
-        rads.append((0.138 + 0.018 * _smooth(min(1.0, u / 0.6))) * taper_top)
+        pts.append((0.0, -0.01 * (1.0 - u), z_end + 0.12 * u))
+        # Sleek muscular vertical trunk tapering smoothly into the 5-neck crown (zero cream bulb)
+        taper_top = 1.0 - 0.28 * _smooth((u - 0.55) / 0.45)
+        rads.append((0.130 + 0.012 * _smooth(min(1.0, u / 0.6))) * taper_top)
     return np.array(pts, dtype=np.float32), np.array(rads, dtype=np.float32), th_t0, th_t1
 
 
 def build_multihead_naga():
-    print("\n=== Forging 5-Headed Naga v7 (Clean Lofted Coil Tiers + Continuous S-Curve Trunk) -> naga_multihead.glb ===")
+    print("\n=== Forging 5-Headed Naga v8 (Seamless Coil->Trunk + Semicircle Fan + Clean Hoods + 3D Gems) -> naga_multihead.glb ===")
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.scene.render.fps = 30
 
@@ -591,21 +591,29 @@ def build_multihead_naga():
     ring = m_vs[m_vs[:, 2] < 0.05]
     base_r = max(0.070, 0.25 * float((ring[:, 0].max() - ring[:, 0].min()) + (ring[:, 1].max() - ring[:, 1].min())))
     hood_h = float(m_vs[:, 2].max())
-    print(f"  [multi v7] hood piece base_r={base_r:.3f} m, height={hood_h:.3f} m")
+    # Exact local forehead crown point for seating the faceted 3D emerald gem on each head
+    crown_sl = m_vs[(m_vs[:, 2] > hood_h * 0.90) & (np.abs(m_vs[:, 0]) < 0.06)]
+    if len(crown_sl) > 0:
+        gem_y_loc = float(np.percentile(crown_sl[:, 1], 72))
+        gem_z_loc = float(np.percentile(crown_sl[:, 2], 92))
+    else:
+        gem_y_loc, gem_z_loc = 0.08, hood_h * 0.95
+    gem_loc_np = np.array([0.0, gem_y_loc, gem_z_loc], dtype=np.float32)
+    print(f"  [multi v8] hood piece base_r={base_r:.3f} m, height={hood_h:.3f} m, gem_loc=({gem_loc_np[0]:.3f},{gem_loc_np[1]:.3f},{gem_loc_np[2]:.3f})")
 
     # 2. Continuous lofted coil (2 tiers) + S-curve rise + vertical trunk — ONE tube
     sp_pts, sp_rads, _, _ = build_takshaka_coil_spine()
     coil_obj = build_lofted_tube_bmesh([Vector(p) for p in sp_pts], list(sp_rads), list(sp_rads),
                                        n_rad=28, name="NagaCoilTrunk")
 
-    # 3. Five necks fanning from the rounded top of the shared trunk (vertical lotus/candelabra)
+    # 3. Five necks staggered in a gentle semicircle (center tallest/forward, outer pairs wider & slightly back)
     fan_specs = [
         # idx, root, hood base, yaw, roll, scale
-        (0, Vector((0.00, 0.01, 0.75)), Vector((0.00, 0.02, 1.30)), 0.0, 0.0, 0.92),
-        (1, Vector((-0.075, 0.01, 0.74)), Vector((-0.30, 0.06, 1.20)), 8.0, -13.0, 0.85),
-        (2, Vector((0.075, 0.01, 0.74)), Vector((0.30, 0.06, 1.20)), -8.0, 13.0, 0.85),
-        (3, Vector((-0.11, 0.00, 0.72)), Vector((-0.56, 0.00, 1.08)), 14.0, -26.0, 0.78),
-        (4, Vector((0.11, 0.00, 0.72)), Vector((0.56, 0.00, 1.08)), -14.0, 26.0, 0.78),
+        (0, Vector((0.00,  0.02, 0.74)), Vector((0.00,  0.07, 1.35)),   0.0,   0.0, 0.90),
+        (1, Vector((-0.085, 0.00, 0.73)), Vector((-0.38, -0.01, 1.23)), 11.0, -17.0, 0.83),
+        (2, Vector(( 0.085, 0.00, 0.73)), Vector(( 0.38, -0.01, 1.23)), -11.0,  17.0, 0.83),
+        (3, Vector((-0.125,-0.03, 0.70)), Vector((-0.72, -0.14, 1.07)), 20.0, -30.0, 0.76),
+        (4, Vector(( 0.125,-0.03, 0.70)), Vector(( 0.72, -0.14, 1.07)), -20.0,  30.0, 0.76),
     ]
     neck_objs, hood_objs, hts = [], [], []
     for idx, r_pos, h_pos, yd, rd, sc_f in fan_specs:
@@ -763,20 +771,27 @@ def build_multihead_naga():
     rgh = np.full(n_pix, 0.47, dtype=np.float32)
 
     m_sp = lbl == 0
-    c_, h_, r_ = takshaka_tube_shade(arc_px[m_sp], phi_px[m_sp], 28, 0.36)
+    # Smooth coil->trunk dorsal continuity: narrow cream ventral strip + gradual fade-in above z=0.40
+    # so banded green-gold dorsal scales wrap cleanly up the back/sides of the lower trunk (zero cream bulb!)
+    sp_z = pos_w[m_sp, 2]
+    trunk_belly_gain = _np_smooth(0.38, 0.66, sp_z)
+    c_, h_, r_ = takshaka_tube_shade(arc_px[m_sp], phi_px[m_sp], 28, 0.36,
+                                     belly_lo=0.58, belly_hi=0.84, belly_gain=trunk_belly_gain)
     col[m_sp], hgt[m_sp], rgh[m_sp] = c_, h_, r_
     m_tb = lbl >= 1
-    c_, h_, r_ = takshaka_tube_shade(arc_px[m_tb], phi_px[m_tb], 18, 0.22)
+    c_, h_, r_ = takshaka_tube_shade(arc_px[m_tb], phi_px[m_tb], 18, 0.22,
+                                     belly_lo=0.46, belly_hi=0.76, belly_gain=1.0)
     col[m_tb], hgt[m_tb], rgh[m_tb] = c_, h_, r_
 
-    # Hoods: exact inverse-hood 4-ortho projection (white-bleed scrubbed) blended above hood base
+    # Hoods: exact inverse-hood 4-ortho projection (white-bleed scrubbed) + clean inner-hood ventral gradient
     views = o4.prepare_ortho_views(ORTHO_PATHS, erode_iters=3, dilate_iters=42, white_min=0.935, sat_max=0.055)
     for ht in hts:
         sel = np.nonzero(lbl == 6 + ht["idx"])[0]
         if len(sel) == 0:
             continue
         hz_px = arc_px[sel]
-        w_h = _np_smooth(0.0, 0.14 * ht["sc"], hz_px)
+        hz_norm = hz_px / max(0.05, hood_h * ht["sc"])
+        w_h = _np_smooth(0.02, 0.18 * ht["sc"], hz_px)
         Ri = ht["R"].T
         p_orig = ((pos_w[sel] - ht["h_pos"][None, :]) @ Ri.T) / float(ht["sc"]) + shift_np[None, :]
         N_loc = N_w[sel] @ Ri.T
@@ -801,8 +816,24 @@ def build_multihead_naga():
         bad = wsum < 1e-4
         ortho = acc / np.maximum(wsum[:, None], 1e-5)
         w_h = np.where(bad, 0.0, w_h)
-        col[sel] = col[sel] * (1.0 - w_h[:, None]) + ortho * w_h[:, None]
-        r_nr = naga_roughness(p_orig, N_loc, ortho)
+        # Clean up muddy/stretched mottling on lower-front inner hood using crisp cream-ivory throat gradient
+        fwd_w = _np_smooth(0.32, 0.72, N_loc[:, 1])
+        low_inner = fwd_w * (1.0 - _np_smooth(0.46, 0.68, hz_norm)) * _np_smooth(0.02, 0.14, hz_norm)
+        x_lat = np.abs(p_orig[:, 0] - shift_np[0])
+        lat_fade = _np_smooth(0.11, 0.24, x_lat)
+        rib_h = (hz_px / 0.044)
+        rib_h = rib_h - np.floor(rib_h)
+        grv_h = _np_smooth(0.82, 0.96, rib_h)
+        clean_throat = (TK_CREAM[None, :] * (1.0 - 0.35 * lat_fade[:, None]) + TK_CREAM_DK[None, :] * (0.35 * lat_fade[:, None]))
+        clean_throat = clean_throat * (1.0 - 0.35 * grv_h[:, None]) + TK_GROOVE[None, :] * (0.35 * grv_h[:, None])
+        # Preserve crisp subtle twin dark spectacle dots on inner hood
+        ortho_luma = 0.299 * ortho[:, 0] + 0.587 * ortho[:, 1] + 0.114 * ortho[:, 2]
+        is_dark_spot = (ortho_luma < 0.18) & (hz_norm > 0.35) & (hz_norm < 0.62) & (x_lat > 0.04) & (x_lat < 0.16)
+        clean_blend = np.where(is_dark_spot, low_inner * 0.25, low_inner * 0.72)
+        ortho_clean = ortho * (1.0 - clean_blend[:, None]) + clean_throat * clean_blend[:, None]
+
+        col[sel] = col[sel] * (1.0 - w_h[:, None]) + ortho_clean * w_h[:, None]
+        r_nr = naga_roughness(p_orig, N_loc, ortho_clean)
         r_map = np.where(r_nr >= 0.60, 0.60, np.where(r_nr >= 0.50, 0.47, 0.08)).astype(np.float32)
         rgh[sel] = rgh[sel] * (1.0 - w_h) + r_map * w_h
         hgt[sel] = hgt[sel] * (1.0 - w_h) + 0.5 * w_h
@@ -846,11 +877,71 @@ def build_multihead_naga():
     nt.links.new(bsdf.outputs["BSDF"], out_n.inputs["Surface"])
     joined.data.materials.clear()
     joined.data.materials.append(mat)
+
+    # 6b. Add 5 real faceted 3D emerald forehead gems in raised antique-gold bezels (sharp specular catchlights)
+    bez_m = bpy.data.materials.new("NagaMultiBezel_Mat"); bez_m.use_nodes = True
+    bbs = bez_m.node_tree.nodes["Principled BSDF"]
+    bbs.inputs["Base Color"].default_value = (0.78, 0.60, 0.22, 1.0)
+    bbs.inputs["Metallic"].default_value = 0.90
+    bbs.inputs["Roughness"].default_value = 0.22
+
+    gem_m = bpy.data.materials.new("NagaMultiGem_Mat"); gem_m.use_nodes = True
+    gbs = gem_m.node_tree.nodes["Principled BSDF"]
+    gbs.inputs["Base Color"].default_value = (0.04, 0.64, 0.28, 1.0)
+    gbs.inputs["Metallic"].default_value = 0.08
+    gbs.inputs["Roughness"].default_value = 0.05
+    if "Specular IOR Level" in gbs.inputs:
+        gbs.inputs["Specular IOR Level"].default_value = 0.85
+
+    gem_objs = []
+    for ht in hts:
+        sc = float(ht["sc"])
+        R_mat = Matrix(ht["R"].tolist())
+        # Transform local crown point to world space on this head's forehead
+        g_world = Vector(ht["h_pos"].tolist()) + (R_mat @ Vector((gem_loc_np * sc).tolist()))
+        g_up = (R_mat @ Vector((0.0, 0.16, 0.987))).normalized()
+        g_rot = Vector((0.0, 0.0, 1.0)).rotation_difference(g_up).to_euler()
+        r_g = 0.044 * sc
+
+        bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=r_g * 1.18, depth=0.022 * sc,
+                                            location=g_world - g_up * (0.004 * sc), rotation=g_rot)
+        bz = bpy.context.active_object
+        bz.data.materials.append(bez_m)
+        gem_objs.append((bz, ht["idx"]))
+
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=r_g,
+                                              location=g_world + g_up * (0.008 * sc), rotation=g_rot)
+        gm = bpy.context.active_object
+        gm.scale = (1.0, 1.22, 0.56)
+        bpy.ops.object.transform_apply(scale=True)
+        for p in gm.data.polygons:
+            p.use_smooth = False  # crisp flat facets for sharp specular catchlights!
+        gm.data.materials.append(gem_m)
+        gem_objs.append((gm, ht["idx"]))
+
+    # Record vertex counts before joining so every gem/bezel vertex binds 1.0 to its Head_i bone
+    base_vcount = len(joined.data.vertices)
+    gem_ranges = []
+    cur_v = base_vcount
+    for go, h_idx in gem_objs:
+        nv = len(go.data.vertices)
+        gem_ranges.append((cur_v, cur_v + nv, h_idx))
+        cur_v += nv
+
+    bpy.ops.object.select_all(action='DESELECT')
+    joined.select_set(True)
+    for go, _ in gem_objs:
+        go.select_set(True)
+    bpy.context.view_layer.objects.active = joined
+    bpy.ops.object.join()
+    joined = bpy.context.active_object
+    jvs = np.array([[v.co.x, v.co.y, v.co.z] for v in joined.data.vertices], dtype=np.float32)
+
     # Strip any stray vertex colors so nothing tints baseColor
     while len(joined.data.color_attributes) > 0:
         joined.data.color_attributes.remove(joined.data.color_attributes[0])
     alb_mean = col.mean(axis=0)
-    print(f"  [multi v7] albedo mean sRGB = ({alb_mean[0]:.3f}, {alb_mean[1]:.3f}, {alb_mean[2]:.3f})  (B < G -> no blue cast)")
+    print(f"  [multi v8] albedo mean sRGB = ({alb_mean[0]:.3f}, {alb_mean[1]:.3f}, {alb_mean[2]:.3f})  (B < G -> no blue cast) | tris={len(joined.data.polygons)}")
 
     # 7. Rig: Coil -> TrunkHub -> Neck_i -> Hood_i -> Head_i
     trunk_top = sp_pts[-1]
@@ -873,8 +964,8 @@ def build_multihead_naga():
     joined.vertex_groups.clear()
     vg = {nm_: joined.vertex_groups.new(name=nm_) for nm_ in
           ["Coil", "TrunkHub"] + [f"{p}_{i}" for p in ("Neck", "Hood", "Head") for i in range(5)]}
-    v_lbl, v_arc, _ = classify(jvs)
-    for vi in range(len(jvs)):
+    v_lbl, v_arc, _ = classify(jvs[:base_vcount])
+    for vi in range(base_vcount):
         L = int(v_lbl[vi]); a = float(v_arc[vi])
         if L == 0:
             if a < arc_rise0:
@@ -900,6 +991,8 @@ def build_multihead_naga():
                 vg[f"Hood_{i}"].add([vi], 1.0 - su, 'REPLACE'); vg[f"Head_{i}"].add([vi], su, 'REPLACE')
             else:
                 vg[f"Head_{i}"].add([vi], 1.0, 'REPLACE')
+    for v0, v1, h_idx in gem_ranges:
+        vg[f"Head_{h_idx}"].add(list(range(v0, v1)), 1.0, 'REPLACE')
 
     joined.parent = arm
     md = joined.modifiers.new("Armature", 'ARMATURE'); md.object = arm
