@@ -3327,8 +3327,27 @@
         }
       }
     });
-    const basaltMat = new THREE.MeshStandardMaterial({ color: 0x2a0818, roughness: 0.48, metalness: 0.35 });
-    const atalFloorMat = new THREE.MeshStandardMaterial({ map: atalMosaicTex, emissive: 0x4c0519, emissiveIntensity: 0.24, roughness: 0.34, metalness: 0.38 });
+    // Procedural Stand-In PBR Texture Loader (THREE.sRGBEncoding + RepeatWrapping)
+    function loadStandinTileTex(path, rx, ry, isColor) {
+      const t = new THREE.TextureLoader().load(path);
+      t.wrapS = THREE.RepeatWrapping;
+      t.wrapT = THREE.RepeatWrapping;
+      t.repeat.set(rx, ry);
+      if (isColor) t.encoding = THREE.sRGBEncoding;
+      return t;
+    }
+    const atalCitadelTex = loadStandinTileTex('./kshar-tex/k8_atal_citadel.jpg', 3, 2, true);
+    const atalCitadelNrm = loadStandinTileTex('./kshar-tex/k8_atal_citadel_nrm.jpg', 3, 2, false);
+    const basaltMat = new THREE.MeshStandardMaterial({
+      map: atalCitadelTex,
+      normalMap: atalCitadelNrm,
+      normalScale: new THREE.Vector2(0.75, 0.75),
+      color: 0xffffff,
+      roughness: 0.42,
+      metalness: 0.36
+    });
+    const atalFloorTex = loadStandinTileTex('./kshar-tex/k8_atal_citadel.jpg', 6, 6, true);
+    const atalFloorMat = new THREE.MeshStandardMaterial({ map: atalFloorTex, emissive: 0x4c0519, emissiveIntensity: 0.22, roughness: 0.34, metalness: 0.38 });
     const atalDisc = new THREE.Mesh(new THREE.CylinderGeometry(64, 62, 3.0, 60), [basaltMat, atalFloorMat, basaltMat]);
     atalGrp.add(atalDisc);
 
@@ -3550,9 +3569,10 @@
     // =========================================================================
     const vitalGrp = new THREE.Group();
     vitalGrp.position.y = -50;
+    const vitalHatakiTex = loadStandinTileTex('./kshar-tex/k9_hataki_river.jpg', 4, 4, true);
     const vitalDisc = new THREE.Mesh(
       new THREE.CylinderGeometry(60, 58, 2.8, 60),
-      [goldMat, new THREE.MeshStandardMaterial({ map: vitalGoldTex, roughness: 0.44, metalness: 0.48 }), goldMat]
+      [goldMat, new THREE.MeshStandardMaterial({ map: vitalHatakiTex, emissive: 0x78350f, emissiveIntensity: 0.16, roughness: 0.38, metalness: 0.54 }), goldMat]
     );
     const vitalRim = new THREE.Mesh(new THREE.TorusGeometry(60.5, 0.7, 10, 60), brightGoldMat);
     vitalRim.rotation.x = Math.PI / 2; vitalRim.position.y = 1.4;
@@ -4522,7 +4542,25 @@
     // =========================================================================
     const rasatalGrp = new THREE.Group();
     rasatalGrp.position.y = -94;
-    const sandMat = new THREE.MeshStandardMaterial({ map: redSandstoneTex, roughness: 0.82 });
+    const rasFortTex = loadStandinTileTex('./kshar-tex/k13_rasatal_fort.jpg', 3, 2, true);
+    const rasFortNrm = loadStandinTileTex('./kshar-tex/k13_rasatal_fort_nrm.jpg', 3, 2, false);
+    const sandMat = new THREE.MeshStandardMaterial({
+      map: rasFortTex,
+      normalMap: rasFortNrm,
+      normalScale: new THREE.Vector2(0.8, 0.8),
+      roughness: 0.78,
+      metalness: 0.12
+    });
+    const rasChariotTex = loadStandinTileTex('./kshar-tex/k13_war_chariot.jpg', 2, 1, true);
+    const rasChariotNrm = loadStandinTileTex('./kshar-tex/k13_war_chariot_nrm.jpg', 2, 1, false);
+    const chariotArmorMat = new THREE.MeshStandardMaterial({
+      map: rasChariotTex,
+      normalMap: rasChariotNrm,
+      normalScale: new THREE.Vector2(0.85, 0.85),
+      roughness: 0.34,
+      metalness: 0.72,
+      side: THREE.DoubleSide
+    });
     const darkBronzeMat = new THREE.MeshStandardMaterial({ color: 0x3b2314, roughness: 0.36, metalness: 0.72 });
     const horseCoatMat = new THREE.MeshStandardMaterial({ color: 0x2a1a12, roughness: 0.52, metalness: 0.16 });
     const horseBayMat = new THREE.MeshStandardMaterial({ color: 0x5c2d16, roughness: 0.50, metalness: 0.14 });
@@ -4745,7 +4783,7 @@
       // Armored bronze & gold Ratha chariot floor, curved breastwork, & ornamental canopy
       const floor = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.65, 0.32, 14), darkBronzeMat);
       floor.position.y = 1.25;
-      const car = new THREE.Mesh(new THREE.CylinderGeometry(1.78, 1.48, 2.05, 14, 1, true, -Math.PI * 0.65, Math.PI * 1.3), copperMat);
+      const car = new THREE.Mesh(new THREE.CylinderGeometry(1.78, 1.48, 2.05, 14, 1, true, -Math.PI * 0.65, Math.PI * 1.3), chariotArmorMat);
       car.position.y = 2.3;
       const trimRim = new THREE.Mesh(new THREE.TorusGeometry(1.76, 0.12, 8, 20, Math.PI * 1.3), brightGoldMat);
       trimRim.rotation.x = Math.PI / 2; trimRim.rotation.z = -Math.PI * 0.65; trimRim.position.y = 3.32;

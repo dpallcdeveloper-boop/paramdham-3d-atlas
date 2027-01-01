@@ -1907,6 +1907,11 @@
         const spireGeo = new THREE.ConeGeometry(2.6, 5.5, 4);
         const marbleMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.35, metalness: 0.15 });
         const goldMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.25, metalness: 0.72 });
+        const sagarWaterTex = new THREE.TextureLoader().load('./paramdham-tex/pd_8_sagars_water.jpg');
+        sagarWaterTex.wrapS = THREE.RepeatWrapping;
+        sagarWaterTex.wrapT = THREE.RepeatWrapping;
+        sagarWaterTex.repeat.set(8, 2);
+        sagarWaterTex.encoding = THREE.sRGBEncoding;
 
         SAGARS.forEach((s) => {
           const a0 = (s.a0 * Math.PI) / 180;
@@ -1917,10 +1922,11 @@
           const waterGeo = new THREE.RingGeometry(250, 305, 18, 1, -a1, span);
           waterGeo.rotateX(-Math.PI / 2);
           const waterMat = new THREE.MeshStandardMaterial({
+            map: sagarWaterTex,
             color: s.hex,
             emissive: s.hex,
             emissiveIntensity: 0.14,
-            roughness: 0.28,
+            roughness: 0.26,
             metalness: 0.30
           });
           const waterMesh = new THREE.Mesh(waterGeo, waterMat);
@@ -2059,16 +2065,22 @@
         manikGeo.setAttribute('uv', new THREE.Float32BufferAttribute(mUvs, 2));
         manikGeo.setIndex(mIndices);
         manikGeo.computeVertexNormals();
-        const manikRockTex = createRockStrataTexture();
+        const manikRockTex = new THREE.TextureLoader().load('./paramdham-tex/pd_manik_pahar.jpg');
+        manikRockTex.wrapS = THREE.RepeatWrapping;
+        manikRockTex.wrapT = THREE.RepeatWrapping;
+        manikRockTex.encoding = THREE.sRGBEncoding;
+        const manikRockNrm = new THREE.TextureLoader().load('./paramdham-tex/pd_manik_pahar_nrm.jpg');
+        manikRockNrm.wrapS = THREE.RepeatWrapping;
+        manikRockNrm.wrapT = THREE.RepeatWrapping;
         const manikRidge = new THREE.Mesh(
           manikGeo,
           new THREE.MeshStandardMaterial({
             map: manikRockTex,
-            bumpMap: manikRockTex,
-            bumpScale: 1.15,
+            normalMap: manikRockNrm,
+            normalScale: new THREE.Vector2(0.85, 0.85),
             vertexColors: true,
-            roughness: 0.78,
-            metalness: 0.16
+            roughness: 0.72,
+            metalness: 0.20
           })
         );
         manikRidge.castShadow = true;
@@ -3678,16 +3690,24 @@
         geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
         geo.computeVertexNormals();
 
-        const rockTex = createRockStrataTexture();
+        const rockTex = new THREE.TextureLoader().load('./paramdham-tex/pd_pukhraj_pahar.jpg');
+        rockTex.wrapS = THREE.RepeatWrapping;
+        rockTex.wrapT = THREE.RepeatWrapping;
+        rockTex.repeat.set(6, 6);
+        rockTex.encoding = THREE.sRGBEncoding;
+        const rockNrm = new THREE.TextureLoader().load('./paramdham-tex/pd_pukhraj_pahar_nrm.jpg');
+        rockNrm.wrapS = THREE.RepeatWrapping;
+        rockNrm.wrapT = THREE.RepeatWrapping;
+        rockNrm.repeat.set(6, 6);
         const mtnMesh = new THREE.Mesh(
           geo,
           new THREE.MeshStandardMaterial({
             map: rockTex,
-            bumpMap: rockTex,
-            bumpScale: 1.45,
+            normalMap: rockNrm,
+            normalScale: new THREE.Vector2(0.85, 0.85),
             vertexColors: true,
-            roughness: 0.84,
-            metalness: 0.12
+            roughness: 0.78,
+            metalness: 0.18
           })
         );
         mtnMesh.castShadow = true;
@@ -4756,8 +4776,14 @@
           scene.add(chPool, chWater, chJet, gurj, gDome);
         });
 
-        // 4. Chandni Chowk Marble Platform in Amrit Van (East +Z) + Sculpted Multi-Crown Red Mango & Green Ashok Trees!
-        const chowk = new THREE.Mesh(new THREE.BoxGeometry(13.5, 1.0, 13.5), marble);
+        // 4. Chandni / Manek Chowk Inlaid Ruby-Marble Platform in Amrit Van (East +Z) + Sculpted Multi-Crown Red Mango & Green Ashok Trees!
+        const manekChowkTex = new THREE.TextureLoader().load('./paramdham-tex/pd_manek_chowk.jpg');
+        manekChowkTex.wrapS = THREE.RepeatWrapping;
+        manekChowkTex.wrapT = THREE.RepeatWrapping;
+        manekChowkTex.repeat.set(3, 3);
+        manekChowkTex.encoding = THREE.sRGBEncoding;
+        const manekChowkMat = new THREE.MeshStandardMaterial({ map: manekChowkTex, roughness: 0.34, metalness: 0.18 });
+        const chowk = new THREE.Mesh(new THREE.BoxGeometry(13.5, 1.0, 13.5), manekChowkMat);
         chowk.position.set(0, 1.4, 42);
         scene.add(chowk);
 

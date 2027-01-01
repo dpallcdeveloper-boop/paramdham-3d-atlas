@@ -1686,6 +1686,55 @@
         reflGroup.add(bush);
       }
     }
+    // --- Keval Brahma (Buddhi — Clarity & Discernment): Crystalline Mirror Floor & Prism Light Dome ---
+    const buddhiMirrorMat = new THREE.MeshStandardMaterial({
+      color: 0xe0f2fe,
+      emissive: 0x38bdf8,
+      emissiveIntensity: 0.16,
+      roughness: 0.06,
+      metalness: 0.88,
+      transparent: true,
+      opacity: 0.42,
+      polygonOffset: true,
+      polygonOffsetFactor: -1
+    });
+    const buddhiMirrorDisc = new THREE.Mesh(new THREE.CircleGeometry(34, 64), buddhiMirrorMat);
+    buddhiMirrorDisc.rotation.x = -Math.PI / 2;
+    buddhiMirrorDisc.position.set(0, 75.43, 6);
+    buddhiMirrorDisc.userData.skipClick = true;
+
+    const buddhiPrismGrp = new THREE.Group();
+    buddhiPrismGrp.position.set(-3.8, 79.4, -14.2);
+    const prismShell = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(3.2, 1),
+      new THREE.MeshBasicMaterial({ color: 0xbae6fd, wireframe: true, transparent: true, opacity: 0.34, depthWrite: false })
+    );
+    const prismCore = new THREE.Mesh(
+      new THREE.OctahedronGeometry(1.55, 0),
+      new THREE.MeshStandardMaterial({ color: 0xf0f9ff, emissive: 0x38bdf8, emissiveIntensity: 0.72, roughness: 0.08, metalness: 0.45, transparent: true, opacity: 0.82 })
+    );
+    const prismRing = new THREE.Mesh(
+      new THREE.TorusGeometry(3.8, 0.09, 8, 48),
+      new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.55, depthWrite: false })
+    );
+    prismRing.rotation.x = Math.PI / 2;
+    buddhiPrismGrp.add(prismShell, prismCore, prismRing);
+    for (let ray = 0; ray < 8; ray++) {
+      const ra = (ray / 8) * Math.PI * 2;
+      const rBeam = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.04, 0.14, 5.2, 6),
+        new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.24, depthWrite: false, blending: THREE.AdditiveBlending })
+      );
+      rBeam.position.set(Math.cos(ra) * 1.4, 1.2, Math.sin(ra) * 1.4);
+      rBeam.rotation.z = -Math.cos(ra) * 0.42;
+      rBeam.rotation.x = Math.sin(ra) * 0.42;
+      buddhiPrismGrp.add(rBeam);
+    }
+    buddhiPrismGrp.userData.skipClick = true;
+    kevalGrp.add(buddhiMirrorDisc, buddhiPrismGrp);
+    animatedSpins.push({ obj: prismShell, axis: 'y', speed: 0.22 });
+    animatedSpins.push({ obj: prismCore, axis: 'y', speed: -0.38 });
+
     kevalGrp.add(reflGroup);
     registerLayer(1, tag(kevalGrp, 'akshar-keval'));
 
@@ -1713,6 +1762,32 @@
     const s1Pav = makeTwinDomePavilion(15.5, 6.8, 10.0, { withThrone: true });
     s1Pav.position.set(0, 50.8, -18);
     sab1Grp.add(s1Island, s1Pav);
+
+    // --- Sabalik Brahma (Chitta — Deep Reservoir of Eternal Memory): Concentric Golden Ripples & Luminous Lotus Aura ---
+    for (let r = 0; r < 5; r++) {
+      const chittaRipMat = new THREE.MeshBasicMaterial({
+        color: r % 2 === 0 ? 0xfde68a : 0x6ee7b7,
+        transparent: true,
+        opacity: 0.55,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      });
+      const chittaRip = new THREE.Mesh(new THREE.RingGeometry(4.2, 4.9, 56), chittaRipMat);
+      chittaRip.rotation.x = -Math.PI / 2;
+      chittaRip.position.set(0, 49.45, 4);
+      chittaRip.userData.skipClick = true;
+      sab1Grp.add(chittaRip);
+      animatedWaves.push({ layerGrp: sab1Grp, mesh: chittaRip, mat: chittaRipMat, phase: r * 0.20, minScale: 0.85, maxScale: 7.4 });
+    }
+    const chittaCoreAura = new THREE.Mesh(
+      new THREE.TorusGeometry(2.6, 0.14, 10, 40),
+      new THREE.MeshStandardMaterial({ color: 0xfef3c7, emissive: 0xfbbf24, emissiveIntensity: 0.78, roughness: 0.18, metalness: 0.65, transparent: true, opacity: 0.85 })
+    );
+    chittaCoreAura.rotation.x = Math.PI / 2;
+    chittaCoreAura.position.set(0, 54.4, -18.2);
+    chittaCoreAura.userData.skipClick = true;
+    sab1Grp.add(chittaCoreAura);
+    animatedPulses.push({ obj: chittaCoreAura, mat: chittaCoreAura.material, baseScale: 1.0, amp: 0.10, speed: 1.6, phase: 0.8 });
 
     // 24 Gently Bobbing 3D Sculpted Pink Lotuses on the Emerald Lake
     addLotuses(sab1Grp, 49.42, 24, 8, 43, 202, (x, z) => {
@@ -2031,6 +2106,27 @@
     const a1Pav = makeTwinDomePavilion(12.5, 5.4, 8.5, { domeColor: 0xfbbf24, withThrone: true });
     a1Pav.position.set(0, -6.35, -14);
     avy1Grp.add(a1Court, a1Ring, a1Pav);
+
+    // --- Avyakrit Brahma (Manas / Mann — Fluctuating Dreaming & Projecting Mind): Moon-Silver Mist Rings ---
+    const manasMistRings = [];
+    [
+      { grp: avy1Grp, y: -5.4, r: 30, tube: 0.55, speed: 0.16 },
+      { grp: avy1Grp, y: -3.6, r: 44, tube: 0.42, speed: -0.11 },
+      { grp: avy1Grp, y: -1.8, r: 56, tube: 0.35, speed: 0.08 }
+    ].forEach((mr, idx) => {
+      const mMat = new THREE.MeshBasicMaterial({
+        color: idx % 2 === 0 ? 0xe2e8f0 : 0xbae6fd,
+        transparent: true,
+        opacity: 0.24,
+        depthWrite: false
+      });
+      const mRing = new THREE.Mesh(new THREE.TorusGeometry(mr.r, mr.tube, 10, 72), mMat);
+      mRing.rotation.x = Math.PI / 2 + (idx - 1) * 0.06;
+      mRing.position.y = mr.y;
+      mRing.userData.skipClick = true;
+      mr.grp.add(mRing);
+      manasMistRings.push({ mesh: mRing, mat: mMat, baseY: mr.y, speed: mr.speed, phase: idx * 1.9 });
+    });
 
     addFineLeafTreeRing(avy1Grp, -6.8, 28, 60, 56, 505, {
       mat1: leafRich1,
@@ -2405,6 +2501,7 @@
       tilt.rotation.x = o.withArch === false ? -0.06 : -0.16;
       grp.add(tilt);
       const tex = new THREE.TextureLoader().load(url);
+      tex.encoding = THREE.sRGBEncoding;
       tex.anisotropy = 4;
       const pad = o.withArch === false ? 0.45 : 0.85;
       const slab = new THREE.Mesh(new THREE.BoxGeometry(width + pad, height + pad, 0.42), goldMat);
@@ -2455,17 +2552,14 @@
     satSwaroopTuri.position.set(0, 118.2, -14.2);
     satGrp.add(satSwaroopMaha, satSwaroopTuri);
 
-    // Pad II (Keval Brahma): Keval Brahma (Left) & Anand Yogmaya (Right) cleanly inside Divya Brahmapur arches!
-    const kevalLord = makeAksharStele('./avatars/vishnu.jpg', 4.6, 5.4, { withArch: false });
-    kevalLord.position.set(-3.8, 78.8, -14.2);
+    // Pad II (Keval Brahma — Buddhi): NO Head Entity portrait per Sir ruling (2026-12-30);
+    // represented by crystalline mirror-floor & prism light dome above; Anand Yogmaya remains in right arch.
     const kevalYogmaya = makeAksharStele('./avatars/lakshmi.jpg', 4.4, 5.2, { withArch: false });
     kevalYogmaya.position.set(3.8, 78.8, -14.2);
-    kevalGrp.add(kevalLord, kevalYogmaya);
+    kevalGrp.add(kevalYogmaya);
 
-    // Pad III.1 (Sabalik Lake): Sabalik Brahma enthroned cleanly under the twin-domed lakeside pavilion!
-    const sabalikLord = makeAksharStele('./avatars/vishnu.jpg', 4.6, 4.8, { withArch: false });
-    sabalikLord.position.set(0, 54.0, -18.2);
-    sab1Grp.add(sabalikLord);
+    // Pad III.1 (Sabalik Lake — Chitta): NO Head Entity portrait per Sir ruling (2026-12-30);
+    // represented by concentric golden memory-ripples & pearl-gold lotus aura over the emerald lake.
 
     // Pad III.2 (Akhand Raas): Verified 19th-Century Jaipur Raas Lila Painting elevated cleanly atop the central dais!
     const akhandRaasShrine = makeAksharStele('./avatars/raas_lila_jaipur.jpg', 9.2, 12.2);
@@ -2746,7 +2840,18 @@
           }
         }
 
-        // Chidananda Lahari Concentric Bliss Waves
+        // Avyakrit (Manas) Slow-Drifting Moon-Silver Mist Rings (respects prefers-reduced-motion)
+        const akReducedMotion = (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+        if (!akReducedMotion && avy1Grp.visible) {
+          for (let i = 0; i < manasMistRings.length; i++) {
+            const mr = manasMistRings[i];
+            mr.mesh.rotation.z = t * mr.speed;
+            mr.mesh.position.y = mr.baseY + Math.sin(t * 0.9 + mr.phase) * 0.65;
+            mr.mat.opacity = 0.18 + Math.sin(t * 1.1 + mr.phase) * 0.08;
+          }
+        }
+
+        // Chidananda Lahari & Sabalik Chitta Concentric Ripples
         for (let i = 0; i < animatedWaves.length; i++) {
           const w = animatedWaves[i];
           if (!w.layerGrp.visible) continue;

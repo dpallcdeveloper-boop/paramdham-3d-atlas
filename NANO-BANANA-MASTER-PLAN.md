@@ -22,6 +22,8 @@
 | **Order 3 — Paramdham (`paramdham-tex/`)** | `0 / 40` | `40` | 25/25 dedicated `LANDMARKS` pins done (`e131326`); textures pending |
 | **Audio TTS (EN / HI)** | `43 / 86` | `43` HI | All 43 EN MP3s live (`9.38 MB`); HI awaits `GEMINI_API_KEY` or Neural TTS |
 
+> **Procedural Stand-Ins Live (`[2027-01-01]`):** While Nano Banana waits for its `2027-01-05` reset, 9 seamless `1024×1024` procedural PBR texture sets (`scripts/generate_realm_standin_pbr.py`) are **live & wired** (`ARCH-05` Rasatal chariot armor, `K13-BLDG` Rasatal fort, `K8-BLDG` Atal ruby-obsidian citadel, `K9-RIVER` Vital liquid-gold Hataki River, `ARCH-08` Pruthvi-only Kilauea caldera, `PD-B3` Manek Chowk, `PD-B4` Pukhraj Pahar, `PD-C1` Manik Pahar, `PD-C7` 8 Sagars water) alongside non-portrait Akshar visuals in `realm-akshar-3d.js`. They remain queued below for optional Nano Banana photoreal upgrades after reset.
+
 ### Immediate Post-Reset Batch (Non-Fauna Nano Banana Queue — Strictly 1 at a Time)
 > **Note:** `SH-13` / `ARCH-01` (`shared-arch/golden_dome.jpg`), `SH-14` / `ARCH-02` (`shared-arch/lotus_pedestal.jpg`), and `SH-15` / `ARCH-03` (`shared-arch/sacred_water.jpg`) are **already live** via procedural 1024×1024 PBR (`scripts/generate_shared_arch_pbr.py`). They have been removed from the immediate queue and remain available strictly as **optional future Nano Banana photoreal upgrades** once the items below complete.
 
