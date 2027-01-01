@@ -531,7 +531,12 @@
     const snowMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, emissive: 0x38bdf8, emissiveIntensity: 0.03, roughness: 0.50, metalness: 0.06 });
     const snowRockMat = new THREE.MeshStandardMaterial({ map: snowRockTex, bumpMap: snowRockTex, bumpScale: 0.35, roughness: 0.76 });
     const oceanMat = new THREE.MeshStandardMaterial({ map: oceanTex, color: 0x2980b9, emissive: 0x0369a1, emissiveIntensity: 0.18, roughness: 0.16, metalness: 0.44 });
-    const ksheeraMat = new THREE.MeshStandardMaterial({ map: oceanTex, color: 0x7dd3fc, emissive: 0x0284c7, emissiveIntensity: 0.16, roughness: 0.14, metalness: 0.32, transparent: true, opacity: 0.90 });
+    const ksheeraOceanTex = new THREE.TextureLoader().load('./kshar-tex/k15_ksheera_sagar.jpg');
+    ksheeraOceanTex.wrapS = THREE.RepeatWrapping;
+    ksheeraOceanTex.wrapT = THREE.RepeatWrapping;
+    ksheeraOceanTex.repeat.set(4, 4);
+    ksheeraOceanTex.encoding = THREE.sRGBEncoding;
+    const ksheeraMat = new THREE.MeshStandardMaterial({ map: ksheeraOceanTex, color: 0xbae6fd, emissive: 0x0284c7, emissiveIntensity: 0.16, roughness: 0.14, metalness: 0.30, transparent: true, opacity: 0.92 });
     const gangaMat = new THREE.MeshStandardMaterial({ map: gangaTex, color: 0xbae6fd, emissive: 0x38bdf8, emissiveIntensity: 0.28, roughness: 0.16, metalness: 0.18 });
     const goldRiverMat = new THREE.MeshStandardMaterial({ map: goldRiverTex, color: 0xeab308, emissive: 0xb45309, emissiveIntensity: 0.26, roughness: 0.22, metalness: 0.72 });
     const barkMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.92 });
@@ -4906,7 +4911,9 @@
     // =========================================================================
     const patalGrp = new THREE.Group();
     patalGrp.position.y = -105;
-    const patalFloorMat = new THREE.MeshStandardMaterial({ map: patalCrystalTex, emissive: 0x312e81, emissiveIntensity: 0.38, roughness: 0.24, metalness: 0.45 });
+    const patalPalaceTex = loadStandinTileTex('./kshar-tex/k14_patal_palace.jpg', 4, 4, true);
+    const patalPalaceNrm = loadStandinTileTex('./kshar-tex/k14_patal_palace_nrm.jpg', 4, 4, false);
+    const patalFloorMat = new THREE.MeshStandardMaterial({ map: patalPalaceTex, normalMap: patalPalaceNrm, normalScale: new THREE.Vector2(0.75, 0.75), emissive: 0x312e81, emissiveIntensity: 0.32, roughness: 0.24, metalness: 0.45 });
     const patalDisc = new THREE.Mesh(new THREE.CylinderGeometry(40, 38.5, 3.2, 56), [goldMat, patalFloorMat, patalFloorMat]);
     const patalRim = new THREE.Mesh(new THREE.TorusGeometry(40.5, 0.72, 10, 56), brightGoldMat);
     patalRim.rotation.x = Math.PI / 2; patalRim.position.y = 1.6;

@@ -2422,7 +2422,26 @@
         const emerald = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.48, metalness: 0.1 });
         const gold = new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.22, metalness: 0.82 });
         const waterMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.38, roughness: 0.1, metalness: 0.55 });
-        const mirrorMat = new THREE.MeshStandardMaterial({ color: 0xe0f2fe, emissive: 0x38bdf8, emissiveIntensity: 0.25, roughness: 0.06, metalness: 0.92 });
+        const rmFacadeTex = new THREE.TextureLoader().load('./paramdham-tex/rm_exterior_facade.jpg');
+        rmFacadeTex.wrapS = THREE.RepeatWrapping;
+        rmFacadeTex.wrapT = THREE.RepeatWrapping;
+        rmFacadeTex.repeat.set(8, 1);
+        rmFacadeTex.encoding = THREE.sRGBEncoding;
+        const rmFacadeNrm = new THREE.TextureLoader().load('./paramdham-tex/rm_exterior_facade_nrm.jpg');
+        rmFacadeNrm.wrapS = THREE.RepeatWrapping;
+        rmFacadeNrm.wrapT = THREE.RepeatWrapping;
+        rmFacadeNrm.repeat.set(8, 1);
+        const rmBhulavaniTex = new THREE.TextureLoader().load('./paramdham-tex/rm_bhom02_bhulavani.jpg');
+        rmBhulavaniTex.wrapS = THREE.RepeatWrapping;
+        rmBhulavaniTex.wrapT = THREE.RepeatWrapping;
+        rmBhulavaniTex.repeat.set(3, 3);
+        rmBhulavaniTex.encoding = THREE.sRGBEncoding;
+        const rmBhulavaniNrm = new THREE.TextureLoader().load('./paramdham-tex/rm_bhom02_bhulavani_nrm.jpg');
+        rmBhulavaniNrm.wrapS = THREE.RepeatWrapping;
+        rmBhulavaniNrm.wrapT = THREE.RepeatWrapping;
+        rmBhulavaniNrm.repeat.set(3, 3);
+        const mirrorMat = new THREE.MeshStandardMaterial({ map: rmBhulavaniTex, normalMap: rmBhulavaniNrm, normalScale: new THREE.Vector2(0.7, 0.7), color: 0xe0f2fe, emissive: 0x38bdf8, emissiveIntensity: 0.22, roughness: 0.08, metalness: 0.88 });
+        const rmPlinthFacadeMat = new THREE.MeshStandardMaterial({ map: rmFacadeTex, normalMap: rmFacadeNrm, normalScale: new THREE.Vector2(0.75, 0.75), roughness: 0.34, metalness: 0.14 });
         const parapetMat = new THREE.MeshStandardMaterial({ color: 0xeaf6ee, roughness: 0.32, metalness: 0.12 });
 
         // 1. Elevated 1-Bhom Faceted Circular Plinth + Outer Parikrama Terrace
@@ -2431,7 +2450,7 @@
         outerApron.receiveShadow = true;
         scene.add(outerApron);
 
-        const plinth = new THREE.Mesh(new THREE.CylinderGeometry(20.6, 21.4, 2.2, FACETS), marble);
+        const plinth = new THREE.Mesh(new THREE.CylinderGeometry(20.6, 21.4, 2.2, FACETS), [rmPlinthFacadeMat, marble, marble]);
         plinth.position.y = 2.0;
         plinth.castShadow = true;
         plinth.receiveShadow = true;
