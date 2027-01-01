@@ -136,10 +136,38 @@ def nandi_post_albedo(pos_w, N, rgb):
     ear_w = np.where(ear_blotch, ear_in * 0.92, ear_in * 0.52)
     out = out * (1.0 - ear_w[:, None]) + ear_warm * ear_w[:, None]
 
-    # 2. Clear heavy dark grey shadow/hole baked onto side ear & cheek (visible in side & look_180)
-    # Note: after piecewise_elongate_nandi (+0.46m), head/ear/cheek sits at y in [0.55, 1.08]!
-    side_dark = _ss_np(0.11, 0.16, ax) * _ss_np(0.55, 0.65, y) * (1.0 - _ss_np(1.02, 1.10, y)) * _ss_np(0.68, 0.76, z) * (1.0 - _ss_np(1.06, 1.12, z)) * (1.0 - _ss_np(0.35, 0.66, lum)) * (1.0 - _ss_np(0.08, 0.18, sat))
-    out = out * (1.0 - (0.88 * side_dark)[:, None]) + ivory[None, :] * (0.88 * side_dark)[:, None]
+    # 2. Eliminate ENTIRE duplicate side-ortho garland (down to z=0.12 on side shoulder!), duplicate ear stump,
+    #    & dark grey cheek blotch on side of neck — keep TRUE front garland (N.y >= 0.42), TRUE jhul (y <= 0.24), & 3D ears (z > 0.78, ax > 0.24)!
+    not_ear_tip = 1.0 - (_ss_np(0.22, 0.28, ax) * _ss_np(0.76, 0.84, z))
+    side_neck = (
+        _ss_np(0.24, 0.34, y)
+        * (1.0 - _ss_np(0.86, 0.96, y))
+        * _ss_np(0.10, 0.18, z)
+        * (1.0 - _ss_np(1.04, 1.12, z))
+        * _ss_np(0.28, 0.52, np.abs(N[:, 0]))
+        * (1.0 - _ss_np(0.26, 0.48, N[:, 1]))
+        * not_ear_tip
+    )
+    # Also clear the lower side-shoulder duplicate garland flaps (|x| > 0.32, y > 0.18, z < 0.65)
+    # so ONLY the single true front-chest marigold garland (|x| < 0.30) remains!
+    side_shld = _ss_np(0.31, 0.38, ax) * _ss_np(0.16, 0.26, y) * _ss_np(0.08, 0.16, z) * (1.0 - _ss_np(0.62, 0.72, z))
+    side_neck = np.maximum(side_neck, side_shld)
+    # Softly restore luminous sacred-white Zebu neck hide with gentle natural anatomical shading
+    neck_shade = 0.90 + 0.10 * np.clip(N[:, 2], -0.5, 1.0)
+    clean_hide = ivory[None, :] * neck_shade[:, None]
+    out = out * (1.0 - (0.94 * side_neck)[:, None]) + clean_hide * (0.94 * side_neck)[:, None]
+
+    # Also lift dark grey shadow on the outer ear base & temple ridge (ax > 0.18, y in [0.58, 0.96], z in [0.76, 1.04])
+    ear_grey = (
+        _ss_np(0.16, 0.22, ax)
+        * _ss_np(0.58, 0.68, y)
+        * (1.0 - _ss_np(0.94, 1.02, y))
+        * _ss_np(0.76, 0.84, z)
+        * (1.0 - _ss_np(1.02, 1.08, z))
+        * (1.0 - _ss_np(0.26, 0.55, lum))
+        * (1.0 - _ss_np(0.08, 0.18, sat))
+    )
+    out = out * (1.0 - (0.85 * ear_grey)[:, None]) + clean_hide * (0.85 * ear_grey)[:, None]
 
     # 3. Lighten muddy grey/black baked AO on hindquarter / rump so sacred white coat stays luminous
     rump_m = (1.0 - _ss_np(-0.62, -0.45, y)) * (1.0 - _ss_np(0.48, 0.68, z)) * (1.0 - _ss_np(0.12, 0.22, sat)) * (1.0 - _ss_np(0.32, 0.58, lum))
@@ -252,26 +280,54 @@ def build_head_only_rig(mesh_obj):
 
     for i, co in enumerate(vs):
         x, y, z = float(co[0]), float(co[1]), float(co[2])
-        # ALWAYS lock 100% of both curved horns & upper skull rigidly to Head!
-        if z > 1.02 and y > 0.36:
-            vg_head.add([i], 1.0, 'REPLACE')
-            continue
-        if z < 0.44 or y < 0.48:
+        ax = abs(x)
+        # 1. Lock 100% of Brahma hump (y < 0.56), chest, & entire marigold garland (z < 0.70) to Body (ZERO tearing!)
+        if y < 0.56 or (z < 0.70 and y < 0.84) or z < 0.58:
             vg_body.add([i], 1.0, 'REPLACE')
             continue
-        t_y = np.clip((y - 0.50) / 0.24, 0.0, 1.0)
-        t_z = np.clip((z - 0.44) / 0.26, 0.0, 1.0)
-        u = float(t_y * t_z)
-        if u <= 0.02:
-            vg_body.add([i], 1.0, 'REPLACE')
-        elif u >= 0.88:
+
+        # 2. Flood-fill 100% Head weight onto BOTH horns, BOTH ears, skull, and muzzle (ZERO ear shearing!)
+        is_horn = (z > 1.04 and y > 0.58)
+        is_ear = (ax > 0.145 and z > 0.79 and y > 0.58)
+        is_face_muzzle = (y > 0.82 and z > 0.62) or (y > 0.76 and z > 0.82)
+        if is_horn or is_ear or is_face_muzzle:
             vg_head.add([i], 1.0, 'REPLACE')
-        elif u < 0.46:
-            wn = (u - 0.02) / 0.44
+            continue
+
+        # 3. Smooth organic gradient ONLY across the true anatomical neck/throat collar (y=0.56..0.82, z=0.70..0.98)
+        t_y = np.clip((y - 0.56) / 0.24, 0.0, 1.0)
+        t_z = np.clip((z - 0.68) / 0.18, 0.0, 1.0)
+        u = float(t_y * (0.35 + 0.65 * t_z))
+        u = u * u * (3.0 - 2.0 * u)
+        if u <= 0.04:
+            vg_body.add([i], 1.0, 'REPLACE')
+        elif u >= 0.94:
+            vg_head.add([i], 1.0, 'REPLACE')
+        elif u < 0.50:
+            wn = (u - 0.04) / 0.46
             vg_body.add([i], 1.0 - wn, 'REPLACE'); vg_neck.add([i], wn, 'REPLACE')
         else:
-            wh = (u - 0.46) / 0.42
+            wh = (u - 0.50) / 0.44
             vg_neck.add([i], 1.0 - wh, 'REPLACE'); vg_head.add([i], wh, 'REPLACE')
+
+    # Weight Paint -> Smooth + Normalize All so throat/dewlap & upper hump blend organically
+    bpy.context.view_layer.objects.active = mesh_obj
+    bpy.ops.object.select_all(action='DESELECT')
+    mesh_obj.select_set(True)
+    bpy.ops.object.mode_set(mode='WEIGHT_PAINT')
+    bpy.ops.object.vertex_group_smooth(group_select_mode='ALL', factor=0.5, repeat=4, expand=0.0)
+    # Re-lock 100% rigid Head on horns/ears & 100% rigid Body on lower garland/hump after smoothing
+    bpy.ops.object.mode_set(mode='OBJECT')
+    for i, co in enumerate(vs):
+        x, y, z = float(co[0]), float(co[1]), float(co[2])
+        ax = abs(x)
+        if y < 0.52 or (z < 0.66 and y < 0.80):
+            vg_body.add([i], 1.0, 'REPLACE'); vg_neck.remove([i]); vg_head.remove([i])
+        elif (z > 1.06 and y > 0.60) or (ax > 0.16 and z > 0.81 and y > 0.60):
+            vg_head.add([i], 1.0, 'REPLACE'); vg_neck.remove([i]); vg_body.remove([i])
+    bpy.ops.object.mode_set(mode='WEIGHT_PAINT')
+    bpy.ops.object.vertex_group_normalize_all(lock_active=False)
+    bpy.ops.object.mode_set(mode='OBJECT')
 
     mesh_obj.parent = arm_obj
     mod = mesh_obj.modifiers.new("Armature", 'ARMATURE'); mod.object = arm_obj
